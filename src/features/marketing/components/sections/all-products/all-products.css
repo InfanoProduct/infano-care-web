@@ -1,0 +1,158 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800;9..144,900&family=Noto+Sans:wght@400;500;600;700;800;900&family=Caveat:wght@600;700&display=swap");
+
+.sx.pa2 {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+  background: #FFFAF6;
+  color: #3D2C4A;
+  font-family: 'Noto Sans', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+.sx.pa2 a {
+  color: #A8365A;
+}
+
+.pa2 * {
+  box-sizing: border-box;
+}
+
+.pa2 button,
+.pa2 input,
+.pa2 textarea {
+  font-family: inherit;
+}
+
+.pa2 button {
+  cursor: pointer;
+}
+
+.sx.pa2 h1,
+.sx.pa2 h2,
+.sx.pa2 h3 {
+  font-family: 'Fraunces', Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+.sx.pa2 .hand {
+  font-family: 'Caveat', cursive;
+  font-weight: 700;
+}
+
+.sx.pa2 .float {
+  animation: sxf 6s ease-in-out infinite;
+}
+
+.sx.pa2 .f2 {
+  animation-delay: -2s;
+}
+
+.sx.pa2 .f3 {
+  animation-delay: -4s;
+}
+
+@keyframes sxf {
+  0%, 100% {
+    transform: translateY(0) rotate(var(--r, 0deg));
+  }
+  50% {
+    transform: translateY(-8px) rotate(var(--r, 0deg));
+  }
+}
+
+.sx.pa2 .pop {
+  animation: sxp 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+@keyframes sxp {
+  0% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.sx.pa2 .lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sx.pa2 .lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 36px rgba(61, 44, 74, 0.12);
+}
+
+.sx.pa2 .tilt {
+  transform: rotate(var(--r, 0deg));
+}
+
+.sx.pa2 details > summary {
+  list-style: none;
+}
+
+.sx.pa2 details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sx.pa2 .pcard {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.sx.pa2 .pcard:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 22px 44px rgba(61, 44, 74, 0.14);
+}
+
+.sx.pa2 .pcard .mockin {
+  transition: transform 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+.sx.pa2 .pcard:hover .mockin {
+  transform: rotate(-3deg) scale(1.05);
+}
+
+.sx.pa2 .stamp {
+  animation: sxst 3.2s ease-in-out infinite;
+}
+
+@keyframes sxst {
+  0%, 100% {
+    transform: rotate(-12deg) scale(1);
+  }
+  50% {
+    transform: rotate(-8deg) scale(1.05);
+  }
+}
+
+.sx.pa2 .glow {
+  animation: sxgl 2.4s ease-in-out infinite;
+}
+
+@keyframes sxgl {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(127, 195, 163, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(127, 195, 163, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx.pa2 .float,
+  .sx.pa2 .pop,
+  .sx.pa2 .stamp,
+  .sx.pa2 .glow {
+    animation: none;
+  }
+  .sx.pa2 .lift,
+  .sx.pa2 .pcard,
+  .sx.pa2 .pcard .mockin {
+    transition: none;
+  }
+}

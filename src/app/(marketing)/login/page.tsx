@@ -193,18 +193,9 @@ function LoginFormContent() {
 
   return (
     <div className="min-h-screen bg-[#FFFAF6] text-[#3D2C4A] flex flex-col justify-center items-center py-4 sm:py-8 md:py-12 px-3 sm:px-6 font-['Noto_Sans',system-ui,sans-serif]">
-      {/* Wave animation style */}
+      {/* Pop-in animation style */}
       <style dangerouslySetInnerHTML={{
         __html: `
-        .gigi-wave {
-          transform-box: fill-box;
-          transform-origin: 10% 100%;
-          animation: waveArm 1.6s ease-in-out infinite;
-        }
-        @keyframes waveArm {
-          0%, 100% { transform: rotate(0deg); }
-          50% { transform: rotate(-14deg); }
-        }
         .pop-in {
           animation: popIn 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
         }
@@ -233,7 +224,7 @@ function LoginFormContent() {
           </div>
 
           {/* Heading Content */}
-          <div className="my-auto py-4 flex flex-col items-center">
+          <div className="mt-auto pt-4 flex flex-col items-center">
             <div className="italic text-xl sm:text-2xl font-bold text-[#A8365A]">
               Welcome back!
             </div>
@@ -241,36 +232,21 @@ function LoginFormContent() {
               Her garden missed you.
             </div>
 
-            {/* Gigi Waving Character SVG Illustration */}
-            <svg
-              width="180"
-              height="180"
-              viewBox="0 0 120 120"
-              role="img"
-              aria-label="Gigi waving"
-              className="mt-3 block md:w-[210px] md:h-[210px]"
-            >
-              <circle cx="60" cy="50" r="33" fill="#3D2C4A" />
-              <circle cx="31" cy="26" r="11" fill="#3D2C4A" />
-              <circle cx="89" cy="26" r="11" fill="#3D2C4A" />
-              <circle cx="92" cy="20" r="5" fill="#F4A3B4" />
-              <circle cx="60" cy="56" r="25" fill="#D9A07E" />
-              <path d="M35 49 C 40 30, 80 30, 85 49 C 76 41, 46 41, 35 49z" fill="#3D2C4A" />
-              <circle cx="51" cy="58" r="3" fill="#3D2C4A" />
-              <circle cx="69" cy="58" r="3" fill="#3D2C4A" />
-              <circle cx="45" cy="66" r="4" fill="#F08FA6" opacity="0.6" />
-              <circle cx="75" cy="66" r="4" fill="#F08FA6" opacity="0.6" />
-              <path d="M53 68 Q60 75 67 68" stroke="#3D2C4A" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-              <path d="M30 120 C 32 98, 46 86, 60 86 C 74 86, 88 98, 90 120z" fill="#E3DAF5" />
-              <g className="gigi-wave">
-                <path d="M86 100 C 96 92, 101 82, 101 72" stroke="#D9A07E" strokeWidth="9" fill="none" strokeLinecap="round" />
-                <circle cx="101" cy="68" r="7" fill="#D9A07E" />
-              </g>
-            </svg>
+            {/* Gigi Login Illustration */}
+            <div className="relative mt-3 w-[210px] h-[280px] md:w-[252px] md:h-[336px] shrink-0">
+              <Image
+                src="/gigi-login.png"
+                alt="Gigi waving"
+                fill
+                sizes="(min-width: 768px) 252px, 210px"
+                className="object-contain object-bottom"
+                priority
+              />
+            </div>
           </div>
 
           {/* Desktop Badge Notice */}
-          <div className="hidden md:flex items-center gap-2 bg-white/75 backdrop-blur-xs rounded-full px-4 py-1.5 text-xs font-bold text-[#3D2C4A] shadow-xs">
+          <div className="hidden md:flex relative z-10 items-center gap-2 bg-white/75 backdrop-blur-xs rounded-full px-4 py-1.5 text-xs font-bold text-[#3D2C4A] shadow-xs">
             <Sparkles size={14} className="text-[#C2456A]" />
             <span>Personalized Bloom Garden for her journey</span>
           </div>

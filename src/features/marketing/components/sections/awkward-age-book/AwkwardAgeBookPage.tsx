@@ -1,0 +1,94 @@
+'use client';
+
+import { useState } from 'react';
+import './awkward-age-book.css';
+import { SAMPLE_TABS } from './awkward-age-data';
+import { AwkwardAgeHero } from './AwkwardAgeHero';
+import { AwkwardAgeStandard } from './AwkwardAgeStandard';
+import { AwkwardAgeQuote } from './AwkwardAgeQuote';
+import { AwkwardAgeInsideBook } from './AwkwardAgeInsideBook';
+import { AwkwardAgeAchieve } from './AwkwardAgeAchieve';
+import { AwkwardAgeChapters } from './AwkwardAgeChapters';
+import { AwkwardAgeSample } from './AwkwardAgeSample';
+import { AwkwardAgeTrust } from './AwkwardAgeTrust';
+import { AwkwardAgeVoices } from './AwkwardAgeVoices';
+import { AwkwardAgePurchaseOptions } from './AwkwardAgePurchaseOptions';
+import { AwkwardAgeFAQ } from './AwkwardAgeFAQ';
+import { AwkwardAgeFinalCTA } from './AwkwardAgeFinalCTA';
+import { AwkwardAgeFieldGuide } from './AwkwardAgeFieldGuide';
+import { AwkwardAgeStickyBar } from './AwkwardAgeStickyBar';
+
+export function AwkwardAgeBookPage() {
+  const [qty, setQty] = useState(1);
+  const [added, setAdded] = useState(false);
+  const [ch, setCh] = useState(0);
+  const [tab, setTab] = useState(0);
+  const [pg, setPg] = useState(0);
+  const [vid, setVid] = useState<number | null>(null);
+  const [fg, setFg] = useState(false);
+
+  const maxPg = Math.floor(SAMPLE_TABS[tab][1] / 2);
+
+  return (
+    <div className="sx bk">
+      <AwkwardAgeHero
+        qty={qty}
+        added={added}
+        fg={fg}
+        onLess={() => setQty((prev) => Math.max(1, prev - 1))}
+        onMore={() => setQty((prev) => Math.min(9, prev + 1))}
+        onToggleFg={() => setFg((prev) => !prev)}
+        onAdd={() => setAdded(true)}
+      />
+
+      <AwkwardAgeStandard />
+
+      <AwkwardAgeQuote />
+
+      <AwkwardAgeInsideBook />
+
+      <AwkwardAgeAchieve />
+
+      <AwkwardAgeChapters
+        ch={ch}
+        fg={fg}
+        onSelectCh={(idx) => setCh(idx)}
+        onPrevCh={() => setCh((prev) => (prev + 8) % 9)}
+        onNextCh={() => setCh((prev) => (prev + 1) % 9)}
+        onToggleFg={() => setFg((prev) => !prev)}
+      />
+
+      <AwkwardAgeSample
+        tab={tab}
+        pg={pg}
+        onSelectTab={(nextTab) => {
+          setTab(nextTab);
+          setPg(0);
+        }}
+        onPrevPg={() => setPg((prev) => Math.max(0, prev - 1))}
+        onNextPg={() => setPg((prev) => Math.min(maxPg, prev + 1))}
+      />
+
+      <AwkwardAgeTrust />
+
+      <AwkwardAgeVoices
+        vid={vid}
+        onToggleVid={(idx) => setVid((prev) => (prev === idx ? null : idx))}
+      />
+
+      <AwkwardAgePurchaseOptions />
+
+      <AwkwardAgeFAQ />
+
+      <AwkwardAgeFinalCTA />
+
+      <AwkwardAgeFieldGuide
+        fg={fg}
+        qty={qty}
+        onToggleFg={() => setFg((prev) => !prev)}
+      />
+
+      <AwkwardAgeStickyBar fg={fg} />
+    </div>
+  );
+}

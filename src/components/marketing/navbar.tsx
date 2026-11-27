@@ -14,6 +14,7 @@ const navLinks = [
   { name: 'Ecosystem', href: '/ecosystem' },
   { name: 'Schools', href: '/schools' },
   { name: 'Parents', href: '/parents' },
+  { name: 'All Products', href: '/all-products' },
   { name: 'Circle', href: '/the-support-circle' },
   { name: 'Book', href: '/gigi-the-awkward-age-book' },
   { name: 'Blog', href: '/blog' },

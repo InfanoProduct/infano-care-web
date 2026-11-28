@@ -182,8 +182,9 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
       return;
     }
     const key = typeof planKey === "string" ? planKey : undefined;
-    const query = key ? `?plan=${key}` : "";
-    router.push(`/course/checkout${query}`);
+    const productSlug =
+      key === "bundle" ? "complete-growth-bundle" : "girlhood-hernext-foundation";
+    router.push(`/checkout?product=${productSlug}`);
   };
 
   const handlePublicEnrollSubmit = async (e: React.FormEvent) => {
@@ -736,7 +737,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
           <span style={{ display: "inline-flex", gap: "4px", alignItems: "center", background: "#3D2C4A", color: "#FFF4C7", borderRadius: "999px", padding: "3px 12px", fontVariantNumeric: "tabular-nums" }}>
             Ends in {cd.d}d : {cd.h}h : {cd.m}m : {cd.s}s
           </span>
-          <Link href="/course/checkout?plan=reader" style={{ color: "#3D2C4A", fontWeight: 800 }}>
+          <Link href="/checkout?product=girlhood-hernext-foundation" style={{ color: "#3D2C4A", fontWeight: 800 }}>
             Own the Gigi book? Unlock it for ₹299 →
           </Link>
         </div>

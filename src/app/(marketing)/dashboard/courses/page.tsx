@@ -92,7 +92,7 @@ export default function CourseHomePage() {
                 </div>
               </div>
               <Link
-                href="/course/checkout?plan=course"
+                href="/checkout?product=girlhood-hernext-foundation"
                 className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white text-xs sm:text-sm font-bold transition-colors shrink-0"
               >
                 <span>Unlock Full Course</span>

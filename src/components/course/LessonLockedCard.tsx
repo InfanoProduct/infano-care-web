@@ -29,7 +29,7 @@ export function LessonLockedCard({
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
         <Link
-          href="/course/checkout?plan=course"
+          href="/checkout?product=girlhood-hernext-foundation"
           className="inline-flex items-center gap-2 min-h-[48px] px-6 rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold text-sm shadow-sm transition-colors"
         >
           <span>Unlock Full Course</span>

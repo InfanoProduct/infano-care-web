@@ -51,10 +51,17 @@
   }
   body {
     @apply bg-background text-foreground font-sans selection:bg-primary/20 selection:text-primary-dark;
+    caret-color: transparent;
     font-feature-settings: "rlig" 1, "calt" 1;
     background-image: 
       radial-gradient(at 0% 0%, rgba(74, 30, 127, 0.03) 0px, transparent 50%),
       radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.03) 0px, transparent 50%);
+  }
+  input,
+  textarea,
+  select,
+  [contenteditable="true"] {
+    caret-color: auto;
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading tracking-tight;

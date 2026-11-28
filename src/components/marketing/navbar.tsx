@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, ShoppingBag } from 'lucide-react';
 import { useAuthStore } from '@/store/auth-store';
+import { useCartStore } from '@/store/cart-store';
 import { useRegion } from '@/hooks/use-region';
 import { motion } from 'framer-motion';
 
@@ -28,7 +29,15 @@ export function MarketingNavbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { isAuthenticated } = useAuthStore();
+  const { items: cartItems, openCart } = useCartStore();
+  const [mounted, setMounted] = useState(false);
   const { region, getLocalizedLink } = useRegion();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const cartCount = mounted ? cartItems.reduce((sum, item) => sum + item.quantity, 0) : 0;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -97,7 +106,19 @@ export function MarketingNavbar() {
               {/* Right Column: Desktop CTAs & Mobile Toggle */}
               <div className="flex-1 flex items-center justify-end gap-4">
                 {/* Desktop CTAs */}
-                <div className="hidden xl:flex items-center gap-3 xl:gap-6">
+                <div className="hidden xl:flex items-center gap-3 xl:gap-4">
+                  <button
+                    onClick={openCart}
+                    aria-label="Open shopping cart"
+                    className="relative p-2.5 rounded-full border border-[#E6DCE4] bg-white hover:bg-[#FDEFF0] text-[#2D1E36] transition-colors"
+                  >
+                    <ShoppingBag size={18} />
+                    {cartCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C2456A] text-white text-[10px] font-extrabold flex items-center justify-center">
+                        {cartCount}
+                      </span>
+                    )}
+                  </button>
                   {isAuthenticated ? (
                     <Link
                       href={getLocalizedLink('/dashboard')}
@@ -115,8 +136,20 @@ export function MarketingNavbar() {
                   )}
                 </div>
 
-                {/* Mobile Menu Toggle */}
-                <div className="xl:hidden flex items-center">
+                {/* Mobile Menu Toggle & Cart */}
+                <div className="xl:hidden flex items-center gap-2">
+                  <button
+                    onClick={openCart}
+                    aria-label="Open shopping cart"
+                    className="relative p-2 rounded-full text-foreground"
+                  >
+                    <ShoppingBag size={20} />
+                    {cartCount > 0 && (
+                      <span className="absolute top-0 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-[#C2456A] text-white text-[10px] font-extrabold flex items-center justify-center">
+                        {cartCount}
+                      </span>
+                    )}
+                  </button>
                   <button
                     className="p-2 text-foreground z-50"
                     onClick={() => setMobileMenuOpen(!mobileMenuOpen)}

@@ -9,6 +9,7 @@ import {
   AlertCircle, ChevronRight, Receipt, Tag, Info, ShieldCheck, MessageSquare
 } from 'lucide-react';
 import { formatIndianDate, formatOrderId, getOrderCountry, getCurrencySymbol } from '@/lib/utils';
+import { formatProductBadgeLabel } from '@/store/cart-store';
 
 const ALL_STATUS_OPTIONS = [
   { id: 'PLACED', label: 'Order Placed' },
@@ -398,30 +399,65 @@ export default function OrderDetailPage() {
             </div>
             <div className="divide-y divide-slate-100">
               {order.items.map((item: any) => {
-                const book = item.book || {};
-                const title = book.title || item.bookTitle || item.name || item.bookId || 'Product Item';
-                const isProgram = !!((book as any).curriculum?.length || book.classRange || book.duration || (book.title && book.title.toLowerCase().includes('program')));
-                const isbnId = (book.id || item.bookId || 'unknown').toString().slice(0, 6).toUpperCase();
-                const unitPrice = item.price != null ? item.price : (book.price || 0);
+                const product = item.product || item.book || {};
+                const prodId = item.productId || item.bookId;
+                const title = product.title || item.bookTitle || item.name || prodId || 'Product Item';
+                const isProgram = !!((product as any).curriculum?.length || product.classRange || product.duration || (product.title && product.title.toLowerCase().includes('program')));
+                const shortId = (product.id || prodId || 'unknown').toString().slice(0, 6).toUpperCase();
+                const unitPrice = item.price != null ? item.price : (product.price || 0);
+                const formatLabel = formatProductBadgeLabel(product.format);
+                const bundleItems = Array.isArray(product.bundleItems) ? product.bundleItems : [];
 
                 return (
                   <div key={item.id} className="p-5 flex gap-4 items-start">
-                    <div className="w-16 h-20 bg-slate-100 rounded flex items-center justify-center text-slate-500 text-xs font-medium border border-slate-200 shrink-0">
-                      {isProgram ? 'Prgrm' : 'Book'}
+                    <div className="w-16 h-20 bg-slate-100 rounded overflow-hidden flex items-center justify-center text-slate-500 text-xs font-medium border border-slate-200 shrink-0">
+                      {product.imageUrl ? (
+                        <img src={product.imageUrl} alt={title} className="w-full h-full object-cover" />
+                      ) : (
+                        <span>{isProgram ? 'Prgrm' : product.type || 'Item'}</span>
+                      )}
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${product.format === 'DIGITAL' ? 'bg-sky-100 text-sky-700' : product.format === 'HYBRID' ? 'bg-pink-100 text-pink-700' : 'bg-amber-100 text-amber-800'}`}>
+                          {formatLabel}
+                        </span>
+                        {product.type && (
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                            {product.type}
+                          </span>
+                        )}
+                      </div>
                       <h3 className="font-semibold text-slate-900 text-sm md:text-base">{isProgram ? `Program: ${title}` : title}</h3>
                       <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
                         <span>Qty: {item.quantity}</span>
                         <span>•</span>
                         {!isProgram ? (
-                          <span className="font-mono">{book.isbn ? `ISBN: ${book.isbn}` : `Product ID: INF-${isbnId}`}</span>
+                          <span className="font-mono">{product.isbn ? `ISBN: ${product.isbn}` : `Product ID: INF-${shortId}`}</span>
                         ) : (
                           <span>Enrollment Item</span>
                         )}
                         <span>•</span>
                         <span>{currencySymbol}{unitPrice} each</span>
                       </div>
+
+                      {bundleItems.length > 0 && (
+                        <div className="mt-3 rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-1">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            Bundle Contents ({bundleItems.length} items)
+                          </p>
+                          <ul className="space-y-1">
+                            {bundleItems.map((bi: any) => (
+                              <li key={bi.slug || bi.title} className="flex items-center justify-between text-xs text-slate-700">
+                                <span>• {bi.title}</span>
+                                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-white border border-slate-200">
+                                  {formatProductBadgeLabel(bi.format)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                     </div>
                     <div className="text-right">
                       <p className="font-semibold text-slate-900">{currencySymbol}{unitPrice * item.quantity}</p>
@@ -779,6 +815,15 @@ export default function OrderDetailPage() {
             <div className="p-5 space-y-6">
               <div className="space-y-4">
                 {(() => {
+                  if (order.hasPhysicalItems === false || !order.shippingAddress) {
+                    return (
+                      <div className="rounded-lg bg-sky-50 border border-sky-200 p-3.5 text-xs text-sky-800 font-medium">
+                        <p className="font-bold text-sky-900 mb-1">Instant Digital Delivery</p>
+                        <p>No physical shipping required for this order. Digital access is granted to the buyer&apos;s email and phone number.</p>
+                      </div>
+                    );
+                  }
+
                   let streetAddressLabel = "Full Address";
                   let cityLabel = "City";
                   let stateLabel = "State / Region";

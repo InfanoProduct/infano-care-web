@@ -18,6 +18,7 @@ export default function AdminOrdersPage() {
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('ALL');
   const [isActiveFilter, setIsActiveFilter] = useState(true);
   const [countryFilter, setCountryFilter] = useState('ALL');
+  const [fulfillmentFilter, setFulfillmentFilter] = useState('ALL');
   const [currentPage, setCurrentPage] = useState(1);
   const [isInitialized, setIsInitialized] = useState(false);
 
@@ -91,7 +92,7 @@ export default function AdminOrdersPage() {
       fetchOrders();
     }, 300);
     return () => clearTimeout(delayDebounceFn);
-  }, [isInitialized, currentPage, searchTerm, dateFrom, dateTo, statusFilter, paymentMethodFilter, paymentStatusFilter, isActiveFilter, countryFilter]);
+  }, [isInitialized, currentPage, searchTerm, dateFrom, dateTo, statusFilter, paymentMethodFilter, paymentStatusFilter, isActiveFilter, countryFilter, fulfillmentFilter]);
 
   const fetchOrders = async () => {
     try {
@@ -107,6 +108,7 @@ export default function AdminOrdersPage() {
       if (paymentMethodFilter !== 'ALL') queryParams.append('paymentMethod', paymentMethodFilter);
       if (paymentStatusFilter !== 'ALL') queryParams.append('paymentStatus', paymentStatusFilter);
       if (countryFilter !== 'ALL') queryParams.append('country', countryFilter);
+      if (fulfillmentFilter !== 'ALL') queryParams.append('fulfillmentType', fulfillmentFilter);
 
       const response = await apiClient.get<any>(`/admin/orders?${queryParams.toString()}`);
 
@@ -469,6 +471,19 @@ export default function AdminOrdersPage() {
                     <option value="FAILED">Failed</option>
                   </select>
                 </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-muted-foreground uppercase">Fulfillment</label>
+                  <select
+                    value={fulfillmentFilter}
+                    onChange={(e) => { setFulfillmentFilter(e.target.value); setCurrentPage(1); }}
+                    className="w-full border border-border rounded-xl px-3 py-2 text-sm outline-none focus:border-primary bg-white"
+                  >
+                    <option value="ALL">All Types</option>
+                    <option value="PHYSICAL">Print / Hybrid</option>
+                    <option value="DIGITAL">Digital Only</option>
+                  </select>
+                </div>
               </div>
             )}
           </div>
@@ -514,6 +529,9 @@ export default function AdminOrdersPage() {
                           <span className={`inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-md border uppercase tracking-wider ${badgeClass}`}>
                             <span>{flag}</span>
                             <span>{label}</span>
+                          </span>
+                          <span className={`inline-flex items-center text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase tracking-wider ${order.hasPhysicalItems === false ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-800'}`}>
+                            {order.hasPhysicalItems === false ? 'DIGITAL' : 'PRINT'}
                           </span>
                           {order.isActive === false && (
                             <span className="bg-rose-100 text-rose-700 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md uppercase tracking-wider">

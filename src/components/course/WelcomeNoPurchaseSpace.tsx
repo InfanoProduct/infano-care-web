@@ -139,9 +139,9 @@ export function WelcomeNoPurchaseSpace({
     ? "/dashboard/courses/lesson/l1-1"
     : ownsBook
       ? bookReaderPriceAvailable
-        ? "/course/checkout?plan=reader"
+        ? "/checkout?product=girlhood-hernext-foundation"
         : "/dashboard/orders"
-      : "/course/checkout?plan=course";
+      : "/checkout?product=girlhood-hernext-foundation";
   const lessonCtaLabel = primaryLearner
     ? `Try Lesson 1.1 with ${primaryLearner.name}`
     : ownsBook
@@ -251,7 +251,7 @@ export function WelcomeNoPurchaseSpace({
               </p>
               {ownsBook && bookReaderPriceAvailable && (
                 <Link
-                  href="/course/checkout?plan=reader"
+                  href="/checkout?product=girlhood-hernext-foundation"
                   className="mt-4 inline-flex min-h-[44px] w-fit items-center justify-center gap-2 rounded-full bg-[#C2456A] px-5 text-sm font-bold text-white transition-colors hover:bg-[#A8365A]"
                 >
                   Add HerNext for ₹299
@@ -426,7 +426,7 @@ export function WelcomeNoPurchaseSpace({
                 </ul>
               </div>
               <Link
-                href="/course/checkout?plan=course"
+                href="/checkout?product=girlhood-hernext-foundation"
                 className="inline-flex items-center justify-center gap-2 min-h-[46px] rounded-full border-2 border-[#3D2C4A] hover:bg-[#3D2C4A] hover:text-white text-[#3D2C4A] font-bold text-sm transition-colors"
               >
                 <span>Unlock full course</span>
@@ -471,7 +471,7 @@ export function WelcomeNoPurchaseSpace({
                 </ul>
               </div>
               <Link
-                href="/course/checkout?plan=bundle"
+                href="/checkout?product=complete-growth-bundle"
                 className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold text-sm shadow-sm transition-colors"
               >
                 <span>Get course + book</span>
@@ -513,7 +513,7 @@ export function WelcomeNoPurchaseSpace({
                   </Link>
                 ) : (
                   <Link
-                    href="/course/checkout?plan=reader"
+                    href="/checkout?product=girlhood-hernext-foundation"
                     className="inline-flex items-center justify-center gap-2 min-h-[46px] rounded-full bg-white hover:bg-[#3D2C4A] hover:text-white text-[#3D2C4A] font-bold text-sm border border-[#E2C86B] transition-colors"
                   >
                     <BookOpen size={15} />
@@ -767,7 +767,7 @@ export function WelcomeNoPurchaseSpace({
                 Try Lesson 1.1 free first →
               </Link>
               <Link
-                href="/course/checkout?plan=course"
+                href="/checkout?product=girlhood-hernext-foundation"
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white text-sm font-bold px-5 py-2.5"
               >
                 <span>Unlock full course · ₹{coursePrice.toLocaleString("en-IN")}</span>

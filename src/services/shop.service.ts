@@ -15,29 +15,53 @@ export interface Coupon {
   updatedAt?: string;
 }
 
-export interface Book {
+export type ProductType = 'COURSE' | 'EBOOK' | 'BOOK' | 'WORKBOOK' | 'COMBO';
+export type ProductFormat = 'DIGITAL' | 'PHYSICAL' | 'HYBRID';
+
+export interface BundleItem {
+  slug: string;
+  title: string;
+  type: ProductType;
+  format: ProductFormat;
+}
+
+export interface Product {
   id: string;
   slug?: string | null;
   title: string;
+  subtitle?: string | null;
   description: string;
+  type?: ProductType;
+  format?: ProductFormat;
+  author?: string | null;
+  ageRange?: string | null;
+  totalPages?: number | null;
   price: number;           // India price (INR)
+  mrp?: number | null;
   priceUS?: number | null; // USA price (USD)
   priceUK?: number | null; // UK price (GBP)
   shippingIN?: number;     // India shipping (INR)
-  shippingUS?: number;       // USA shipping (USD)
-  shippingUK?: number;       // UK shipping (GBP)
+  shippingUS?: number;     // USA shipping (USD)
+  shippingUK?: number;     // UK shipping (GBP)
   codChargeIN?: number;    // India COD Surcharge (INR)
   imageUrl?: string;
   stock: number;
   isActive: boolean;
+  courseId?: string | null;
+  landingPageUrl?: string | null;
+  highlights?: string[];
+  bundleItems?: BundleItem[];
   couponId?: string | null;
   coupon?: Coupon | null;
   createdAt?: string;
   updatedAt?: string;
 }
 
+export type Book = Product;
+
 export interface OrderItem {
-  bookId: string;
+  productId?: string;
+  bookId?: string;
   quantity: number;
 }
 
@@ -73,12 +97,20 @@ export interface OrderResponse {
 }
 
 export const ShopService = {
-  async getBooks(): Promise<Book[]> {
-    return apiClient.get<Book[]>('/shop/books');
+  async getProducts(): Promise<Product[]> {
+    return apiClient.get<Product[]>('/shop/products');
   },
 
-  async getBook(idOrSlug: string): Promise<Book> {
-    return apiClient.get<Book>(`/shop/books/${idOrSlug}`);
+  async getProduct(idOrSlug: string): Promise<Product> {
+    return apiClient.get<Product>(`/shop/products/${idOrSlug}`);
+  },
+
+  async getBooks(): Promise<Product[]> {
+    return apiClient.get<Product[]>('/shop/products');
+  },
+
+  async getBook(idOrSlug: string): Promise<Product> {
+    return apiClient.get<Product>(`/shop/products/${idOrSlug}`);
   },
 
   async validateCoupon(code: string, items: { bookId: string; quantity: number; price: number }[]): Promise<{ coupon: any, discountAmount: number }> {
@@ -139,24 +171,44 @@ export const ShopService = {
   },
 
   // Admin Methods
+  async adminGetProducts(): Promise<Product[]> {
+    return apiClient.get<Product[]>('/admin/products');
+  },
+
+  async adminGetProduct(id: string): Promise<Product> {
+    return apiClient.get<Product>(`/admin/products/${id}`);
+  },
+
+  async adminCreateProduct(data: Partial<Product>): Promise<Product> {
+    return apiClient.post<Product>('/admin/products', data);
+  },
+
+  async adminUpdateProduct(id: string, data: Partial<Product>): Promise<Product> {
+    return apiClient.patch<Product>(`/admin/products/${id}`, data);
+  },
+
+  async adminDeleteProduct(id: string): Promise<void> {
+    return apiClient.delete(`/admin/products/${id}`);
+  },
+
   async adminGetBooks(): Promise<Book[]> {
-    return apiClient.get<Book[]>('/admin/books'); 
+    return apiClient.get<Book[]>('/admin/products'); 
   },
 
   async adminGetBook(id: string): Promise<Book> {
-    return apiClient.get<Book>(`/admin/books/${id}`);
+    return apiClient.get<Book>(`/admin/products/${id}`);
   },
 
   async adminCreateBook(data: Partial<Book>): Promise<Book> {
-    return apiClient.post<Book>('/admin/books', data);
+    return apiClient.post<Book>('/admin/products', data);
   },
 
   async adminUpdateBook(id: string, data: Partial<Book>): Promise<Book> {
-    return apiClient.patch<Book>(`/admin/books/${id}`, data);
+    return apiClient.patch<Book>(`/admin/products/${id}`, data);
   },
 
   async adminDeleteBook(id: string): Promise<void> {
-    return apiClient.delete(`/admin/books/${id}`);
+    return apiClient.delete(`/admin/products/${id}`);
   },
 
   // ─── Admin Coupon Methods ─────────────────────────────────────

@@ -21,6 +21,7 @@ export type IconName =
 
 export interface ProductItem {
   id: string;
+  slug: string;
   img: string;
   detail?: string;
   fmt: ProductFormat;
@@ -43,6 +44,7 @@ export interface ProductItem {
 
 export interface ComboItem {
   id: string;
+  slug: string;
   title: string;
   sub: string;
   items: string[];
@@ -58,12 +60,13 @@ export const IMG_BASE = '/all-products-template/img';
 export const PRODUCTS: ProductItem[] = [
   {
     id: 'hernext',
+    slug: 'girlhood-hernext-foundation',
     img: `${IMG_BASE}/hernext-screen.webp`,
     detail: '/course/girlhood-hernext',
     fmt: 'course',
     kind: 'course',
     age: '10–14',
-    title: 'GirlHood: HerNext',
+    title: 'Girlhood: HerNext (Foundation)',
     sub: 'Gamified expert course',
     cover: 'HerNext',
     bg: '#F4A3B4',
@@ -85,12 +88,13 @@ export const PRODUCTS: ProductItem[] = [
   },
   {
     id: 'aa-book',
+    slug: 'the-awkward-age-book',
     img: `${IMG_BASE}/cover-aa.webp`,
     detail: '/gigi-the-awkward-age-book',
     fmt: 'print',
     kind: 'book',
     age: '10–14',
-    title: 'The Awkward Age',
+    title: 'The Awkward Age Book',
     sub: 'Gigi’s illustrated book',
     cover: 'Gigi',
     bg: '#CDBDF0',
@@ -104,12 +108,13 @@ export const PRODUCTS: ProductItem[] = [
     ],
     look: [
       ['What she gets', 'The full book in print, to keep on her shelf and read alone or with you.'],
-      ['Format', 'Paperback · English · ships in 6–7 days · cash on delivery.'],
+      ['Format', 'Paperback · English · ships in 4–7 days · cash on delivery.'],
       ['Pairs with', 'The Awkward Age Workbook: together ₹799.'],
     ],
   },
   {
     id: 'aa-ebook',
+    slug: 'the-awkward-age-ebook',
     img: `${IMG_BASE}/cover-aa.webp`,
     detail: '/gigi-the-awkward-age-ebook',
     fmt: 'ebook',
@@ -121,7 +126,6 @@ export const PRODUCTS: ProductItem[] = [
     bg: '#CDBDF0',
     ink: '#3F2C6E',
     price: 299,
-    confirm: true,
     rank: 3,
     pts: [
       ['tablet', 'The full book on phone, tablet or laptop'],
@@ -130,13 +134,15 @@ export const PRODUCTS: ProductItem[] = [
     ],
     look: [
       ['What she gets', 'The whole book to read online, with activities she does right on the screen.'],
-      ['Format', 'Read online in her Infano space · any device · sign in with your phone number and OTP.'],
+      ['Format', 'Read online in her Infano space · any device · instant access.'],
       ['Parents see', 'Which chapters she has finished, never her private answers.'],
     ],
   },
   {
     id: 'bb-ebook',
+    slug: 'my-body-my-bubble-ebook',
     img: `${IMG_BASE}/cover-bb.webp`,
+    detail: '/products/my-body-my-bubble-ebook',
     fmt: 'ebook',
     kind: 'ebook',
     age: '6–8',
@@ -146,7 +152,6 @@ export const PRODUCTS: ProductItem[] = [
     bg: '#FFD2B0',
     ink: '#7A3A10',
     price: 199,
-    confirm: true,
     rank: 4,
     pts: [
       ['shield', 'Tara’s picture story about body safety'],
@@ -161,7 +166,9 @@ export const PRODUCTS: ProductItem[] = [
   },
   {
     id: 'aa-wb',
+    slug: 'the-awkward-age-workbook',
     img: `${IMG_BASE}/cover-fg.webp`,
+    detail: '/products/the-awkward-age-workbook',
     fmt: 'print',
     kind: 'wb',
     age: '10–14',
@@ -179,42 +186,30 @@ export const PRODUCTS: ProductItem[] = [
     ],
     look: [
       ['What she gets', 'Pages she writes, draws and sticks in, so the book becomes hers.'],
-      ['Format', 'Printed workbook · ships in 6–7 days.'],
-      ['Pairs with', 'The Awkward Age book: together ₹799.'],
-    ],
-  },
-  {
-    id: 'bb-set',
-    img: `${IMG_BASE}/cover-bb.webp`,
-    fmt: 'print',
-    kind: 'set',
-    age: '6–8',
-    title: 'My Body, My Bubble + Tara’s workbook',
-    sub: 'Printed picture book + workbook',
-    cover: 'My Body, My Bubble',
-    bg: '#FFD2B0',
-    ink: '#7A3A10',
-    price: 599,
-    rank: 6,
-    soon: true,
-    pts: [
-      ['shield', 'Picture book on body safety'],
-      ['pencil', 'Tara’s workbook to practise it'],
-      ['card', 'A start-here card for you'],
-    ],
-    look: [
-      ['Coming soon', 'The printed set is on its way. Reserve free and we’ll WhatsApp you before it ships.'],
-      ['No payment now', 'Pay online or cash on delivery when it ships, or cancel.'],
-      ['Can’t wait?', 'The eBook with activities is ready today at ₹199.'],
+      ['Format', 'Printed workbook · ships in 4–7 days.'],
+      ['Pairs with', 'The Awkward Age Book: together ₹799.'],
     ],
   },
 ];
 
 export const COMBOS: ComboItem[] = [
   {
+    id: 'aa-trio',
+    slug: 'complete-growth-bundle',
+    title: 'Complete Growth Bundle',
+    sub: 'The Awkward Age Book + Workbook + Girlhood: HerNext (Foundation)',
+    items: ['aa-book', 'aa-wb', 'hernext'],
+    price: 1099,
+    bg: '#FBD3DC',
+    ink: '#7A1F3D',
+    ribbon: 'Best value',
+    tag: 'HYBRID · PRINT + COURSE',
+  },
+  {
     id: 'aa-set',
-    title: 'Book + Workbook',
-    sub: 'Read it, then make it hers',
+    slug: 'print-reader-bundle',
+    title: 'Print Reader Bundle',
+    sub: 'The Awkward Age Book + The Awkward Age Workbook',
     items: ['aa-book', 'aa-wb'],
     price: 799,
     bg: '#E3DAF5',
@@ -222,15 +217,15 @@ export const COMBOS: ComboItem[] = [
     tag: 'PRINT COMBO',
   },
   {
-    id: 'aa-trio',
-    title: 'Book + Workbook + HerNext',
-    sub: 'Print to keep, and a course she starts today',
-    items: ['aa-book', 'aa-wb', 'hernext'],
-    price: 1099,
-    bg: '#FBD3DC',
-    ink: '#7A1F3D',
-    ribbon: 'Best value',
-    tag: 'PRINT + COURSE',
+    id: 'digital-starter',
+    slug: 'digital-starter-bundle',
+    title: 'Digital Starter Bundle',
+    sub: 'The Awkward Age eBook + Girlhood: HerNext (Foundation)',
+    items: ['aa-ebook', 'hernext'],
+    price: 699,
+    bg: '#D8ECF8',
+    ink: '#1F4F7A',
+    tag: 'DIGITAL COMBO',
   },
 ];
 

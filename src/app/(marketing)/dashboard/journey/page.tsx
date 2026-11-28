@@ -234,7 +234,7 @@ export default function JourneyMapPage() {
             <span>Free preview: Lesson 1.1 is open! Ask a parent to unlock all 15 lessons.</span>
           </div>
           <Link
-            href="/course/checkout?plan=course"
+            href="/checkout?product=girlhood-hernext-foundation"
             className="inline-flex items-center gap-1.5 rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white text-xs font-bold px-3.5 py-1.5 transition-colors"
           >
             Unlock Full Course

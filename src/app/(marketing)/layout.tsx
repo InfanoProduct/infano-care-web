@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { MarketingNavbar } from "@/components/marketing/navbar";
 import { BlogNavbar } from "@/components/blog/BlogNavbar";
 import { MarketingFooter } from "@/components/marketing/footer";
+import { CartDrawer } from "@/components/shop/CartDrawer";
 import Link from "next/link";
 
 export default function MarketingLayout({
@@ -51,6 +52,8 @@ export default function MarketingLayout({
       <main className={`flex-1 w-full ${!isPortal && !isSchoolLanding ? "pt-20" : ""}`}>
         {children}
       </main>
+
+      <CartDrawer />
 
       {!isPortal && !isSchoolLanding && !isPurchaseSuccess && (
         <MarketingFooter />

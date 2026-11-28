@@ -105,11 +105,11 @@ export default function AdminLayout({
         ]
       },
       { 
-        name: 'Book', 
+        name: 'Store', 
         icon: ShoppingBag, 
         subItems: [
           { name: 'Orders', icon: ShoppingBag, href: '/admin/orders' },
-          { name: 'Manage Books', icon: BookOpen, href: '/admin/books' },
+          { name: 'Products & Bundles', icon: BookOpen, href: '/admin/products' },
         ]
       },
       { name: user?.role === 'EXPERT' ? 'Consultations' : 'Experts & Consultations', icon: Calendar, href: '/admin/expert-consultations' },

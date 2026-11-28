@@ -1,12 +1,15 @@
 'use client';
 
 import type { CSSProperties } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
+import { ShoppingBag, Trash2, ArrowRight, Sparkles, X } from 'lucide-react';
 import {
   AgeFilter,
   CHIP_BG,
   CHIP_INK,
   COMBOS,
+  ComboItem,
   FORMAT_BADGE,
   FormatKey,
   IMG_BASE,
@@ -17,8 +20,11 @@ import {
   SHELF_DOT,
   formatInr,
 } from './all-products-data';
+import { useCartStore } from '@/store/cart-store';
 
 interface AllProductsCatalogProps {
+  products?: ProductItem[];
+  combos?: ComboItem[];
   formatFilter: FormatKey;
   ageFilter: AgeFilter;
   sortMode: 0 | 1;
@@ -242,6 +248,8 @@ function ProductMockup({ p }: { p: ProductItem }) {
 }
 
 export function AllProductsCatalog({
+  products = PRODUCTS,
+  combos = COMBOS,
   formatFilter,
   ageFilter,
   sortMode,
@@ -259,14 +267,21 @@ export function AllProductsCatalog({
   onReserveProduct,
   onAddCombo,
 }: AllProductsCatalogProps) {
+  const { items: storeCartItems, openCart, clearCart } = useCartStore();
+  const [offerDismissed, setOfferDismissed] = useState(false);
   const byId: Record<string, ProductItem> = {};
-  PRODUCTS.forEach((p) => {
+  products.forEach((p) => {
     byId[p.id] = p;
+    byId[p.slug] = p;
+  });
+  PRODUCTS.forEach((p) => {
+    if (!byId[p.id]) byId[p.id] = p;
+    if (!byId[p.slug]) byId[p.slug] = p;
   });
 
   const ageOk = (p: ProductItem) => ageFilter === 'all' || ageFilter === p.age;
 
-  let items = PRODUCTS.filter(
+  let items = products.filter(
     (p) => (formatFilter === 'all' || formatFilter === p.fmt) && ageOk(p)
   ).sort((a, b) => (sortMode === 1 ? a.price - b.price : a.rank - b.rank));
 
@@ -276,14 +291,10 @@ export function AllProductsCatalog({
     (formatFilter === 'all' || formatFilter === 'combo') &&
     (ageFilter === 'all' || ageFilter === '10–14');
 
-  const totalCount = items.length + (showCombos ? COMBOS.length : 0);
+  const totalCount = items.length + (showCombos ? combos.length : 0);
 
-  const cartIds = Object.keys(addedIds).filter((id) => addedIds[id]);
-  const cartSum = cartIds.reduce((sum, id) => {
-    if (byId[id]) return sum + byId[id].price;
-    const combo = COMBOS.find((c) => c.id === id);
-    return sum + (combo ? combo.price : 0);
-  }, 0);
+  const cartCount = storeCartItems.reduce((sum, i) => sum + i.quantity, 0);
+  const cartSum = storeCartItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
   return (
     <>
@@ -654,9 +665,9 @@ export function AllProductsCatalog({
               </div>
 
               <div className="grid grid-cols-[repeat(auto-fit,minmax(360px,1fr))] gap-[26px]">
-                {COMBOS.map((combo) => {
-                  const sep = combo.items.reduce((acc, id) => acc + byId[id].price, 0);
-                  const added = !!addedIds[combo.id];
+                {combos.map((combo) => {
+                  const sep = combo.items.reduce((acc, id) => acc + (byId[id]?.price || 0), 0);
+                  const added = !!addedIds[combo.id] || !!addedIds[combo.slug];
 
                   return (
                     <article
@@ -736,52 +747,71 @@ export function AllProductsCatalog({
                       </div>
 
                       <div
-                        className="bg-white/75 rounded-[20px] p-[14px] flex flex-wrap gap-2 items-center"
+                        className="bg-white/80 rounded-[20px] p-4 flex flex-col gap-2.5 mt-auto"
                         aria-label="Price breakdown"
                       >
-                        {combo.items.map((itemId, idx) => (
-                          <span key={itemId} className="inline-flex gap-2 items-center">
-                            <span className="bg-white border-[1.5px] border-[#E9DDE6] rounded-[12px] py-1.5 px-2.5 text-[13px] font-bold">
-                              <span className="block text-[11px] text-[#6E5B7A]">
-                                {itemId === 'aa-book'
-                                  ? 'Book'
-                                  : itemId === 'aa-wb'
-                                    ? 'Workbook'
-                                    : 'HerNext'}
+                        <div className="flex flex-wrap gap-1.5 items-center">
+                          {combo.items.map((itemId, idx) => (
+                            <span key={itemId} className="inline-flex gap-1.5 items-center">
+                              <span className="bg-white border border-[#E9DDE6] rounded-[12px] py-1.5 px-2.5 text-[12px] font-bold shadow-2xs">
+                                <span className="block text-[10px] font-semibold text-[#6E5B7A]">
+                                  {itemId === 'aa-book'
+                                    ? 'Book'
+                                    : itemId === 'aa-wb'
+                                      ? 'Workbook'
+                                      : itemId === 'aa-ebook'
+                                        ? 'eBook'
+                                        : 'HerNext'}
+                                </span>
+                                {formatInr(byId[itemId]?.price || 0)}
                               </span>
-                              {formatInr(byId[itemId].price)}
+                              {idx < combo.items.length - 1 && (
+                                <span className="font-black text-[#9A8AA3] text-xs">+</span>
+                              )}
                             </span>
-                            {idx < combo.items.length - 1 && (
-                              <span className="font-black text-[#9A8AA3]">+</span>
-                            )}
-                          </span>
-                        ))}
-                        <span className="inline-flex gap-2 items-center">
-                          <span className="font-black text-[#9A8AA3]">=</span>
-                          <span className="text-[15px] font-extrabold text-[#6E5B7A]">
-                            {formatInr(sep)} separately
-                          </span>
-                        </span>
-                      </div>
-
-                      <div className="flex justify-between items-center gap-[14px] flex-wrap">
-                        <div>
-                          <span className="block text-[12px] font-black tracking-[0.1em] text-[#2F7F62]">
-                            TOGETHER
-                          </span>
-                          <span className="text-[40px] font-black leading-none">
-                            {formatInr(combo.price)}
+                          ))}
+                        </div>
+                        <div className="flex items-center justify-between pt-2 border-t border-[#EADFE6] text-[13px]">
+                          <span className="font-bold text-[#6E5B7A]">Bought separately</span>
+                          <span className="font-extrabold text-[#6E5B7A] line-through">
+                            {formatInr(sep)}
                           </span>
                         </div>
+                      </div>
+
+                      <div className="pt-3 border-t-[1.5px] border-dashed border-black/10 flex flex-col gap-3">
+                        <div className="flex items-end justify-between gap-2">
+                          <div>
+                            <span className="block text-[11px] font-black tracking-[0.1em] text-[#2F7F62]">
+                              BUNDLE PRICE
+                            </span>
+                            <span className="text-[36px] font-black leading-none text-[#2D1E36]">
+                              {formatInr(combo.price)}
+                            </span>
+                          </div>
+                          {sep > combo.price && (
+                            <span className="inline-flex items-center rounded-full bg-white/90 px-3 py-1 text-[12px] font-extrabold text-[#2F7F62]">
+                              Save {formatInr(sep - combo.price)}
+                            </span>
+                          )}
+                        </div>
+
                         <button
                           type="button"
-                          onClick={() => onAddCombo(combo.id)}
-                          className={`min-h-[54px] px-6 rounded-full border-none font-extrabold text-[16px] inline-flex gap-2 items-center text-white transition-colors ${
+                          onClick={() => onAddCombo(combo.slug)}
+                          className={`w-full min-h-[50px] px-6 rounded-full border-none font-extrabold text-[15px] inline-flex justify-center gap-2 items-center text-white transition-opacity hover:opacity-95 cursor-pointer ${
                             added ? 'bg-[#2F7F62]' : 'bg-[#C2456A]'
                           }`}
                         >
-                          {added ? 'Added ✓' : `Add combo · ${formatInr(combo.price)}`}
+                          {added ? 'Added to Cart ✓' : `Add combo · ${formatInr(combo.price)}`}
                         </button>
+
+                        <Link
+                          href={`/products/${combo.slug}`}
+                          className="text-center font-extrabold text-[14px] text-[#A8365A] no-underline hover:underline"
+                        >
+                          See full details →
+                        </Link>
                       </div>
                     </article>
                   );
@@ -790,23 +820,77 @@ export function AllProductsCatalog({
             </div>
           )}
 
-          {/* Sticky Floating Cart Summary Pill */}
-          {cartIds.length > 0 && (
-            <div className="pop sticky bottom-[18px] z-[15] self-center bg-[#2E2240] text-white rounded-full py-2 pr-2 pl-5 flex gap-[14px] items-center shadow-[0_18px_40px_rgba(46,34,64,0.35)]">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0" />
-              </svg>
-              <span className="font-extrabold">
-                {cartIds.length} {cartIds.length === 1 ? 'item' : 'items'} · {formatInr(cartSum)}
+          {/* Floating Cart / Offer Widget */}
+          {cartCount > 0 ? (
+            <div className="pop fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)] bg-[#2D1E36]/95 backdrop-blur-md border border-white/15 text-white rounded-full p-2 pl-3 flex items-center gap-2.5 sm:gap-3.5 shadow-[0_20px_50px_rgba(45,30,54,0.4)]">
+              <div className="w-9 h-9 rounded-full bg-[#C2456A] flex items-center justify-center shrink-0">
+                <ShoppingBag className="w-4 h-4 text-white" />
+              </div>
+
+              <span className="font-extrabold text-xs sm:text-sm whitespace-nowrap pr-1">
+                {cartCount} {cartCount === 1 ? 'item' : 'items'} · {formatInr(cartSum)}
               </span>
-              <Link
-                href="/checkout"
-                className="min-h-[44px] px-[18px] rounded-full bg-[#F4A3B4] !text-[#3D2C4A] font-extrabold no-underline inline-flex items-center"
+
+              <button
+                type="button"
+                onClick={openCart}
+                className="h-10 px-4 rounded-full bg-[#F4A3B4] hover:bg-[#f090a4] !text-[#2D1E36] text-xs sm:text-sm font-extrabold border-none cursor-pointer inline-flex items-center whitespace-nowrap transition-colors"
               >
                 View cart
+              </button>
+
+              <Link
+                href="/checkout"
+                className="h-10 px-4 rounded-full bg-white hover:bg-[#FFF5F7] !text-[#2D1E36] text-xs sm:text-sm font-extrabold no-underline inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              >
+                <span>Checkout</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
+
+              <button
+                type="button"
+                onClick={clearCart}
+                title="Clear cart"
+                aria-label="Clear cart"
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-red-500/80 text-white/80 hover:text-white border-none cursor-pointer inline-flex items-center justify-center shrink-0 transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
             </div>
-          )}
+          ) : !offerDismissed ? (
+            <div className="pop fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)] bg-[#2D1E36]/95 backdrop-blur-md border border-white/15 text-white rounded-full p-2 pl-3 flex items-center gap-2.5 sm:gap-3.5 shadow-[0_20px_50px_rgba(45,30,54,0.4)]">
+              <div className="w-9 h-9 rounded-full bg-[#C2456A] flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4 text-white" />
+              </div>
+
+              <div className="pr-1 leading-tight">
+                <span className="block text-[10px] font-black uppercase tracking-wider text-[#F4A3B4]">
+                  Best Value · Save ₹248
+                </span>
+                <span className="font-extrabold text-xs sm:text-sm whitespace-nowrap">
+                  Complete Growth Bundle
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onAddCombo('complete-growth-bundle')}
+                className="h-10 px-4 rounded-full bg-[#F4A3B4] hover:bg-[#f090a4] !text-[#2D1E36] text-xs sm:text-sm font-extrabold border-none cursor-pointer inline-flex items-center whitespace-nowrap transition-colors"
+              >
+                Add · {formatInr(combos.find((c) => c.slug === 'complete-growth-bundle')?.price ?? 1099)}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setOfferDismissed(true)}
+                title="Dismiss offer"
+                aria-label="Dismiss offer"
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white border-none cursor-pointer inline-flex items-center justify-center shrink-0 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          ) : null}
         </div>
       </section>
     </>

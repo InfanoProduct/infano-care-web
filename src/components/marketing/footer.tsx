@@ -105,26 +105,6 @@ export function MarketingFooter() {
       </div>
 
       <div className="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24 relative z-10">
-        {/* Pre-footer CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="bg-[#ff1f56] rounded-[2rem] md:rounded-[3rem] p-6 md:p-16 mb-12 md:mb-20 border border-white/10 backdrop-blur-sm flex flex-col lg:flex-row items-center justify-between gap-6 md:gap-10 shadow-[0_40px_80px_-20px_rgba(255,31,86,0.4)]"
-        >
-          <div className="max-w-2xl text-center lg:text-left">
-            <h2 className="text-2xl md:text-5xl font-bold text-white mb-3 md:mb-4 tracking-tight">
-              Build the skills to <span className="">bloom with confidence.</span>
-            </h2>
-            <p className="text-white/80 text-base md:text-lg">
-              Join 10,000+ girls and families on the journey to holistic wellness.
-            </p>
-          </div>
-          <Link href="/contact" className="bg-white text-pink-500 hover:text-pink-600 font-semibold items-center justify-center flex flex-row px-8 md:px-10 py-4 md:py-5 rounded-full transition-all duration-300 group whitespace-nowrap shadow-md">
-            Get Started Now <ArrowRight className="ml-2 transition-transform group-hover:translate-x-1" size={20} />
-          </Link>
-        </motion.div>
-
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-12 mb-20">
           <div className="col-span-2 lg:col-span-2">
             <Link href="/" className="relative flex flex-col mb-8 w-48 md:w-56 lg:w-64 h-16 md:h-20 lg:h-24 group -ml-2">

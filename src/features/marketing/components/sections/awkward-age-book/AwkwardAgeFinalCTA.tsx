@@ -19,7 +19,7 @@ export function AwkwardAgeFinalCTA() {
             </p>
             <div className="flex gap-3 flex-wrap items-center">
               <Link
-                href="/checkout"
+                href="/checkout?product=the-awkward-age-book"
                 className="min-h-[56px] px-[26px] rounded-full border-none bg-[#C2456A] !text-white font-extrabold text-[17px] no-underline inline-flex items-center justify-center gap-2"
               >
                 Get my copy · ₹499

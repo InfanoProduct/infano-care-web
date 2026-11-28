@@ -218,7 +218,7 @@ export function AwkwardAgeFieldGuide({
                   {fg ? 'Added to your order ✓' : 'Add the Field Guide'}
                 </button>
                 <Link
-                  href="/checkout"
+                  href={`/checkout?product=${fg ? 'print-reader-bundle' : 'the-awkward-age-book'}`}
                   className="min-h-[56px] px-[26px] rounded-full border-none bg-[#C2456A] !text-white font-extrabold text-[17px] no-underline inline-flex items-center justify-center gap-2 flex-[1_1_200px]"
                 >
                   {buyLabel}

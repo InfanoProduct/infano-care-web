@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { ShopService } from '@/services/shop.service';
+import { useCartStore } from '@/store/cart-store';
 import './awkward-age-book.css';
 import { SAMPLE_TABS } from './awkward-age-data';
 import { AwkwardAgeHero } from './AwkwardAgeHero';
@@ -26,6 +28,49 @@ export function AwkwardAgeBookPage() {
   const [pg, setPg] = useState(0);
   const [vid, setVid] = useState<number | null>(null);
   const [fg, setFg] = useState(false);
+  const { addItem, openCart } = useCartStore();
+
+  const handleAddToCart = async () => {
+    setAdded(true);
+    const slug = fg ? 'print-reader-bundle' : 'the-awkward-age-book';
+    try {
+      const prod = await ShopService.getProduct(slug);
+      if (prod?.id) {
+        addItem(prod, qty);
+        openCart();
+        return;
+      }
+    } catch {
+      // Fallback if API unavailable
+    }
+    addItem(
+      fg
+        ? {
+            productId: 'combo-print-reader-bundle',
+            slug: 'print-reader-bundle',
+            title: 'Print Reader Bundle',
+            subtitle: 'The Awkward Age Book + The Awkward Age Workbook',
+            type: 'COMBO',
+            format: 'PHYSICAL',
+            price: 799,
+            imageUrl: '/all-products-template/img/cover-aa.webp',
+            quantity: qty,
+          }
+        : {
+            productId: 'prod-the-awkward-age-book',
+            slug: 'the-awkward-age-book',
+            title: 'The Awkward Age Book',
+            subtitle: "Gigi's 230-page illustrated paperback guide",
+            type: 'BOOK',
+            format: 'PHYSICAL',
+            price: 499,
+            imageUrl: '/all-products-template/img/cover-aa.webp',
+            quantity: qty,
+          },
+      qty
+    );
+    openCart();
+  };
 
   const maxPg = Math.floor(SAMPLE_TABS[tab][1] / 2);
 
@@ -38,7 +83,7 @@ export function AwkwardAgeBookPage() {
         onLess={() => setQty((prev) => Math.max(1, prev - 1))}
         onMore={() => setQty((prev) => Math.min(9, prev + 1))}
         onToggleFg={() => setFg((prev) => !prev)}
-        onAdd={() => setAdded(true)}
+        onAdd={handleAddToCart}
       />
 
       <AwkwardAgeStandard />

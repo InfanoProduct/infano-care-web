@@ -15,6 +15,7 @@ function LoginFormContent() {
   const searchParams = useSearchParams();
   const { setAuth, isAuthenticated, user } = useAuthStore();
 
+  const [countryCode, setCountryCode] = useState<'+91' | '+1' | '+44'>('+91');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [step, setStep] = useState<'PHONE' | 'OTP'>('PHONE');
@@ -25,6 +26,10 @@ function LoginFormContent() {
 
   const otpInputRef = useRef<HTMLInputElement>(null);
   const redirectCheckStarted = useRef(false);
+
+  const rawRedirect = searchParams.get('redirect') || '';
+  const safeRedirect =
+    rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '';
 
   const routeSignedInUser = useCallback(async (
     account: {
@@ -43,9 +48,26 @@ function LoginFormContent() {
       return;
     }
 
+    if (safeRedirect) {
+      router.replace(safeRedirect);
+      return;
+    }
+
     try {
       const summary = await ParentSpaceService.getOrdersSummary();
-      if (!hasActiveCourseEnrollment(summary)) {
+      const hasDigitalOrder = Boolean(
+        summary?.orders?.some(
+          (o: any) =>
+            o.paymentStatus === 'COMPLETED' &&
+            (o.hasPhysicalItems === false ||
+              o.items?.some((it: any) => {
+                const fmt = it.product?.format;
+                return fmt === 'DIGITAL' || fmt === 'HYBRID';
+              }))
+        )
+      );
+
+      if (!hasActiveCourseEnrollment(summary) && !hasDigitalOrder) {
         router.replace('/dashboard');
         return;
       }
@@ -58,10 +80,10 @@ function LoginFormContent() {
       }
     } catch (error) {
       console.error('Unable to check course access after login:', error);
-      toast.error('We couldn’t check your course access. You can continue to your dashboard.');
+      toast.error('We couldn’t check your access. You can continue to your dashboard.');
       router.replace('/dashboard');
     }
-  }, [router]);
+  }, [router, safeRedirect]);
 
   // Route signed-in accounts according to course access, not just profile setup status.
   useEffect(() => {
@@ -98,13 +120,17 @@ function LoginFormContent() {
     }
   }, [step]);
 
+  const minDigits = 10;
+  const maxDigits = countryCode === '+44' ? 11 : 10;
+
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value.replace(/\D/g, '').slice(0, 10);
+    const raw = e.target.value.replace(/\D/g, '').slice(0, maxDigits);
     setPhone(raw);
     setError('');
   };
 
   const handleOtpChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (isLoading) return;
     const raw = e.target.value.replace(/\D/g, '').slice(0, 4);
     setOtp(raw);
     setError('');
@@ -117,8 +143,12 @@ function LoginFormContent() {
 
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (phone.length !== 10) {
-      setError('Please enter a valid 10-digit mobile number.');
+    if (phone.length < minDigits) {
+      setError(`Please enter a valid ${minDigits}-digit mobile number.`);
+      return;
+    }
+    if (countryCode === '+91' && !/^[6-9]\d{9}$/.test(phone)) {
+      setError('Please enter a valid 10-digit Indian mobile number.');
       return;
     }
 
@@ -126,7 +156,7 @@ function LoginFormContent() {
     setError('');
 
     try {
-      const fullPhone = `+91${phone}`;
+      const fullPhone = `${countryCode}${phone}`;
       await AuthService.sendOtp(fullPhone);
       setStep('OTP');
       setOtp('');
@@ -140,6 +170,7 @@ function LoginFormContent() {
 
   const handleVerifyOtp = async (e?: React.FormEvent, customOtp?: string) => {
     if (e) e.preventDefault();
+    if (isLoading) return;
     const code = customOtp || otp;
     if (code.length !== 4) {
       setError('Please enter the complete 4-digit code.');
@@ -150,7 +181,7 @@ function LoginFormContent() {
     setError('');
 
     try {
-      const fullPhone = `+91${phone}`;
+      const fullPhone = `${countryCode}${phone}`;
       const res: any = await AuthService.verifyOtp(fullPhone, code);
 
       if (res && res.accessToken) {
@@ -254,6 +285,20 @@ function LoginFormContent() {
 
         {/* Right Side: Form Body */}
         <div className="flex-1 p-6 sm:p-8 md:p-12 flex flex-col justify-between gap-6 bg-white">
+          <div className="flex items-center justify-between">
+            <Link
+              href="/all-products"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6E5B7A] hover:text-[#C2456A] transition-colors"
+            >
+              <ArrowLeft size={14} />
+              <span>Back to Store</span>
+            </Link>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2F7F62]">
+              <Shield size={13} />
+              <span>OTP Secured</span>
+            </span>
+          </div>
+
           {step === 'PHONE' ? (
             /* Step 1: Mobile Phone Number */
             <form onSubmit={handleSendOtp} className="flex flex-col gap-5 my-auto">
@@ -268,9 +313,48 @@ function LoginFormContent() {
 
               <div className="space-y-2">
                 <div className="flex gap-2.5 items-center">
-                  <span className="grid place-items-center min-h-[56px] px-4 rounded-2xl bg-[#FFFAF6] border-[1.5px] border-[#E9DDE6] font-bold text-lg text-[#3D2C4A]">
-                    +91
-                  </span>
+                  <div className="relative flex items-center min-h-[56px] pl-3 pr-2 rounded-2xl bg-[#FFFAF6] border-[1.5px] border-[#E9DDE6] focus-within:border-[#C2456A]">
+                    <span className="shrink-0 mr-1.5 rounded-[3px] overflow-hidden shadow-2xs" aria-hidden="true">
+                      {countryCode === '+91' ? (
+                        <svg width="20" height="14" viewBox="0 0 20 14">
+                          <rect width="20" height="4.67" y="0" fill="#FF9933" />
+                          <rect width="20" height="4.67" y="4.67" fill="#FFFFFF" />
+                          <rect width="20" height="4.67" y="9.33" fill="#138808" />
+                          <circle cx="10" cy="7" r="1.7" fill="none" stroke="#000080" strokeWidth="0.7" />
+                        </svg>
+                      ) : countryCode === '+1' ? (
+                        <svg width="20" height="14" viewBox="0 0 20 14">
+                          <rect width="20" height="14" fill="#B22234" />
+                          <rect width="20" height="2" y="2" fill="#FFFFFF" />
+                          <rect width="20" height="2" y="6" fill="#FFFFFF" />
+                          <rect width="20" height="2" y="10" fill="#FFFFFF" />
+                          <rect width="9" height="8" fill="#3C3B6E" />
+                        </svg>
+                      ) : (
+                        <svg width="20" height="14" viewBox="0 0 20 14">
+                          <rect width="20" height="14" fill="#012169" />
+                          <path d="M0 0l20 14M20 0L0 14" stroke="#FFFFFF" strokeWidth="2.5" />
+                          <path d="M0 0l20 14M20 0L0 14" stroke="#C8102E" strokeWidth="1.2" />
+                          <path d="M10 0v14M0 7h20" stroke="#FFFFFF" strokeWidth="4" />
+                          <path d="M10 0v14M0 7h20" stroke="#C8102E" strokeWidth="2.4" />
+                        </svg>
+                      )}
+                    </span>
+                    <select
+                      aria-label="Country dial code"
+                      value={countryCode}
+                      onChange={(e) => {
+                        setCountryCode(e.target.value as '+91' | '+1' | '+44');
+                        setPhone('');
+                        setError('');
+                      }}
+                      className="bg-transparent font-bold text-base text-[#3D2C4A] focus:outline-none cursor-pointer pr-1"
+                    >
+                      <option value="+91">+91</option>
+                      <option value="+1">+1</option>
+                      <option value="+44">+44</option>
+                    </select>
+                  </div>
                   <input
                     id="lg-ph"
                     type="tel"
@@ -293,7 +377,7 @@ function LoginFormContent() {
 
               <button
                 type="submit"
-                disabled={isLoading || phone.length !== 10}
+                disabled={isLoading || phone.length < minDigits}
                 className="w-full min-h-[56px] rounded-full bg-[#C2456A] hover:bg-[#A8365A] active:scale-[0.99] text-white font-bold text-lg flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md"
               >
                 {isLoading ? <Loader2 size={22} className="animate-spin" /> : 'Get OTP'}
@@ -307,7 +391,7 @@ function LoginFormContent() {
                   Enter the 4-digit code
                 </h1>
                 <div className="text-sm text-[#5E4B6B] font-semibold mt-1">
-                  Sent to +91 {phone} ·{' '}
+                  Sent to {countryCode} {phone} ·{' '}
                   <button
                     type="button"
                     onClick={() => { setStep('PHONE'); setError(''); setOtp(''); }}
@@ -334,7 +418,7 @@ function LoginFormContent() {
                         : 'border-[#E9DDE6]'
                     }`}
                   >
-                    {b.val}
+                    {b.val || (b.isActive ? <span className="w-0.5 h-6 bg-[#C2456A] animate-pulse rounded-full" /> : '')}
                   </span>
                 ))}
 
@@ -385,7 +469,7 @@ function LoginFormContent() {
                   rel="noopener noreferrer"
                   className="text-[#24735A] font-bold hover:underline"
                 >
-                  Get it on WhatsApp
+                  Need help? Chat on WhatsApp
                 </a>
               </div>
             </form>
@@ -394,8 +478,8 @@ function LoginFormContent() {
           {/* Footer Note */}
           <div className="text-center text-sm text-[#5E4B6B] pt-4 border-t border-[#F1E4E8] mt-4">
             New here?{' '}
-            <Link href="/course" className="font-bold text-[#A8365A] hover:underline">
-              See plans from ₹299
+            <Link href="/all-products" className="font-bold text-[#A8365A] hover:underline">
+              Explore books, eBooks &amp; courses from ₹199
             </Link>
           </div>
         </div>

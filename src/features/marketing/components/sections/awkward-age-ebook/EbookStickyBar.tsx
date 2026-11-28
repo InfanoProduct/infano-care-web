@@ -17,7 +17,7 @@ export function EbookStickyBar({ opt }: EbookStickyBarProps) {
         <span className="hidden sm:inline font-extrabold">{cur.title}</span>
         <span className="font-black">{formatInr(cur.price)}</span>
         <Link
-          href="/checkout"
+          href="/checkout?product=the-awkward-age-ebook"
           className="min-h-[46px] px-5 rounded-full bg-[#C2456A] !text-white font-extrabold no-underline inline-flex items-center"
         >
           Buy &amp; read now

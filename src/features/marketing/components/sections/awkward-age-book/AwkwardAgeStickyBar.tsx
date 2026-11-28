@@ -29,7 +29,7 @@ export function AwkwardAgeStickyBar({ fg }: AwkwardAgeStickyBarProps) {
           {fg ? 'Book + Field Guide · ₹799' : '₹499 · 50% off'}
         </span>
         <Link
-          href="/checkout"
+          href={`/checkout?product=${fg ? 'print-reader-bundle' : 'the-awkward-age-book'}`}
           className="min-h-[46px] px-5 rounded-full bg-[#C2456A] !text-white font-extrabold no-underline inline-flex items-center"
         >
           Buy now

@@ -125,7 +125,7 @@ export function EbookHero({ opt, onSelectOpt }: EbookHeroProps) {
 
               <div className="flex gap-2.5 flex-wrap">
                 <Link
-                  href="/checkout"
+                  href={`/checkout?product=${opt === 1 ? 'digital-starter-bundle' : 'the-awkward-age-ebook'}`}
                   className="min-h-[56px] px-[26px] rounded-full border-none bg-[#C2456A] !text-white font-extrabold text-[17px] no-underline inline-flex items-center justify-center gap-2 flex-[1_1_220px]"
                 >
                   Buy &amp; read now · {formatInr(cur.price)}

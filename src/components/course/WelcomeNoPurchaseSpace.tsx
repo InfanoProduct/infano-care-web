@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
@@ -13,6 +14,7 @@ import {
   Lock,
   MessageCircle,
   Play,
+  ShoppingBag,
   Sparkles,
   X,
 } from "lucide-react";
@@ -23,6 +25,8 @@ import {
   ParentOrdersSummaryResponse,
   ParentSpaceService,
 } from "@/services/parent-space.service";
+import { ShopService, Product } from "@/services/shop.service";
+import { useCartStore, formatProductBadgeLabel } from "@/store/cart-store";
 
 interface WelcomeNoPurchaseSpaceProps {
   user: any;
@@ -72,6 +76,110 @@ const FALLBACK_CHAPTERS = [
   },
 ];
 
+const FALLBACK_DIGITAL_PRODUCTS: Product[] = [
+  {
+    id: "prod-girlhood-hernext-foundation",
+    slug: "girlhood-hernext-foundation",
+    title: "Girlhood: HerNext (Foundation)",
+    subtitle: "Gamified expert puberty & confidence course",
+    description: "4 worlds, 15 Hinglish video lessons, games, badges & private diary.",
+    type: "COURSE",
+    format: "DIGITAL",
+    price: 499,
+    mrp: 999,
+    imageUrl: "/all-products-template/img/hernext-screen.webp",
+    stock: 99999,
+    isActive: true,
+    highlights: [
+      "4 worlds · 15 Hinglish video lessons",
+      "Games, badges & Certificate of Confidence",
+      "Instant lifetime access",
+    ],
+  },
+  {
+    id: "combo-digital-starter-bundle",
+    slug: "digital-starter-bundle",
+    title: "Digital Starter Bundle",
+    subtitle: "The Awkward Age eBook + Girlhood: HerNext (Foundation)",
+    description: "Instant access to the interactive eBook and full HerNext course.",
+    type: "COMBO",
+    format: "DIGITAL",
+    price: 699,
+    mrp: 798,
+    imageUrl: "/all-products-template/img/hernext-screen.webp",
+    stock: 99999,
+    isActive: true,
+    bundleItems: [
+      { slug: "the-awkward-age-ebook", title: "The Awkward Age eBook", type: "EBOOK", format: "DIGITAL" },
+      { slug: "girlhood-hernext-foundation", title: "Girlhood: HerNext (Foundation)", type: "COURSE", format: "DIGITAL" },
+    ],
+    highlights: [
+      "Includes The Awkward Age eBook (₹299)",
+      "Includes Girlhood: HerNext Course (₹499)",
+      "100% digital · no shipping needed",
+    ],
+  },
+  {
+    id: "combo-complete-growth-bundle",
+    slug: "complete-growth-bundle",
+    title: "Complete Growth Bundle",
+    subtitle: "The Awkward Age Book + Workbook + Girlhood: HerNext",
+    description: "Print book & workbook delivered home + instant course access.",
+    type: "COMBO",
+    format: "HYBRID",
+    price: 1099,
+    mrp: 1347,
+    imageUrl: "/all-products-template/img/cover-aa.webp",
+    stock: 500,
+    isActive: true,
+    bundleItems: [
+      { slug: "the-awkward-age-book", title: "The Awkward Age Book", type: "BOOK", format: "PHYSICAL" },
+      { slug: "the-awkward-age-workbook", title: "The Awkward Age Workbook", type: "WORKBOOK", format: "PHYSICAL" },
+      { slug: "girlhood-hernext-foundation", title: "Girlhood: HerNext (Foundation)", type: "COURSE", format: "DIGITAL" },
+    ],
+    highlights: [
+      "Course unlocks today; print items ship in 4–7 days",
+      "Save ₹248 compared to buying separately",
+    ],
+  },
+  {
+    id: "prod-the-awkward-age-ebook",
+    slug: "the-awkward-age-ebook",
+    title: "The Awkward Age eBook",
+    subtitle: "Interactive digital puberty guide",
+    description: "Read Gigi's story on any device with tap-to-do chapter activities.",
+    type: "EBOOK",
+    format: "DIGITAL",
+    price: 299,
+    mrp: 499,
+    imageUrl: "/all-products-template/img/cover-aa.webp",
+    stock: 99999,
+    isActive: true,
+    highlights: [
+      "Full illustrated book on phone, tablet or laptop",
+      "Tap-to-do activities after each chapter",
+    ],
+  },
+  {
+    id: "prod-my-body-my-bubble-ebook",
+    slug: "my-body-my-bubble-ebook",
+    title: "My Body, My Bubble eBook",
+    subtitle: "Body-safety picture story for ages 6–8",
+    description: "Tara's picture story practising No, Go, Tell with interactive activities.",
+    type: "EBOOK",
+    format: "DIGITAL",
+    price: 199,
+    mrp: 299,
+    imageUrl: "/all-products-template/img/cover-bb.webp",
+    stock: 99999,
+    isActive: true,
+    highlights: [
+      "Made to read together on any device",
+      "Instant digital access",
+    ],
+  },
+];
+
 export function WelcomeNoPurchaseSpace({
   user,
   learners,
@@ -79,7 +187,11 @@ export function WelcomeNoPurchaseSpace({
   ownsBook = false,
   bookReaderPriceAvailable = false,
 }: WelcomeNoPurchaseSpaceProps) {
+  const router = useRouter();
+  const { addItem } = useCartStore();
   const { data: curriculum } = useCourseCurriculum();
+
+  const [digitalProducts, setDigitalProducts] = useState<Product[]>(FALLBACK_DIGITAL_PRODUCTS);
 
   const [whatsappUpdates, setWhatsappUpdates] = useState<boolean>(
     Boolean(user?.marketingOptIn)
@@ -100,6 +212,21 @@ export function WelcomeNoPurchaseSpace({
       })
       .catch(() => {
         // Non-blocking
+      });
+
+    ShopService.getProducts()
+      .then((list) => {
+        if (!cancelled && Array.isArray(list) && list.length > 0) {
+          const digitalEligible = list.filter(
+            (p) => p.format === "DIGITAL" || p.format === "HYBRID"
+          );
+          if (digitalEligible.length > 0) {
+            setDigitalProducts(digitalEligible);
+          }
+        }
+      })
+      .catch(() => {
+        // Keep fallback digital products
       });
     return () => {
       cancelled = true;
@@ -137,18 +264,15 @@ export function WelcomeNoPurchaseSpace({
   const primaryLearner = learners[0] || null;
   const lessonSetupHref = primaryLearner
     ? "/dashboard/courses/lesson/l1-1"
-    : ownsBook
-      ? bookReaderPriceAvailable
-        ? "/checkout?product=girlhood-hernext-foundation"
-        : "/dashboard/orders"
-      : "/checkout?product=girlhood-hernext-foundation";
+    : "/checkout?product=girlhood-hernext-foundation";
   const lessonCtaLabel = primaryLearner
     ? `Try Lesson 1.1 with ${primaryLearner.name}`
-    : ownsBook
-      ? bookReaderPriceAvailable
-        ? "Add the course for ₹299"
-        : "View your book order"
-      : "Choose a course plan";
+    : "Unlock Girlhood: HerNext · ₹499";
+
+  const handleUnlockProduct = (product: Product) => {
+    addItem(product, 1);
+    router.push("/checkout");
+  };
 
   const liveCourse: any = curriculum?.course || null;
   const courseChapters =
@@ -161,12 +285,11 @@ export function WelcomeNoPurchaseSpace({
   const coursePrice =
     typeof liveCourse?.price === "number" && liveCourse.price > 0
       ? liveCourse.price
-      : 999;
+      : 499;
   const courseMrp =
     typeof liveCourse?.mrp === "number" && liveCourse.mrp > coursePrice
       ? liveCourse.mrp
-      : 1998;
-  const bundlePrice = Math.max(coursePrice + 100, 1099);
+      : 999;
 
   return (
     <div className="min-h-screen bg-[#FBF8F6] text-[#3D2C4A] font-['Noto_Sans',sans-serif]">
@@ -373,183 +496,160 @@ export function WelcomeNoPurchaseSpace({
           </div>
         </section>
 
-        {/* Row 3: Choose How to Start (3 Pricing Cards) */}
-        <section className="flex flex-col gap-3.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+        {/* Row 3: Unlock Your Dashboard (Live Digital & Hybrid Products) */}
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#C2456A] mb-1">
+                <Lock size={12} />
+                <span>Dashboard Access Requires a Digital Product</span>
+              </span>
               <h2 className="m-0 font-['Baloo_2',sans-serif] text-xl sm:text-2xl font-bold text-[#3D2C4A]">
-                {ownsBook ? "Add the HerNext course" : "Choose how to start"}
+                Unlock your Infano learning space
               </h2>
               <p className="m-0 text-sm text-[#6E5B7A]">
-                {ownsBook
-                  ? "Your book-owner price includes the full course."
-                  : "One-time family purchase · Lifetime access · 7-day no-questions refund"}
+                Choose any digital course, interactive eBook, or bundle below for instant dashboard access.
               </p>
             </div>
+            <Link
+              href="/all-products"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#C2456A] hover:underline"
+            >
+              <span>Browse all products</span>
+              <ArrowRight size={15} />
+            </Link>
           </div>
 
-          <div className={`grid grid-cols-1 gap-4 items-stretch ${ownsBook ? "md:max-w-md" : "md:grid-cols-3"}`}>
-            {/* Plan 1: The Course */}
-            {!ownsBook && <div className="bg-white border border-[#E9DDE6] rounded-[24px] p-6 flex flex-col justify-between gap-5 shadow-2xs">
-              <div className="flex flex-col gap-3">
-                <div>
-                  <span className="inline-block rounded-full bg-[#FDEFF0] text-[#C2456A] text-[11px] font-extrabold uppercase tracking-wider px-3 py-1">
-                    LAUNCH OFFER
-                  </span>
-                </div>
-                <div>
-                  <div className="font-['Baloo_2',sans-serif] text-xl font-bold text-[#3D2C4A]">
-                    The Course
-                  </div>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span className="font-['Baloo_2',sans-serif] text-3xl font-extrabold text-[#3D2C4A]">
-                      ₹{coursePrice.toLocaleString("en-IN")}
-                    </span>
-                    <span className="text-sm text-[#8A7896] line-through">
-                      ₹{courseMrp.toLocaleString("en-IN")}
-                    </span>
-                  </div>
-                </div>
-                <ul className="m-0 p-0 list-none flex flex-col gap-2 text-sm text-[#4A3958]">
-                  <li className="flex items-start gap-2">
-                    <Check size={16} className="text-[#2F7F62] shrink-0 mt-0.5" />
-                    <span>All {totalChapters} chapters · {totalLessons} lessons (Hinglish)</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Check size={16} className="text-[#2F7F62] shrink-0 mt-0.5" />
-                    <span>Parent companion &amp; conversation cards</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Check size={16} className="text-[#2F7F62] shrink-0 mt-0.5" />
-                    <span>Lifetime family access</span>
-                  </li>
-                </ul>
-              </div>
-              <Link
-                href="/checkout?product=girlhood-hernext-foundation"
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] rounded-full border-2 border-[#3D2C4A] hover:bg-[#3D2C4A] hover:text-white text-[#3D2C4A] font-bold text-sm transition-colors"
-              >
-                <span>Unlock full course</span>
-                <ArrowRight size={15} />
-              </Link>
-            </div>}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+            {digitalProducts.map((product) => {
+              const isBestValue = product.slug === "complete-growth-bundle";
+              const formatLabel = formatProductBadgeLabel(product.format);
+              const highlights = Array.isArray(product.highlights) ? product.highlights : [];
+              const bundleItems = Array.isArray(product.bundleItems) ? product.bundleItems : [];
+              const savings =
+                product.mrp && product.mrp > product.price ? product.mrp - product.price : 0;
 
-            {/* Plan 2: Best Value Bundle */}
-            {!ownsBook && <div className="bg-white border-2 border-[#E8738A] rounded-[24px] p-6 flex flex-col justify-between gap-5 shadow-md relative">
-              <div className="flex flex-col gap-3">
-                <div>
-                  <span className="inline-block rounded-full bg-[#E8738A] text-white text-[11px] font-extrabold uppercase tracking-wider px-3 py-1">
-                    BEST VALUE
-                  </span>
-                </div>
-                <div>
-                  <div className="font-['Baloo_2',sans-serif] text-xl font-bold text-[#3D2C4A]">
-                    Course + The Gigi Book
-                  </div>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span className="font-['Baloo_2',sans-serif] text-3xl font-extrabold text-[#C2456A]">
-                      ₹{bundlePrice.toLocaleString("en-IN")}
-                    </span>
-                    <span className="text-sm text-[#8A7896] line-through">₹2,498</span>
-                  </div>
-                </div>
-                <ul className="m-0 p-0 list-none flex flex-col gap-2 text-sm text-[#4A3958]">
-                  <li className="flex items-start gap-2">
-                    <Check size={16} className="text-[#2F7F62] shrink-0 mt-0.5" />
-                    <span>Everything in the full digital course</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Check size={16} className="text-[#2F7F62] shrink-0 mt-0.5" />
-                    <span>
-                      <em>Gigi: The Awkward Age</em> hardcover book delivered home
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Check size={16} className="text-[#2F7F62] shrink-0 mt-0.5" />
-                    <span>Course unlocks today · book ships in 3–5 days</span>
-                  </li>
-                </ul>
-              </div>
-              <Link
-                href="/checkout?product=complete-growth-bundle"
-                className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold text-sm shadow-sm transition-colors"
-              >
-                <span>Get course + book</span>
-                <ArrowRight size={15} />
-              </Link>
-            </div>}
-
-            {/* Recommend the book to non-owners, and the course-owner price to book owners. */}
-            {ownsBook ? (
-              <div className="bg-[#FFF4C7] border border-[#F0DC8A] rounded-[24px] p-6 flex flex-col justify-between gap-5 shadow-2xs">
-                <div className="flex flex-col gap-3">
-                  <span className="inline-block self-start rounded-full bg-white text-[#8A6410] text-[11px] font-extrabold uppercase tracking-wider px-3 py-1">
-                    YOUR GIGI BOOK PRICE
-                  </span>
-                  <div>
-                    <div className="font-['Baloo_2',sans-serif] text-xl font-bold text-[#3D2C4A]">
-                      Add the HerNext Course
-                    </div>
-                    <div className="flex items-baseline gap-2 mt-1">
-                      <span className="font-['Baloo_2',sans-serif] text-3xl font-extrabold text-[#3D2C4A]">
-                        ₹299
-                      </span>
-                      <span className="text-sm text-[#8A6410]/80 line-through">
-                        ₹{coursePrice.toLocaleString("en-IN")}
-                      </span>
-                    </div>
-                  </div>
-                  <p className="m-0 text-sm text-[#544010]">
-                    Get the full course at the Gigi book-owner price.
-                  </p>
-                </div>
-                {!bookReaderPriceAvailable ? (
-                  <Link
-                    href="/dashboard/orders"
-                    className="inline-flex items-center justify-center gap-2 min-h-[46px] rounded-full bg-white text-[#3D2C4A] font-bold text-sm border border-[#E2C86B] transition-colors"
-                  >
-                    <BookOpen size={15} />
-                    <span>View book order</span>
-                  </Link>
-                ) : (
-                  <Link
-                    href="/checkout?product=girlhood-hernext-foundation"
-                    className="inline-flex items-center justify-center gap-2 min-h-[46px] rounded-full bg-white hover:bg-[#3D2C4A] hover:text-white text-[#3D2C4A] font-bold text-sm border border-[#E2C86B] transition-colors"
-                  >
-                    <BookOpen size={15} />
-                    <span>Unlock for ₹299</span>
-                  </Link>
-                )}
-              </div>
-            ) : (
-              <div className="bg-[#FFF4C7] border border-[#F0DC8A] rounded-[24px] p-6 flex flex-col justify-between gap-5 shadow-2xs">
-                <div className="flex flex-col gap-3">
-                  <span className="inline-block self-start rounded-full bg-white text-[#8A6410] text-[11px] font-extrabold uppercase tracking-wider px-3 py-1">
-                    START WITH THE BOOK
-                  </span>
-                  <div>
-                    <div className="font-['Baloo_2',sans-serif] text-xl font-bold text-[#3D2C4A]">
-                      Gigi Book + Workbook
-                    </div>
-                    <div className="flex items-baseline gap-2 mt-1">
-                      <span className="font-['Baloo_2',sans-serif] text-3xl font-extrabold text-[#3D2C4A]">
-                        ₹799
-                      </span>
-                    </div>
-                  </div>
-                  <p className="m-0 text-sm text-[#544010]">
-                    The book and workbook delivered home. Add the course later for ₹299.
-                  </p>
-                </div>
-                <Link
-                  href="/gigi-the-awkward-age-book"
-                  className="inline-flex items-center justify-center gap-2 min-h-[46px] rounded-full bg-white hover:bg-[#3D2C4A] hover:text-white text-[#3D2C4A] font-bold text-sm border border-[#E2C86B] transition-colors"
+              return (
+                <div
+                  key={product.id}
+                  className={`bg-white rounded-[24px] p-5 flex flex-col justify-between gap-4 relative transition-shadow hover:shadow-md ${
+                    isBestValue
+                      ? "border-2 border-[#E8738A] shadow-sm"
+                      : "border border-[#E9DDE6] shadow-2xs"
+                  }`}
                 >
-                  <BookOpen size={15} />
-                  <span>Get the book · ₹799</span>
-                </Link>
-              </div>
-            )}
+                  {isBestValue && (
+                    <span className="absolute -top-3 left-5 rounded-full bg-[#E8738A] text-white text-[10px] font-extrabold uppercase tracking-wider px-3 py-1">
+                      BEST VALUE
+                    </span>
+                  )}
+
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-start gap-3.5">
+                      <div className="w-16 h-20 rounded-2xl overflow-hidden bg-[#F8F3F6] shrink-0 border border-[#EFE5DF]">
+                        {product.imageUrl ? (
+                          <img
+                            src={product.imageUrl}
+                            alt={product.title}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-[#C2456A]/40">
+                            <ShoppingBag size={24} />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                          <span
+                            className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                              product.format === "HYBRID"
+                                ? "bg-[#FDEFF0] text-[#A8365A]"
+                                : "bg-[#E6F4FE] text-[#1E6BA8]"
+                            }`}
+                          >
+                            {formatLabel}
+                          </span>
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#F5EFF3] text-[#5A4369]">
+                            {product.type || "DIGITAL"}
+                          </span>
+                        </div>
+
+                        <h3 className="m-0 font-['Baloo_2',sans-serif] text-lg font-bold text-[#3D2C4A] leading-snug">
+                          {product.title}
+                        </h3>
+                        {product.subtitle && (
+                          <p className="m-0 text-xs text-[#6E5B7A] mt-0.5 line-clamp-2">
+                            {product.subtitle}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-['Baloo_2',sans-serif] text-2xl font-extrabold text-[#3D2C4A]">
+                        ₹{product.price.toLocaleString("en-IN")}
+                      </span>
+                      {product.mrp && product.mrp > product.price && (
+                        <span className="text-xs text-[#8A7896] line-through">
+                          ₹{product.mrp.toLocaleString("en-IN")}
+                        </span>
+                      )}
+                      {savings > 0 && (
+                        <span className="text-[11px] font-extrabold text-[#2F7F62] bg-[#EAF7F1] px-2 py-0.5 rounded-full">
+                          Save ₹{savings.toLocaleString("en-IN")}
+                        </span>
+                      )}
+                    </div>
+
+                    {bundleItems.length > 0 ? (
+                      <ul className="m-0 p-2.5 rounded-xl bg-[#FFFAF6] border border-[#EFE5DF] list-none flex flex-col gap-1 text-xs text-[#4A3958]">
+                        <li className="text-[10px] font-extrabold uppercase tracking-wider text-[#8A7896]">
+                          Includes:
+                        </li>
+                        {bundleItems.map((bi) => (
+                          <li key={bi.slug} className="flex items-center justify-between gap-2">
+                            <span className="truncate font-semibold">• {bi.title}</span>
+                            <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-white border border-[#E6DCE4]">
+                              {formatProductBadgeLabel(bi.format)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      highlights.length > 0 && (
+                        <ul className="m-0 p-0 list-none flex flex-col gap-1.5 text-xs text-[#4A3958]">
+                          {highlights.slice(0, 3).map((h, i) => (
+                            <li key={i} className="flex items-start gap-2">
+                              <Check size={14} className="text-[#2F7F62] shrink-0 mt-0.5" />
+                              <span>{h}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )
+                    )}
+                  </div>
+
+                  <div className="pt-3 border-t border-[#F1E4E8] flex items-center gap-2">
+                    <Link
+                      href={`/products/${product.slug || product.id}`}
+                      className="px-4 min-h-[42px] rounded-full border border-[#E2D6DE] text-[#3D2C4A] hover:bg-[#F7EFF4] font-bold text-xs inline-flex items-center justify-center transition-colors"
+                    >
+                      Details
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleUnlockProduct(product)}
+                      className="flex-1 min-h-[42px] px-4 rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <span>Unlock now · ₹{product.price.toLocaleString("en-IN")}</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
 

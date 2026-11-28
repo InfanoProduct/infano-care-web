@@ -822,9 +822,17 @@ export function AllProductsCatalog({
 
           {/* Floating Cart / Offer Widget */}
           {cartCount > 0 ? (
-            <div className="pop fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)] bg-[#2D1E36]/95 backdrop-blur-md border border-white/15 text-white rounded-full p-2 pl-3 flex items-center gap-2.5 sm:gap-3.5 shadow-[0_20px_50px_rgba(45,30,54,0.4)]">
-              <div className="w-9 h-9 rounded-full bg-[#C2456A] flex items-center justify-center shrink-0">
-                <ShoppingBag className="w-4 h-4 text-white" />
+            <div className="pop fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)] bg-[#2D1E36]/95 backdrop-blur-md border border-white/15 text-white rounded-full p-2 pl-2.5 flex items-center gap-2.5 sm:gap-3.5 shadow-[0_20px_50px_rgba(45,30,54,0.4)]">
+              <div className="w-10 h-10 rounded-full overflow-hidden bg-[#C2456A] border-2 border-white/25 flex items-center justify-center shrink-0">
+                {storeCartItems[0]?.imageUrl ? (
+                  <img
+                    src={storeCartItems[0].imageUrl}
+                    alt={storeCartItems[0].title}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <ShoppingBag className="w-4 h-4 text-white" />
+                )}
               </div>
 
               <span className="font-extrabold text-xs sm:text-sm whitespace-nowrap pr-1">
@@ -858,9 +866,18 @@ export function AllProductsCatalog({
               </button>
             </div>
           ) : !offerDismissed ? (
-            <div className="pop fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)] bg-[#2D1E36]/95 backdrop-blur-md border border-white/15 text-white rounded-full p-2 pl-3 flex items-center gap-2.5 sm:gap-3.5 shadow-[0_20px_50px_rgba(45,30,54,0.4)]">
-              <div className="w-9 h-9 rounded-full bg-[#C2456A] flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4 text-white" />
+            <div className="pop fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)] bg-[#2D1E36]/95 backdrop-blur-md border border-white/15 text-white rounded-full p-2 pl-2.5 flex items-center gap-2.5 sm:gap-3.5 shadow-[0_20px_50px_rgba(45,30,54,0.4)]">
+              <div className="flex items-center -space-x-2 shrink-0">
+                <img
+                  src={`${IMG_BASE}/cover-aa.webp`}
+                  alt="The Awkward Age Book"
+                  className="w-9 h-9 rounded-full object-cover border-2 border-[#2D1E36] shadow-sm"
+                />
+                <img
+                  src={`${IMG_BASE}/hernext-screen.webp`}
+                  alt="Girlhood: HerNext"
+                  className="w-9 h-9 rounded-full object-cover border-2 border-[#2D1E36] shadow-sm"
+                />
               </div>
 
               <div className="pr-1 leading-tight">

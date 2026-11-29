@@ -240,10 +240,10 @@ export default function LessonWatchPage() {
         else playerRef.current?.play();
       } else if (e.code === "ArrowLeft") {
         e.preventDefault();
-        playerRef.current?.seekTo(Math.max(0, t - 10));
+        playerRef.current?.seekBy(-10);
       } else if (e.code === "ArrowRight") {
         e.preventDefault();
-        playerRef.current?.seekTo(Math.min(totalSec, t + 10));
+        playerRef.current?.seekBy(10);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -266,8 +266,74 @@ export default function LessonWatchPage() {
         maxWidthClass="max-w-[1480px]"
         headerMaxWidthClass="max-w-[1480px]"
       >
-        <div className="flex items-center justify-center py-24">
-          <Loader2 size={32} className="animate-spin text-[#C2456A]" />
+        <div className="w-full flex flex-col gap-5 animate-pulse" aria-hidden="true">
+          {/* Title Row Skeleton */}
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-2">
+              <div className="h-3.5 w-44 rounded-full bg-[#EADFE6]" />
+              <div className="h-8 w-64 sm:w-96 rounded-xl bg-[#EADFE6]" />
+            </div>
+            <div className="hidden sm:block h-8 w-56 rounded-full bg-white border border-[#F1E4E8]" />
+          </div>
+
+          {/* Theater Grid Skeleton */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 xl:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
+            {/* Primary Video Column */}
+            <div className="lg:col-span-8 xl:col-span-1 flex flex-col gap-4 min-w-0">
+              <div className="rounded-[26px] overflow-hidden bg-[#23182D] border-[5px] border-[#D8ECF8] shadow-xl">
+                <div className="aspect-video w-full bg-[#2C1E38] grid place-items-center">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/15" />
+                </div>
+                <div className="px-4 sm:px-5 py-3 bg-[#3D2C4A] space-y-2.5">
+                  <div className="h-2 w-full rounded-full bg-white/15" />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <div className="w-10 h-10 rounded-full bg-white/15" />
+                      <div className="w-14 h-8 rounded-full bg-white/10" />
+                      <div className="w-20 h-4 rounded-md bg-white/10" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-16 h-8 rounded-full bg-white/10" />
+                      <div className="w-10 h-8 rounded-full bg-white/10" />
+                      <div className="w-8 h-8 rounded-full bg-white/10" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Expert & Cues Card Skeleton */}
+              <div className="bg-white rounded-[22px] border border-[#F1E4E8] p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-[#F1E4E8]" />
+                  <div className="space-y-1.5">
+                    <div className="h-4 w-32 rounded bg-[#EADFE6]" />
+                    <div className="h-3 w-44 rounded bg-[#F1E4E8]" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-7 w-12 rounded-full bg-[#F1E4E8]" />
+                  <div className="h-7 w-12 rounded-full bg-[#F1E4E8]" />
+                  <div className="h-7 w-12 rounded-full bg-[#F1E4E8]" />
+                </div>
+              </div>
+            </div>
+
+            {/* Right Sidebar Skeleton */}
+            <div className="lg:col-span-4 xl:col-span-1 flex flex-col gap-4">
+              <div className="bg-white rounded-[24px] border border-[#F1E4E8] p-5 space-y-4">
+                <div className="h-4 w-28 rounded bg-[#EADFE6]" />
+                <div className="space-y-2.5">
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <div key={i} className="h-11 w-full rounded-xl bg-[#FBF8F6] border border-[#F1E4E8]" />
+                  ))}
+                </div>
+                <div className="pt-2 space-y-2.5">
+                  <div className="h-11 w-full rounded-full bg-[#F1E4E8]" />
+                  <div className="h-12 w-full rounded-full bg-[#FDEFF0]" />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </CoursePlayerShell>
     );
@@ -330,8 +396,10 @@ export default function LessonWatchPage() {
   const resumeFromPause = () => {
     setAskingIdx(null);
     setSelectedAns(null);
-    playerRef.current?.play();
     setPlaying(true);
+    requestAnimationFrame(() => {
+      playerRef.current?.play();
+    });
   };
 
   return (
@@ -384,7 +452,13 @@ export default function LessonWatchPage() {
             <HlsCourseVideoPlayer
               ref={playerRef}
               src={lesson.video?.url}
-              poster={lesson.video?.poster_image || undefined}
+              poster={
+                lesson.video?.poster_image &&
+                (lesson.video.poster_image.startsWith("http") ||
+                  lesson.video.poster_image.startsWith("/"))
+                  ? lesson.video.poster_image
+                  : undefined
+              }
               initialTime={data?.progress?.watchPositionS || 0}
               totalDurationSec={totalSec}
               borderColor={borderBg}

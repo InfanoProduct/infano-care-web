@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CoursePlayerShell } from "@/components/course/CoursePlayerShell";
 import { useCourseCurriculum, useLearnerCourseState, useLessonDetail } from "@/hooks/use-course";
-import { Star, Loader2 } from "lucide-react";
+import { LessonStepSkeleton } from "@/components/course/LessonStepSkeleton";
+import { Star } from "lucide-react";
 
 export default function LessonDonePage() {
   const { lessonId } = useParams<{ lessonId: string }>();
@@ -34,9 +35,7 @@ export default function LessonDonePage() {
   if (isLoading || !data?.lesson) {
     return (
       <CoursePlayerShell backHref={`/dashboard/courses/lesson/${lessonId}`} backLabel="Lesson Hub">
-        <div className="flex items-center justify-center py-24">
-          <Loader2 size={32} className="animate-spin text-[#C2456A]" />
-        </div>
+        <LessonStepSkeleton />
       </CoursePlayerShell>
     );
   }

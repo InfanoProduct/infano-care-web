@@ -6,7 +6,8 @@ import { useParams } from "next/navigation";
 import { CoursePlayerShell } from "@/components/course/CoursePlayerShell";
 import { LessonLockedCard } from "@/components/course/LessonLockedCard";
 import { resolveResumeStepPath, useLessonDetail } from "@/hooks/use-course";
-import { Gamepad2, Heart, Lightbulb, Lock, Play, Loader2 } from "lucide-react";
+import { LessonStepSkeleton } from "@/components/course/LessonStepSkeleton";
+import { Gamepad2, Heart, Lightbulb, Lock, Play } from "lucide-react";
 
 const formatSec = (sec: number) => {
   const s = Math.max(0, Math.floor(sec));
@@ -29,9 +30,7 @@ export default function LessonHubPage() {
   if (isLoading || !data?.lesson) {
     return (
       <CoursePlayerShell backHref="/dashboard/journey" backLabel="Journey">
-        <div className="flex items-center justify-center py-24">
-          <Loader2 size={32} className="animate-spin text-[#C2456A]" />
-        </div>
+        <LessonStepSkeleton variant="hub" />
       </CoursePlayerShell>
     );
   }

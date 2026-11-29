@@ -6,7 +6,8 @@ import { CoursePlayerShell } from "@/components/course/CoursePlayerShell";
 import { LessonLockedCard } from "@/components/course/LessonLockedCard";
 import { useActiveLearnerId, useInvalidateCourse, useLessonDetail } from "@/hooks/use-course";
 import { CourseService } from "@/services/course.service";
-import { ArrowRight, Heart, Moon, Sparkles, Loader2 } from "lucide-react";
+import { LessonStepSkeleton } from "@/components/course/LessonStepSkeleton";
+import { ArrowRight, Heart, Moon, Sparkles } from "lucide-react";
 import { toast } from "react-hot-toast";
 
 const CARD_STYLES: Record<string, { bg: string; ink: string; Icon: any }> = {
@@ -37,9 +38,7 @@ export default function LessonDiscoverPage() {
   if (isLoading || !data?.lesson) {
     return (
       <CoursePlayerShell backHref={`/dashboard/courses/lesson/${lessonId}`} backLabel="Lesson Hub">
-        <div className="flex items-center justify-center py-24">
-          <Loader2 size={32} className="animate-spin text-[#C2456A]" />
-        </div>
+        <LessonStepSkeleton />
       </CoursePlayerShell>
     );
   }

@@ -13,7 +13,7 @@ import {
   getBundleItemsForCartItem,
   formatProductBadgeLabel,
 } from '@/store/cart-store';
-import { ShopService } from '@/services/shop.service';
+import { ShopService, Product } from '@/services/shop.service';
 import { useRegion } from '@/hooks/use-region';
 import { parentOrdersSummaryQueryKey } from '@/hooks/use-parent-space-data';
 import { dashboardOverviewQueryKey } from '@/hooks/use-dashboard-data';
@@ -104,6 +104,7 @@ function UnifiedCheckoutContent() {
     addItem,
     updateQuantity,
     removeItem,
+    replaceCartItems,
     clearCart,
   } = useCartStore();
 
@@ -136,11 +137,22 @@ function UnifiedCheckoutContent() {
   const [discountAmount, setDiscountAmount] = useState(0);
   const [validatingCoupon, setValidatingCoupon] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>([]);
+  const [upsellStack, setUpsellStack] = useState<{
+    targetSlug: string;
+    revertSlug: string;
+    label: string;
+  }[]>([]);
 
   const deliveryDateString = useMemo(() => getEstimatedDeliveryDate(), []);
 
   useEffect(() => {
     setMounted(true);
+    ShopService.getProducts()
+      .then((list) => {
+        if (Array.isArray(list)) setCatalogProducts(list);
+      })
+      .catch(() => {});
   }, []);
 
   // Pre-fill user profile
@@ -187,6 +199,176 @@ function UnifiedCheckoutContent() {
   }, [queryProduct, addItem]);
 
   const needsShipping = useMemo(() => cartRequiresShipping(items), [items]);
+
+  // Smart Combo Upsell Offer based on current cart items
+  const comboUpsell = useMemo(() => {
+    const slugs = new Set(items.map((i) => i.slug));
+    const hasBook = slugs.has('the-awkward-age-book');
+    const hasWorkbook = slugs.has('the-awkward-age-workbook');
+    const hasEbook = slugs.has('the-awkward-age-ebook');
+    const hasHerNext = slugs.has('girlhood-hernext-foundation');
+    const hasPrintBundle = slugs.has('print-reader-bundle');
+    const hasGrowthBundle = slugs.has('complete-growth-bundle');
+    const hasDigitalBundle = slugs.has('digital-starter-bundle');
+
+    const hasCombo = items.some((i) => i.type === 'COMBO');
+
+    const getPrice = (slug: string, fallback: number) =>
+      catalogProducts.find((p) => p.slug === slug)?.price ?? fallback;
+
+    if (hasCombo || hasPrintBundle || hasGrowthBundle || hasDigitalBundle) return null;
+
+    const getImage = (slug: string, fallback: string) =>
+      catalogProducts.find((p) => p.slug === slug)?.imageUrl || fallback;
+
+    // 1. Book + Workbook (added separately) -> Offer HerNext Course (Complete Growth Bundle ₹1,099)
+    if (hasBook && hasWorkbook) {
+      const targetPrice = getPrice('complete-growth-bundle', 1099);
+      const basePrice =
+        getPrice('the-awkward-age-book', 499) + getPrice('the-awkward-age-workbook', 349);
+      const coursePrice = getPrice('girlhood-hernext-foundation', 499);
+      return {
+        title: 'Add Girlhood: HerNext (Foundation) Course',
+        subtitle: 'Upgrade to Complete Growth Bundle · Instant digital course access',
+        imageUrl: getImage('girlhood-hernext-foundation', '/all-products-template/img/hernext-screen.webp'),
+        format: 'DIGITAL' as const,
+        addonPrice: Math.max(0, targetPrice - basePrice),
+        regularAddonPrice: coursePrice,
+        savings: basePrice + coursePrice - targetPrice,
+        targetSlug: 'complete-growth-bundle',
+        revertSlug: 'the-awkward-age-book',
+        removeSlugs: ['the-awkward-age-book', 'the-awkward-age-workbook'],
+        bundleName: 'Complete Growth Bundle',
+        bundlePrice: targetPrice,
+      };
+    }
+
+    // 2. Only Book -> Offer Workbook (Print Reader Bundle ₹799)
+    if (hasBook && !hasHerNext) {
+      const targetPrice = getPrice('print-reader-bundle', 799);
+      const bookPrice = getPrice('the-awkward-age-book', 499);
+      const wbPrice = getPrice('the-awkward-age-workbook', 349);
+      return {
+        title: 'Add The Awkward Age Workbook',
+        subtitle: 'Upgrade to Print Reader Bundle · Hands-on 90-page activity guide',
+        imageUrl: getImage('the-awkward-age-workbook', '/all-products-template/img/cover-fg.webp'),
+        format: 'PHYSICAL' as const,
+        addonPrice: Math.max(0, targetPrice - bookPrice),
+        regularAddonPrice: wbPrice,
+        savings: bookPrice + wbPrice - targetPrice,
+        targetSlug: 'print-reader-bundle',
+        revertSlug: 'the-awkward-age-book',
+        removeSlugs: ['the-awkward-age-book'],
+        bundleName: 'Print Reader Bundle',
+        bundlePrice: targetPrice,
+      };
+    }
+
+    // 3. Only Workbook -> Offer Book (Print Reader Bundle ₹799)
+    if (hasWorkbook && !hasHerNext) {
+      const targetPrice = getPrice('print-reader-bundle', 799);
+      const bookPrice = getPrice('the-awkward-age-book', 499);
+      const wbPrice = getPrice('the-awkward-age-workbook', 349);
+      return {
+        title: 'Add The Awkward Age Book',
+        subtitle: 'Upgrade to Print Reader Bundle · 230-page illustrated paperback',
+        imageUrl: getImage('the-awkward-age-book', '/all-products-template/img/cover-aa.webp'),
+        format: 'PHYSICAL' as const,
+        addonPrice: Math.max(0, targetPrice - wbPrice),
+        regularAddonPrice: bookPrice,
+        savings: bookPrice + wbPrice - targetPrice,
+        targetSlug: 'print-reader-bundle',
+        revertSlug: 'the-awkward-age-workbook',
+        removeSlugs: ['the-awkward-age-workbook'],
+        bundleName: 'Print Reader Bundle',
+        bundlePrice: targetPrice,
+      };
+    }
+
+    // 4. Only eBook -> Offer HerNext Course (Digital Starter Bundle ₹699)
+    if (hasEbook && !hasHerNext) {
+      const targetPrice = getPrice('digital-starter-bundle', 699);
+      const ebookPrice = getPrice('the-awkward-age-ebook', 299);
+      const coursePrice = getPrice('girlhood-hernext-foundation', 499);
+      return {
+        title: 'Add Girlhood: HerNext (Foundation) Course',
+        subtitle: 'Upgrade to Digital Starter Bundle · Watch, play & learn together',
+        imageUrl: getImage('girlhood-hernext-foundation', '/all-products-template/img/hernext-screen.webp'),
+        format: 'DIGITAL' as const,
+        addonPrice: Math.max(0, targetPrice - ebookPrice),
+        regularAddonPrice: coursePrice,
+        savings: ebookPrice + coursePrice - targetPrice,
+        targetSlug: 'digital-starter-bundle',
+        revertSlug: 'the-awkward-age-ebook',
+        removeSlugs: ['the-awkward-age-ebook'],
+        bundleName: 'Digital Starter Bundle',
+        bundlePrice: targetPrice,
+      };
+    }
+
+    // 5. Only HerNext Course -> Offer eBook (Digital Starter Bundle ₹699)
+    if (hasHerNext && !hasEbook) {
+      const targetPrice = getPrice('digital-starter-bundle', 699);
+      const ebookPrice = getPrice('the-awkward-age-ebook', 299);
+      const coursePrice = getPrice('girlhood-hernext-foundation', 499);
+      return {
+        title: 'Add The Awkward Age eBook',
+        subtitle: 'Upgrade to Digital Starter Bundle · Interactive eBook + Course',
+        imageUrl: getImage('the-awkward-age-ebook', '/all-products-template/img/cover-aa.webp'),
+        format: 'DIGITAL' as const,
+        addonPrice: Math.max(0, targetPrice - coursePrice),
+        regularAddonPrice: ebookPrice,
+        savings: ebookPrice + coursePrice - targetPrice,
+        targetSlug: 'digital-starter-bundle',
+        revertSlug: 'girlhood-hernext-foundation',
+        removeSlugs: ['girlhood-hernext-foundation'],
+        bundleName: 'Digital Starter Bundle',
+        bundlePrice: targetPrice,
+      };
+    }
+
+    return null;
+  }, [items, catalogProducts]);
+
+  const handleApplyComboUpsell = async () => {
+    if (!comboUpsell) return;
+    let targetProd = catalogProducts.find((p) => p.slug === comboUpsell.targetSlug);
+    if (!targetProd) {
+      try {
+        targetProd = await ShopService.getProduct(comboUpsell.targetSlug);
+      } catch {
+        // fallback below
+      }
+    }
+    if (targetProd?.id) {
+      setUpsellStack((prev) => [
+        ...prev,
+        {
+          targetSlug: comboUpsell.targetSlug,
+          revertSlug: comboUpsell.revertSlug,
+          label: comboUpsell.bundleName,
+        },
+      ]);
+      replaceCartItems(comboUpsell.removeSlugs, targetProd);
+    }
+  };
+
+  const handleRevertLastUpsell = async () => {
+    const last = upsellStack[upsellStack.length - 1];
+    if (!last) return;
+    let revertProd = catalogProducts.find((p) => p.slug === last.revertSlug);
+    if (!revertProd) {
+      try {
+        revertProd = await ShopService.getProduct(last.revertSlug);
+      } catch {
+        // ignore
+      }
+    }
+    if (revertProd?.id) {
+      setUpsellStack((prev) => prev.slice(0, -1));
+      replaceCartItems([last.targetSlug], revertProd);
+    }
+  };
 
   // Force ONLINE payment if cart becomes digital-only
   useEffect(() => {
@@ -801,109 +983,245 @@ function UnifiedCheckoutContent() {
                   Order Summary ({items.reduce((acc, i) => acc + i.quantity, 0)})
                 </h2>
 
-                <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+                <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
                   {items.map((item) => {
                     const unitPrice = getItemUnitPrice(item);
                     const includedItems = getBundleItemsForCartItem(item);
+                    const isBundle = includedItems.length > 0 || item.type === 'COMBO';
+                    const mrpTotal =
+                      item.mrp && item.mrp > unitPrice ? item.mrp * item.quantity : 0;
+                    const itemSavings =
+                      mrpTotal > unitPrice * item.quantity
+                        ? mrpTotal - unitPrice * item.quantity
+                        : 0;
+
+                    const getSubItemThumb = (slug: string) => {
+                      const live = catalogProducts.find((p) => p.slug === slug)?.imageUrl;
+                      if (live) return live;
+                      if (slug === 'the-awkward-age-workbook')
+                        return '/all-products-template/img/cover-fg.webp';
+                      if (slug === 'girlhood-hernext-foundation')
+                        return '/all-products-template/img/hernext-screen.webp';
+                      if (slug === 'my-body-my-bubble-ebook')
+                        return '/all-products-template/img/cover-bb.webp';
+                      return '/all-products-template/img/cover-aa.webp';
+                    };
+
                     return (
                       <div
                         key={item.productId}
-                        className="flex items-start gap-3 pb-3 border-b border-[#F3EAEF] last:border-none last:pb-0"
+                        className={`rounded-2xl p-3.5 border transition-colors ${
+                          isBundle
+                            ? 'bg-[#FFFAF6] border-[#EADCE4]'
+                            : 'bg-white border-[#F3EAEF]'
+                        }`}
                       >
-                        <div className="w-14 h-16 rounded-xl bg-[#F8F3F6] overflow-hidden shrink-0 flex items-center justify-center">
-                          {item.imageUrl ? (
-                            <img
-                              src={item.imageUrl}
-                              alt={item.title}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <ShoppingBag className="w-5 h-5 text-[#C2456A]/50" />
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <span
-                                className={`inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full mb-1 ${
-                                  item.format === 'DIGITAL'
-                                    ? 'bg-[#E6F4FE] text-[#1E6BA8]'
-                                    : item.format === 'HYBRID'
-                                      ? 'bg-[#FDEFF0] text-[#A8365A]'
-                                      : 'bg-[#FFF4C7] text-[#8A6410]'
-                                }`}
-                              >
-                                {formatProductBadgeLabel(item.format)}
-                              </span>
-                              <p className="text-sm font-bold text-[#2D1E36] leading-snug">
-                                {item.title}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => removeItem(item.productId)}
-                              aria-label={`Remove ${item.title}`}
-                              className="text-[#9E8DA8] hover:text-red-500 p-1"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                        <div className="flex items-start gap-3">
+                          <div className="w-14 h-16 rounded-xl bg-[#F8F3F6] overflow-hidden shrink-0 flex items-center justify-center border border-[#EFE5DF]">
+                            {item.imageUrl ? (
+                              <img
+                                src={item.imageUrl}
+                                alt={item.title}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <ShoppingBag className="w-5 h-5 text-[#C2456A]/50" />
+                            )}
                           </div>
-
-                          {includedItems.length > 0 && (
-                            <div className="mt-2 rounded-xl bg-[#FFFAF6] border border-[#EFE5DF] px-3 py-2 space-y-1">
-                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#8A7896]">
-                                Includes:
-                              </p>
-                              <ul className="space-y-1">
-                                {includedItems.map((bi) => (
-                                  <li
-                                    key={bi.slug}
-                                    className="flex items-center justify-between gap-2 text-xs text-[#4A3B54]"
-                                  >
-                                    <span className="font-semibold truncate">• {bi.title}</span>
-                                    <span
-                                      className={`shrink-0 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full ${
-                                        bi.format === 'DIGITAL'
-                                          ? 'bg-[#E6F4FE] text-[#1E6BA8]'
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                                  <span
+                                    className={`inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                                      item.format === 'DIGITAL'
+                                        ? 'bg-[#E6F4FE] text-[#1E6BA8]'
+                                        : item.format === 'HYBRID'
+                                          ? 'bg-[#FDEFF0] text-[#A8365A]'
                                           : 'bg-[#FFF4C7] text-[#8A6410]'
-                                      }`}
-                                    >
-                                      {formatProductBadgeLabel(bi.format)}
+                                    }`}
+                                  >
+                                    {formatProductBadgeLabel(item.format)}
+                                  </span>
+                                  {isBundle && (
+                                    <span className="inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#3D2C4A] text-white">
+                                      Bundle · {includedItems.length} items
                                     </span>
-                                  </li>
-                                ))}
-                              </ul>
+                                  )}
+                                </div>
+                                <p className="text-sm font-extrabold text-[#2D1E36] leading-snug">
+                                  {item.title}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => removeItem(item.productId)}
+                                aria-label={`Remove ${item.title}`}
+                                className="text-[#9E8DA8] hover:text-red-500 p-1"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
                             </div>
-                          )}
 
-                          <div className="mt-2 flex items-center justify-between">
-                            <div className="inline-flex items-center border border-[#E6DCE4] rounded-full bg-[#FFFAF6]">
-                              <button
-                                type="button"
-                                onClick={() => updateQuantity(item.productId, item.quantity - 1)}
-                                className="w-6 h-6 flex items-center justify-center text-[#5A4369]"
-                              >
-                                <Minus className="w-3 h-3" />
-                              </button>
-                              <span className="px-2 text-xs font-bold">{item.quantity}</span>
-                              <button
-                                type="button"
-                                onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                                className="w-6 h-6 flex items-center justify-center text-[#5A4369]"
-                              >
-                                <Plus className="w-3 h-3" />
-                              </button>
+                            <div className="mt-2.5 flex items-center justify-between gap-2">
+                              <div className="inline-flex items-center border border-[#E6DCE4] rounded-full bg-white">
+                                <button
+                                  type="button"
+                                  onClick={() => updateQuantity(item.productId, item.quantity - 1)}
+                                  className="w-6 h-6 flex items-center justify-center text-[#5A4369]"
+                                >
+                                  <Minus className="w-3 h-3" />
+                                </button>
+                                <span className="px-2 text-xs font-bold">{item.quantity}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                                  className="w-6 h-6 flex items-center justify-center text-[#5A4369]"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                </button>
+                              </div>
+                              <div className="text-right flex items-baseline gap-1.5">
+                                {mrpTotal > 0 && (
+                                  <span className="text-xs text-[#9E8DA8] line-through">
+                                    {currencySymbol}
+                                    {mrpTotal.toLocaleString('en-IN')}
+                                  </span>
+                                )}
+                                <span className="text-sm font-black text-[#2D1E36]">
+                                  {currencySymbol}
+                                  {(unitPrice * item.quantity).toLocaleString('en-IN')}
+                                </span>
+                                {itemSavings > 0 && (
+                                  <span className="text-[10px] font-extrabold text-[#24735A] bg-[#EAF7F1] px-1.5 py-0.5 rounded-full">
+                                    Save {currencySymbol}
+                                    {itemSavings}
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                            <span className="text-sm font-extrabold text-[#2D1E36]">
-                              {currencySymbol}
-                              {(unitPrice * item.quantity).toLocaleString('en-IN')}
-                            </span>
                           </div>
                         </div>
+
+                        {includedItems.length > 0 && (
+                          <div className="mt-3 pt-2.5 border-t border-dashed border-[#E6DCE4] space-y-1.5">
+                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#8A7896]">
+                              Included in this bundle
+                            </p>
+                            <ul className="space-y-1.5">
+                              {includedItems.map((bi) => (
+                                <li
+                                  key={bi.slug}
+                                  className="flex items-center justify-between gap-2 rounded-xl bg-white border border-[#EFE5DF] px-2.5 py-1.5"
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <img
+                                      src={getSubItemThumb(bi.slug)}
+                                      alt={bi.title}
+                                      className="w-6 h-7 rounded object-cover shrink-0 border border-[#EFE5DF]"
+                                    />
+                                    <span className="text-xs font-bold text-[#3D2C4A] truncate">
+                                      {bi.title}
+                                    </span>
+                                  </div>
+                                  <span
+                                    className={`shrink-0 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full ${
+                                      bi.format === 'DIGITAL'
+                                        ? 'bg-[#E6F4FE] text-[#1E6BA8]'
+                                        : 'bg-[#FFF4C7] text-[#8A6410]'
+                                    }`}
+                                  >
+                                    {formatProductBadgeLabel(bi.format)}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
                 </div>
+
+                {/* Smart Combo Upsell Checkbox */}
+                {(comboUpsell || upsellStack.length > 0) && (
+                  <div className="space-y-2 pt-1">
+                    {upsellStack.length > 0 && (
+                      <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-[#EAF7F1] border border-[#BFE4D3]">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-[#2F7F62] shrink-0" />
+                          <span className="text-xs font-extrabold text-[#1E5E49]">
+                            {upsellStack[upsellStack.length - 1].label} applied
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleRevertLastUpsell}
+                          className="text-xs font-extrabold text-[#C2456A] hover:underline cursor-pointer"
+                        >
+                          Undo
+                        </button>
+                      </div>
+                    )}
+
+                    {comboUpsell && (
+                      <label className="flex items-center gap-3 p-3.5 rounded-2xl bg-gradient-to-br from-[#FFF7F9] to-[#FFFAF6] border-2 border-dashed border-[#E89EB0] hover:border-[#C2456A] cursor-pointer transition-all shadow-2xs">
+                        <input
+                          type="checkbox"
+                          checked={false}
+                          onChange={handleApplyComboUpsell}
+                          className="w-4 h-4 accent-[#C2456A] rounded cursor-pointer shrink-0"
+                        />
+                        <div className="w-12 h-14 rounded-xl overflow-hidden bg-white border border-[#EFE5DF] shrink-0 shadow-2xs">
+                          <img
+                            src={comboUpsell.imageUrl}
+                            alt={comboUpsell.title}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                            <span
+                              className={`text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full ${
+                                comboUpsell.format === 'DIGITAL'
+                                  ? 'bg-[#E6F4FE] text-[#1E6BA8]'
+                                  : 'bg-[#FFF4C7] text-[#8A6410]'
+                              }`}
+                            >
+                              {formatProductBadgeLabel(comboUpsell.format)}
+                            </span>
+                            {comboUpsell.savings > 0 && (
+                              <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-[#EAF7F1] text-[#24735A]">
+                                Combo · Save {currencySymbol}
+                                {comboUpsell.savings}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-xs sm:text-sm font-extrabold text-[#2D1E36] leading-snug">
+                              {comboUpsell.title}
+                            </span>
+                            <div className="text-right shrink-0">
+                              <span className="text-xs sm:text-sm font-black text-[#C2456A]">
+                                +{currencySymbol}
+                                {comboUpsell.addonPrice}
+                              </span>
+                              {comboUpsell.regularAddonPrice > comboUpsell.addonPrice && (
+                                <span className="block text-[10px] text-[#8A7896] line-through">
+                                  {currencySymbol}
+                                  {comboUpsell.regularAddonPrice}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <p className="text-[11px] font-semibold text-[#5E4B6B] mt-0.5 line-clamp-2">
+                            {comboUpsell.subtitle}
+                          </p>
+                        </div>
+                      </label>
+                    )}
+                  </div>
+                )}
 
                 {/* Coupon */}
                 <div className="pt-3 border-t border-[#EFE5DF]">

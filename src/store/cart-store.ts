@@ -98,6 +98,7 @@ interface CartState {
   addItem: (product: Product | CartItem, quantity?: number) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
+  replaceCartItems: (removeIdsOrSlugs: string[], nextItem: Product | CartItem) => void;
   setSingleItemAndCheckout: (product: Product | CartItem) => void;
   clearCart: () => void;
   openCart: () => void;
@@ -152,6 +153,27 @@ export const useCartStore = create<CartState>()(
               : i
           ),
         }));
+      },
+
+      replaceCartItems: (removeIdsOrSlugs, nextProductOrItem) => {
+        const removeSet = new Set(removeIdsOrSlugs);
+        const incoming: CartItem =
+          "productId" in nextProductOrItem
+            ? { ...nextProductOrItem, quantity: Math.max(1, nextProductOrItem.quantity || 1) }
+            : productToCartItem(nextProductOrItem, 1);
+
+        set((state) => {
+          const remaining = state.items.filter(
+            (i) => !removeSet.has(i.productId) && !removeSet.has(i.slug)
+          );
+          const already = remaining.find(
+            (i) => i.productId === incoming.productId || i.slug === incoming.slug
+          );
+          if (already) {
+            return { items: remaining };
+          }
+          return { items: [...remaining, incoming] };
+        });
       },
 
       setSingleItemAndCheckout: (productOrItem) => {

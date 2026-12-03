@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 
 const SOCIAL_LINKS = [
@@ -69,13 +70,15 @@ export function MarketingFooter() {
       <div className="mx-auto grid max-w-[1200px] grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-[26px] px-6">
         {/* Brand & Socials */}
         <div className="flex flex-col gap-2">
-          <Link href="/" className="inline-flex items-baseline no-underline">
-            <span
-              className="text-[28px] font-black text-white"
-              style={{ fontFamily: 'Fraunces, Georgia, serif' }}
-            >
-              infano
-              <span className="font-handwriting text-[#F4A3B4]">.care</span>
+          <Link href="/" className="inline-flex items-center no-underline">
+            <span className="relative inline-block h-[60px] w-[120px] shrink-0">
+              <Image
+                src="/logo/infano-logo-for-dark-bg.png"
+                alt="Infano"
+                fill
+                sizes="120px"
+                className="object-contain object-left"
+              />
             </span>
           </Link>
           <p className="m-0 text-[14px] leading-[1.55] text-[#EFE6F2]">

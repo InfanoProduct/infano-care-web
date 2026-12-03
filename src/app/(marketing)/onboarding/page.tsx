@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useAuthStore } from '@/store/auth-store';
 import { OnboardingService } from '@/services/onboarding.service';
-import { hasActiveCourseEnrollment, ParentSpaceService } from '@/services/parent-space.service';
+import { hasActiveCourseEnrollment, hasEbookAccess, ParentSpaceService } from '@/services/parent-space.service';
 import {
   ArrowLeft, Shield, Check, Play, Lock, ChevronRight,
   Loader2, Bell, Heart, Sparkles, FileText, Download, CheckCircle2,
@@ -118,7 +118,7 @@ function OnboardingWizard() {
         return;
       }
 
-      if (!hasActiveCourseEnrollment(ordersSummary)) {
+      if (!hasActiveCourseEnrollment(ordersSummary) && !hasEbookAccess(ordersSummary)) {
         router.replace('/dashboard');
         return;
       }

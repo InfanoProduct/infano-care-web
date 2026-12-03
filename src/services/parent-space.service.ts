@@ -15,6 +15,25 @@ export function hasActiveCourseEnrollment(
   return Boolean(summary?.courseEnrollments?.some((enrollment) => enrollment?.status === "ACTIVE"));
 }
 
+export function hasEbookAccess(
+  summary: ParentOrdersSummaryResponse | null | undefined
+): boolean {
+  if (!summary?.orders?.length) return false;
+  return summary.orders.some((order: any) => {
+    if (!order || order.isActive === false || order.orderStatus === "CANCELLED") return false;
+    if (order.paymentStatus !== "COMPLETED") return false;
+    return Array.isArray(order.items) && order.items.some((item: any) => {
+      const prod = item?.product;
+      if (!prod) return false;
+      if (prod.type === "EBOOK") return true;
+      if (prod.type === "COMBO" && Array.isArray(prod.bundleItems)) {
+        return prod.bundleItems.some((bi: any) => bi?.type === "EBOOK");
+      }
+      return false;
+    });
+  });
+}
+
 export interface ParentSettingsResponse {
   id: string;
   phone?: string | null;

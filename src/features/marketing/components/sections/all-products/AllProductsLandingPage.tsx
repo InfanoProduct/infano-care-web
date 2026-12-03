@@ -19,6 +19,7 @@ import { AllProductsTrustPillars } from './AllProductsTrustPillars';
 import { AllProductsFAQ } from './AllProductsFAQ';
 import { ShopService, Product } from '@/services/shop.service';
 import { useCartStore } from '@/store/cart-store';
+import { ReserveProductModal, type ReserveProductTarget } from '@/components/shop/ReserveProductModal';
 
 export function AllProductsLandingPage() {
   const [formatFilter, setFormatFilter] = useState<FormatKey>('all');
@@ -35,7 +36,11 @@ export function AllProductsLandingPage() {
   const [bundleAdded, setBundleAdded] = useState(false);
 
   const [dbProducts, setDbProducts] = useState<Product[]>([]);
-  const { items: cartItems, addItem, openCart } = useCartStore();
+  const [reserveTarget, setReserveTarget] = useState<{
+    cardId: string;
+    modal: ReserveProductTarget;
+  } | null>(null);
+  const { items: cartItems, addItem, replaceCartItems, openCart } = useCartStore();
 
   useEffect(() => {
     let active = true;
@@ -70,6 +75,7 @@ export function AllProductsLandingPage() {
         title: live.title,
         sub: live.subtitle || template.sub,
         price: live.price,
+        img: live.imageUrl || template.img,
         detail: live.landingPageUrl || `/products/${live.slug || template.slug}`,
       };
     });
@@ -103,6 +109,39 @@ export function AllProductsLandingPage() {
       dbBySlug[idOrSlug] ||
       dbProducts.find((p) => p.id === idOrSlug || p.slug === idOrSlug);
 
+    const fallbackProd = liveProducts.find((p) => p.id === idOrSlug || p.slug === idOrSlug);
+    const resolvedSlug = live?.slug || fallbackProd?.slug || idOrSlug;
+
+    const hasBookInCart = cartItems.some((c) => c.slug === 'the-awkward-age-book');
+    const hasWorkbookInCart = cartItems.some((c) => c.slug === 'the-awkward-age-workbook');
+    const shouldUpgradeToPrintBundle =
+      (resolvedSlug === 'the-awkward-age-book' && hasWorkbookInCart) ||
+      (resolvedSlug === 'the-awkward-age-workbook' && hasBookInCart);
+
+    if (shouldUpgradeToPrintBundle) {
+      const liveBundle = dbBySlug['print-reader-bundle'];
+      if (liveBundle) {
+        replaceCartItems(['the-awkward-age-book', 'the-awkward-age-workbook'], liveBundle);
+        openCart();
+        return;
+      }
+      const fallbackBundle = liveCombos.find((c) => c.slug === 'print-reader-bundle');
+      if (fallbackBundle) {
+        replaceCartItems(['the-awkward-age-book', 'the-awkward-age-workbook'], {
+          productId: fallbackBundle.id,
+          slug: fallbackBundle.slug,
+          title: fallbackBundle.title,
+          subtitle: fallbackBundle.sub,
+          type: 'COMBO',
+          format: 'PHYSICAL',
+          price: fallbackBundle.price,
+          quantity: 1,
+        });
+        openCart();
+        return;
+      }
+    }
+
     if (live) {
       addItem(live, 1);
       openCart();
@@ -110,7 +149,6 @@ export function AllProductsLandingPage() {
     }
 
     // Fallback if DB hasn't responded yet
-    const fallbackProd = liveProducts.find((p) => p.id === idOrSlug || p.slug === idOrSlug);
     if (fallbackProd) {
       addItem(
         {
@@ -210,9 +248,17 @@ export function AllProductsLandingPage() {
           setOpenLookId((prev) => (prev === id ? null : id))
         }
         onAddProduct={handleAddToCart}
-        onReserveProduct={(id) =>
-          setReservedIds((prev) => ({ ...prev, [id]: true }))
-        }
+        onReserveProduct={(id) => {
+          const prod = liveProducts.find((p) => p.id === id || p.slug === id);
+          setReserveTarget({
+            cardId: id,
+            modal: {
+              id: prod?.slug || id,
+              title: prod?.title || 'Upcoming Infano Product',
+              subtitle: prod?.sub,
+            },
+          });
+        }}
         onAddCombo={handleAddToCart}
       />
 
@@ -229,13 +275,45 @@ export function AllProductsLandingPage() {
         }}
         onAddBundle={() => {
           setBundleAdded(true);
-          handleAddToCart('complete-growth-bundle');
+          const selected = PRODUCTS.filter((p) => !p.soon && bundlePicks[p.id]);
+          const selectedSet = new Set(selected.map((p) => p.id));
+
+          if (selectedSet.has('aa-book') && selectedSet.has('aa-wb') && selectedSet.has('hernext')) {
+            handleAddToCart('complete-growth-bundle');
+            selectedSet.delete('aa-book');
+            selectedSet.delete('aa-wb');
+            selectedSet.delete('hernext');
+          } else if (selectedSet.has('aa-book') && selectedSet.has('aa-wb')) {
+            handleAddToCart('print-reader-bundle');
+            selectedSet.delete('aa-book');
+            selectedSet.delete('aa-wb');
+          } else if (selectedSet.has('aa-ebook') && selectedSet.has('hernext')) {
+            handleAddToCart('digital-starter-bundle');
+            selectedSet.delete('aa-ebook');
+            selectedSet.delete('hernext');
+          }
+
+          for (const p of selected) {
+            if (selectedSet.has(p.id)) {
+              handleAddToCart(p.slug);
+            }
+          }
         }}
       />
 
       <AllProductsTrustPillars />
 
       <AllProductsFAQ />
+
+      <ReserveProductModal
+        target={reserveTarget?.modal ?? null}
+        onClose={() => setReserveTarget(null)}
+        onReserved={() => {
+          if (reserveTarget) {
+            setReservedIds((prev) => ({ ...prev, [reserveTarget.cardId]: true }));
+          }
+        }}
+      />
     </div>
   );
 }

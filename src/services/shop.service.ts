@@ -76,7 +76,7 @@ export interface CreateOrderRequest {
   pincode?: string;
   paymentMethod: 'ONLINE' | 'COD';
   items: OrderItem[];
-  comments?: string;
+  comments?: string | Record<string, unknown>;
   currency?: string;
   country?: string;
   couponCode?: string;

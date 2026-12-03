@@ -320,17 +320,17 @@ export const COMPARISON_ROWS = [
     icon: 'M4 5h16v14H4zM8 9h8M8 13h5',
     label: 'Price',
     print: 'Book ₹499 · workbook ₹349',
-    ebook: '₹299 [CONFIRM]',
+    ebook: '₹299',
     course: '₹499 launch price',
   },
 ];
 
 export const USE_CASES = [
   {
-    img: `${IMG_BASE}/prd-01.webp`,
+    img: '/book-aa-template/img/aa-reading.webp',
     alt: 'Girl curled up with the printed book and workbook',
     bg: '#FFF4C7',
-    objPos: '62% 40%',
+    objPos: 'center',
     icon: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM19 19v2H6',
     title: 'Curled up with a book',
     desc: 'For quiet reading and a workbook she fills in herself.',
@@ -402,7 +402,7 @@ export const ALL_PRODUCTS_FAQS = [
   },
   {
     q: 'Do the eBooks include activities?',
-    a: 'Yes. After each chapter she does short tap-to-do activities on the screen. [CONFIRM: same activities as the printed workbook?]',
+    a: 'Yes. After each chapter she does short tap-to-do activities on the screen.',
   },
   {
     q: 'How do we open an eBook or the course?',

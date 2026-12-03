@@ -15,7 +15,7 @@ export const EBOOK_OPTIONS = [
     title: 'eBook + GirlHood: HerNext',
     sub: 'Add 15 expert video lessons, games and badges',
     price: 699,
-    save: 'Save ₹99 [CONFIRM price]',
+    save: 'Save ₹99',
   },
 ];
 
@@ -120,7 +120,7 @@ export const WHATS_INSIDE_STATS = [
     stroke: '#8A6410',
     icon: 'M9 11V6a2 2 0 0 1 4 0v5l4 1a2 2 0 0 1 1.5 2.3L18 19H10l-3-4a1.7 1.7 0 0 1 2.5-2.2L9 11',
     title: '[30+]',
-    sub: 'activities [CONFIRM]',
+    sub: 'activities',
   },
   {
     bg: '#D8ECF8',
@@ -158,7 +158,7 @@ export const CHOOSE_CARDS = [
     kick: 'eBOOK + COURSE',
     title: 'eBook + GirlHood: HerNext',
     price: 699,
-    save: 'Separately ₹798 · save ₹99 [CONFIRM]',
+    save: 'Separately ₹798 · save ₹99',
     pts: [
       'Everything in the eBook',
       '15 expert video lessons in Hinglish',

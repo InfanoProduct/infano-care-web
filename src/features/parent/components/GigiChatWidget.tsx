@@ -397,6 +397,7 @@ export function GigiChatWidget() {
     cleanPathname.startsWith('/admin') || 
     cleanPathname.startsWith('/peerline') || 
     cleanPathname.startsWith('/dashboard/peer-training') ||
+    cleanPathname.startsWith('/dashboard/reading-space/') ||
     cleanPathname.startsWith('/checkout') ||
     cleanPathname.startsWith('/gigi-the-awkward-age-book') ||
     cleanPathname.startsWith('/parents') ||

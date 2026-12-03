@@ -1,9 +1,9 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { useState } from 'react';
 import Link from 'next/link';
-import { ShoppingBag, Trash2, ArrowRight, Sparkles, X } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+import { FloatingCartOfferWidget } from './FloatingCartOfferWidget';
 import {
   AgeFilter,
   CHIP_BG,
@@ -20,7 +20,6 @@ import {
   SHELF_DOT,
   formatInr,
 } from './all-products-data';
-import { useCartStore } from '@/store/cart-store';
 
 interface AllProductsCatalogProps {
   products?: ProductItem[];
@@ -178,7 +177,7 @@ function ProductMockup({ p }: { p: ProductItem }) {
     );
   }
 
-  if (p.kind === 'ebook' && p.id === 'aa-ebook') {
+  if (p.kind === 'ebook' && (p.id === 'aa-ebook' || p.slug === 'the-awkward-age-ebook')) {
     return (
       <div
         className="tilt relative w-[136px] h-[182px] flex-none rounded-[16px] bg-[#1E1530] p-[7px] shadow-[0_16px_30px_rgba(61,44,74,0.28)]"
@@ -203,7 +202,7 @@ function ProductMockup({ p }: { p: ProductItem }) {
     );
   }
 
-  if (p.kind === 'ebook' && p.id === 'bb-ebook') {
+  if (p.kind === 'ebook' && (p.id === 'bb-ebook' || p.slug === 'my-body-my-bubble-ebook')) {
     return (
       <div
         className="tilt relative w-[206px] h-[172px] flex-none rounded-[16px] bg-[#1E1530] p-[7px] shadow-[0_16px_30px_rgba(61,44,74,0.28)]"
@@ -267,15 +266,18 @@ export function AllProductsCatalog({
   onReserveProduct,
   onAddCombo,
 }: AllProductsCatalogProps) {
-  const { items: storeCartItems, openCart, clearCart } = useCartStore();
-  const [offerDismissed, setOfferDismissed] = useState(false);
   const byId: Record<string, ProductItem> = {};
   products.forEach((p) => {
     byId[p.id] = p;
     byId[p.slug] = p;
   });
   PRODUCTS.forEach((p) => {
-    if (!byId[p.id]) byId[p.id] = p;
+    const liveMatch = byId[p.slug];
+    if (liveMatch) {
+      byId[p.id] = liveMatch;
+    } else if (!byId[p.id]) {
+      byId[p.id] = p;
+    }
     if (!byId[p.slug]) byId[p.slug] = p;
   });
 
@@ -292,9 +294,6 @@ export function AllProductsCatalog({
     (ageFilter === 'all' || ageFilter === '10–14');
 
   const totalCount = items.length + (showCombos ? combos.length : 0);
-
-  const cartCount = storeCartItems.reduce((sum, i) => sum + i.quantity, 0);
-  const cartSum = storeCartItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
   return (
     <>
@@ -440,11 +439,20 @@ export function AllProductsCatalog({
                   <article
                     key={p.id}
                     className={`pcard pop bg-white rounded-[26px] relative pt-[14px] px-[14px] pb-[18px] grid grid-rows-[auto_auto_1fr_auto] gap-[14px] ${
+                      p.detail ? 'cursor-pointer' : ''
+                    } ${
                       p.ribbon ? 'border-[3px] border-[#C2456A]' : 'border border-[#F1E4E8]'
                     }`}
                   >
+                    {p.detail && (
+                      <Link
+                        href={p.detail}
+                        aria-label={`View full details for ${p.title}`}
+                        className="absolute inset-0 z-[1] rounded-[26px]"
+                      />
+                    )}
                     {p.ribbon && (
-                      <span className="absolute -top-[13px] left-[22px] z-[2] bg-[#C2456A] text-white rounded-full py-1 px-[14px] text-[12px] font-black tracking-[0.08em]">
+                      <span className="pointer-events-none absolute -top-[13px] left-[22px] z-[2] bg-[#C2456A] text-white rounded-full py-1 px-[14px] text-[12px] font-black tracking-[0.08em]">
                         {p.ribbon}
                       </span>
                     )}
@@ -496,7 +504,7 @@ export function AllProductsCatalog({
                         aria-pressed={saved}
                         aria-label={`${saved ? 'Remove ' : 'Save '}${p.title}${saved ? ' from' : ' to'} your list`}
                         onClick={() => onToggleSave(p.id)}
-                        className="absolute top-2 right-2 w-[44px] h-[44px] rounded-full border-none bg-white/92 grid place-items-center"
+                        className="absolute top-2 right-2 z-[2] w-[44px] h-[44px] rounded-full border-none bg-white/92 grid place-items-center"
                       >
                         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
                           <path
@@ -552,7 +560,7 @@ export function AllProductsCatalog({
                         type="button"
                         aria-expanded={open}
                         onClick={() => onToggleLook(p.id)}
-                        className="self-start min-h-[40px] px-3 rounded-full border-[1.5px] border-[#E9DDE6] bg-white text-[#A8365A] font-extrabold text-[13px]"
+                        className="relative z-[2] self-start min-h-[40px] px-3 rounded-full border-[1.5px] border-[#E9DDE6] bg-white text-[#A8365A] font-extrabold text-[13px]"
                       >
                         {open ? 'Hide details −' : 'Quick look +'}
                       </button>
@@ -577,11 +585,6 @@ export function AllProductsCatalog({
                             <span className="text-[30px] font-black leading-none">
                               {(soon ? 'Expected ' : '') + formatInr(p.price)}
                             </span>
-                            {p.confirm && (
-                              <span className="text-[11px] font-extrabold text-[#8A6410]">
-                                [CONFIRM]
-                              </span>
-                            )}
                           </span>
                           <span className="text-[12px] font-bold text-[#6E5B7A]">
                             {soon
@@ -625,19 +628,10 @@ export function AllProductsCatalog({
                       <button
                         type="button"
                         onClick={() => (soon ? onReserveProduct(p.id) : onAddProduct(p.id))}
-                        className={`min-h-[52px] rounded-full font-extrabold text-[16px] inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-95 ${addBtnClass}`}
+                        className={`relative z-[2] min-h-[52px] rounded-full font-extrabold text-[16px] inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-95 ${addBtnClass}`}
                       >
                         {addLabel}
                       </button>
-
-                      {p.detail && (
-                        <Link
-                          href={p.detail}
-                          className="text-center font-extrabold text-[14px] text-[#A8365A]"
-                        >
-                          See full details →
-                        </Link>
-                      )}
 
                       {soon && reserved && (
                         <span className="pop text-[13px] text-[#24735A] text-center">
@@ -672,13 +666,18 @@ export function AllProductsCatalog({
                   return (
                     <article
                       key={combo.id}
-                      className={`pcard relative rounded-[30px] p-[26px] flex flex-col gap-[18px] ${
+                      className={`pcard relative rounded-[30px] p-[26px] flex flex-col gap-[18px] cursor-pointer ${
                         combo.ribbon ? 'border-[3px] border-[#C2456A]' : ''
                       }`}
                       style={{ background: combo.bg }}
                     >
+                      <Link
+                        href={`/products/${combo.slug}`}
+                        aria-label={`View full details for ${combo.title}`}
+                        className="absolute inset-0 z-[1] rounded-[30px]"
+                      />
                       {combo.ribbon && (
-                        <span className="absolute -top-[13px] left-6 bg-[#C2456A] text-white rounded-full py-1 px-[14px] text-[12px] font-black tracking-[0.08em]">
+                        <span className="pointer-events-none absolute -top-[13px] left-6 z-[2] bg-[#C2456A] text-white rounded-full py-1 px-[14px] text-[12px] font-black tracking-[0.08em]">
                           {combo.ribbon}
                         </span>
                       )}
@@ -799,19 +798,12 @@ export function AllProductsCatalog({
                         <button
                           type="button"
                           onClick={() => onAddCombo(combo.slug)}
-                          className={`w-full min-h-[50px] px-6 rounded-full border-none font-extrabold text-[15px] inline-flex justify-center gap-2 items-center text-white transition-opacity hover:opacity-95 cursor-pointer ${
+                          className={`relative z-[2] w-full min-h-[50px] px-6 rounded-full border-none font-extrabold text-[15px] inline-flex justify-center gap-2 items-center text-white transition-opacity hover:opacity-95 cursor-pointer ${
                             added ? 'bg-[#2F7F62]' : 'bg-[#C2456A]'
                           }`}
                         >
                           {added ? 'Added to Cart ✓' : `Add combo · ${formatInr(combo.price)}`}
                         </button>
-
-                        <Link
-                          href={`/products/${combo.slug}`}
-                          className="text-center font-extrabold text-[14px] text-[#A8365A] no-underline hover:underline"
-                        >
-                          See full details →
-                        </Link>
                       </div>
                     </article>
                   );
@@ -821,93 +813,18 @@ export function AllProductsCatalog({
           )}
 
           {/* Floating Cart / Offer Widget */}
-          {cartCount > 0 ? (
-            <div className="pop fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)] bg-[#2D1E36]/95 backdrop-blur-md border border-white/15 text-white rounded-full p-2 pl-2.5 flex items-center gap-2.5 sm:gap-3.5 shadow-[0_20px_50px_rgba(45,30,54,0.4)]">
-              <div className="w-10 h-10 rounded-full overflow-hidden bg-[#C2456A] border-2 border-white/25 flex items-center justify-center shrink-0">
-                {storeCartItems[0]?.imageUrl ? (
-                  <img
-                    src={storeCartItems[0].imageUrl}
-                    alt={storeCartItems[0].title}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <ShoppingBag className="w-4 h-4 text-white" />
-                )}
-              </div>
-
-              <span className="font-extrabold text-xs sm:text-sm whitespace-nowrap pr-1">
-                {cartCount} {cartCount === 1 ? 'item' : 'items'} · {formatInr(cartSum)}
-              </span>
-
-              <button
-                type="button"
-                onClick={openCart}
-                className="h-10 px-4 rounded-full bg-[#F4A3B4] hover:bg-[#f090a4] !text-[#2D1E36] text-xs sm:text-sm font-extrabold border-none cursor-pointer inline-flex items-center whitespace-nowrap transition-colors"
-              >
-                View cart
-              </button>
-
-              <Link
-                href="/checkout"
-                className="h-10 px-4 rounded-full bg-white hover:bg-[#FFF5F7] !text-[#2D1E36] text-xs sm:text-sm font-extrabold no-underline inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-              >
-                <span>Checkout</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-
-              <button
-                type="button"
-                onClick={clearCart}
-                title="Clear cart"
-                aria-label="Clear cart"
-                className="w-9 h-9 rounded-full bg-white/10 hover:bg-red-500/80 text-white/80 hover:text-white border-none cursor-pointer inline-flex items-center justify-center shrink-0 transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          ) : !offerDismissed ? (
-            <div className="pop fixed bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)] bg-[#2D1E36]/95 backdrop-blur-md border border-white/15 text-white rounded-full p-2 pl-2.5 flex items-center gap-2.5 sm:gap-3.5 shadow-[0_20px_50px_rgba(45,30,54,0.4)]">
-              <div className="flex items-center -space-x-2 shrink-0">
-                <img
-                  src={`${IMG_BASE}/cover-aa.webp`}
-                  alt="The Awkward Age Book"
-                  className="w-9 h-9 rounded-full object-cover border-2 border-[#2D1E36] shadow-sm"
-                />
-                <img
-                  src={`${IMG_BASE}/hernext-screen.webp`}
-                  alt="Girlhood: HerNext"
-                  className="w-9 h-9 rounded-full object-cover border-2 border-[#2D1E36] shadow-sm"
-                />
-              </div>
-
-              <div className="pr-1 leading-tight">
-                <span className="block text-[10px] font-black uppercase tracking-wider text-[#F4A3B4]">
-                  Best Value · Save ₹248
-                </span>
-                <span className="font-extrabold text-xs sm:text-sm whitespace-nowrap">
-                  Complete Growth Bundle
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onAddCombo('complete-growth-bundle')}
-                className="h-10 px-4 rounded-full bg-[#F4A3B4] hover:bg-[#f090a4] !text-[#2D1E36] text-xs sm:text-sm font-extrabold border-none cursor-pointer inline-flex items-center whitespace-nowrap transition-colors"
-              >
-                Add · {formatInr(combos.find((c) => c.slug === 'complete-growth-bundle')?.price ?? 1099)}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setOfferDismissed(true)}
-                title="Dismiss offer"
-                aria-label="Dismiss offer"
-                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white border-none cursor-pointer inline-flex items-center justify-center shrink-0 transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          ) : null}
+          <FloatingCartOfferWidget
+            offer={{
+              badgeText: 'Best Value · Save ₹248',
+              title: 'Complete Growth Bundle',
+              ctaLabel: `Add · ${formatInr(combos.find((c) => c.slug === 'complete-growth-bundle')?.price ?? 1099)}`,
+              images: [
+                { src: `${IMG_BASE}/cover-aa.webp`, alt: 'The Awkward Age Book' },
+                { src: `${IMG_BASE}/hernext-screen.webp`, alt: 'Girlhood: HerNext' },
+              ],
+              onAdd: () => onAddCombo('complete-growth-bundle'),
+            }}
+          />
         </div>
       </section>
     </>

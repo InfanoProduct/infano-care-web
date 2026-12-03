@@ -29,18 +29,36 @@ export function AllProductsBundleBuilder({
 
   if (bundlePicks['aa-book'] && bundlePicks['aa-wb'] && bundlePicks['hernext']) {
     save = 248;
-    why = 'Book + Workbook + HerNext combo applied (₹1,099).';
+    why = 'Complete Growth Bundle applied (₹1,099).';
   } else if (bundlePicks['aa-book'] && bundlePicks['aa-wb']) {
     save = 49;
-    why = 'Book + Workbook combo applied (₹799).';
+    why = 'Print Reader Bundle applied (₹799).';
     tip = 'Add HerNext and the combo saves ₹248 in total.';
+  } else if (bundlePicks['aa-ebook'] && bundlePicks['hernext']) {
+    save = 99;
+    why = 'Digital Starter Bundle applied (₹699).';
   } else if (bundlePicks['aa-book'] && bundlePicks['hernext']) {
     tip = 'Add the workbook: all three together are ₹1,099 and you save ₹248.';
+  } else if (chosen.length === 1) {
+    const singleId = chosen[0].id;
+    if (singleId === 'aa-book') {
+      tip = 'Add The Awkward Age Workbook for a ₹799 combo (save ₹49), or add HerNext too for ₹1,099 (save ₹248).';
+    } else if (singleId === 'aa-wb') {
+      tip = 'Add The Awkward Age Book for a ₹799 combo (save ₹49), or add HerNext too for ₹1,099 (save ₹248).';
+    } else if (singleId === 'hernext') {
+      tip = 'Add The Awkward Age Book & Workbook to make the ₹1,099 combo and save ₹248.';
+    } else if (singleId === 'aa-ebook') {
+      tip = 'Add Girlhood: HerNext (Foundation) to pair interactive reading with guided video lessons.';
+    } else if (singleId === 'bb-ebook') {
+      tip = 'Add The Awkward Age eBook or Girlhood: HerNext if you are also shopping for an older sister.';
+    }
   }
 
   if (bundlePicks['aa-book'] && bundlePicks['aa-ebook']) {
     tip = 'You’ve picked the same book in print and as an eBook. One is usually enough.';
   }
+
+  const isDigitalOnly = dig.length > 0 && phys.length === 0;
 
   const freeShippingText = !phys.length
     ? 'Not needed'
@@ -190,33 +208,65 @@ export function AllProductsBundleBuilder({
             )}
 
             <dl className="m-0 grid grid-cols-[1fr_auto] gap-2 text-[14px] border-t border-white/15 pt-3">
-              <dt className="text-[#E7DDEE] inline-flex gap-2 items-center">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFE08A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1" />
-                </svg>
-                Ships in 6–7 days
-              </dt>
-              <dd className="m-0 font-extrabold text-right">
-                {phys.length ? `${phys.length} · ${formatInr(physSum)}` : '—'}
-              </dd>
+              {isDigitalOnly ? (
+                <>
+                  <dt className="text-[#E7DDEE] inline-flex gap-2 items-center">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9CFEA" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M13 2L4 14h7l-1 8 9-12h-7z" />
+                    </svg>
+                    Opens instantly
+                  </dt>
+                  <dd className="m-0 font-extrabold text-right">
+                    {`${dig.length} · ${formatInr(digSum)}`}
+                  </dd>
 
-              <dt className="text-[#E7DDEE] inline-flex gap-2 items-center">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9CFEA" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M13 2L4 14h7l-1 8 9-12h-7z" />
-                </svg>
-                Opens instantly
-              </dt>
-              <dd className="m-0 font-extrabold text-right">
-                {dig.length ? `${dig.length} · ${formatInr(digSum)}` : '—'}
-              </dd>
+                  <dt className="text-[#E7DDEE] inline-flex gap-2 items-center">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7FC3A3" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M9 12l2 2 4-4M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" />
+                    </svg>
+                    Onboarding
+                  </dt>
+                  <dd className="m-0 font-extrabold text-right">Instant OTP setup</dd>
 
-              <dt className="text-[#E7DDEE] inline-flex gap-2 items-center">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F4A3B4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4 8h16v12H4zM4 8l2-4h12l2 4M10 12h4" />
-                </svg>
-                Shipping
-              </dt>
-              <dd className="m-0 font-extrabold text-right">{freeShippingText}</dd>
+                  <dt className="text-[#E7DDEE] inline-flex gap-2 items-center">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F4A3B4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />
+                    </svg>
+                    Dashboard access
+                  </dt>
+                  <dd className="m-0 font-extrabold text-right">Her space &amp; parent view</dd>
+                </>
+              ) : (
+                <>
+                  <dt className="text-[#E7DDEE] inline-flex gap-2 items-center">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFE08A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1" />
+                    </svg>
+                    Ships in 6–7 days
+                  </dt>
+                  <dd className="m-0 font-extrabold text-right">
+                    {phys.length ? `${phys.length} · ${formatInr(physSum)}` : '—'}
+                  </dd>
+
+                  <dt className="text-[#E7DDEE] inline-flex gap-2 items-center">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9CFEA" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M13 2L4 14h7l-1 8 9-12h-7z" />
+                    </svg>
+                    Opens instantly
+                  </dt>
+                  <dd className="m-0 font-extrabold text-right">
+                    {dig.length ? `${dig.length} · ${formatInr(digSum)}` : '—'}
+                  </dd>
+
+                  <dt className="text-[#E7DDEE] inline-flex gap-2 items-center">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F4A3B4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M4 8h16v12H4zM4 8l2-4h12l2 4M10 12h4" />
+                    </svg>
+                    Shipping
+                  </dt>
+                  <dd className="m-0 font-extrabold text-right">{freeShippingText}</dd>
+                </>
+              )}
             </dl>
 
             <button
@@ -229,7 +279,11 @@ export function AllProductsBundleBuilder({
                   : 'bg-[#F4A3B4] text-[#3D2C4A]'
               }`}
             >
-              {bundleAdded ? 'Added to cart ✓' : 'Add bundle to cart'}
+              {bundleAdded
+                ? 'Added to cart ✓'
+                : chosen.length === 1
+                  ? 'Add item to cart'
+                  : 'Add bundle to cart'}
             </button>
 
             <span className="text-[12px] text-[#CBBBD3]">

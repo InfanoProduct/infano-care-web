@@ -25,6 +25,11 @@ import Script from 'next/script';
 import { isAnalyticsEnabled } from '@/components/common/Analytics';
 import { getCurrencySymbol } from '@/lib/utils';
 import { HerBloomGarden } from '@/features/daughter/HerBloomGarden';
+import { DaughterShell } from '@/features/daughter/DaughterShell';
+import { BookProgressCard } from '@/features/awkward-age/components/BookProgressCard';
+import { summarizeBook } from '@/features/awkward-age/summary';
+import { useEbookLibrary } from '@/hooks/use-ebooks';
+import { hasEbookAccess } from '@/services/parent-space.service';
 import { WelcomeNoPurchaseSpace } from '@/components/course/WelcomeNoPurchaseSpace';
 import { DashboardPageSkeleton } from '@/components/common/DashboardSkeletons';
 
@@ -121,10 +126,6 @@ const getEnrolledTheme = (title: string = '') => {
 export default function CustomerDashboardOverview() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
   const { user, activeProfile, learners } = useAuthStore();
   const isTeen = user?.role === 'TEEN' || (user?.role === 'PEER' && user?.contentTier && user?.contentTier !== 'ADULT');
   const dashboardQuery = useDashboardOverview(user?.id, user?.role, Boolean(isTeen));
@@ -143,14 +144,17 @@ export default function CustomerDashboardOverview() {
   const peerStats = dashboardData?.peerStats || null;
   const expertSessions = dashboardData?.expertSessions || [];
   const enrollmentChecked =
-    !dashboardQuery.isPending &&
-    (!shouldLoadOrdersSummary || !ordersSummaryLoading);
+    (shouldLoadOrdersSummary && !ordersSummaryLoading) ||
+    (!dashboardQuery.isPending && (!shouldLoadOrdersSummary || !ordersSummaryLoading));
   const loading = !enrollmentChecked;
 
   const hasCourseEnrollment = Boolean(
     (ordersSummary?.courseEnrollments || []).some(isCourseActive) ||
     (enrollments || []).some(isCourseActive)
   );
+  const hasEbookOrder = hasEbookAccess(ordersSummary);
+  const { data: ebookLibrary } = useEbookLibrary(Boolean(user && hasEbookOrder));
+  const awkwardAgeBook = ebookLibrary?.ebooks?.find((b) => b.bookSlug === 'awkward-age');
   const bookOrders = [...(ordersSummary?.orders || []), ...orders].filter((order: any) =>
     order?.isActive !== false &&
     order?.orderStatus !== 'CANCELLED' &&
@@ -164,12 +168,12 @@ export default function CustomerDashboardOverview() {
   );
 
   useEffect(() => {
-    if (mounted && user && enrollmentChecked && hasCourseEnrollment) {
+    if (user && enrollmentChecked && (hasCourseEnrollment || hasEbookOrder)) {
       if (activeProfile?.type === 'PARENT') {
         router.push('/dashboard/parent');
       }
     }
-  }, [mounted, user, enrollmentChecked, hasCourseEnrollment, activeProfile, router]);
+  }, [user, enrollmentChecked, hasCourseEnrollment, hasEbookOrder, activeProfile, router]);
 
   // Demo booking modal state
   const [demoModalProg, setDemoModalProg] = useState<Program | null>(null);
@@ -405,7 +409,6 @@ export default function CustomerDashboardOverview() {
   // Render the correct shell for each real ownership state instead of assuming a single "enrolled" dashboard.
   const hasLearners = Boolean((user?.learners && user.learners.length > 0) || (learners && learners.length > 0));
   if (
-    mounted &&
     user &&
     user.role !== 'EXPERT' &&
     user.role !== 'ADMIN' &&
@@ -420,6 +423,66 @@ export default function CustomerDashboardOverview() {
         return <DashboardPageSkeleton />;
       }
       return <HerBloomGarden />;
+    }
+
+    if (hasEbookOrder && activeProfile?.type === 'PARENT') {
+      return <DashboardPageSkeleton />;
+    }
+
+    if (hasEbookOrder && activeProfile?.type === 'DAUGHTER') {
+      return (
+        <DaughterShell gigiTip="Tap Continue reading to jump right back into your story and activities!">
+          <header className="rounded-[28px] border border-[#E6D6FA] bg-gradient-to-br from-[#FDF0F5] via-white to-[#EFE4FB] p-6 shadow-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#674B9B]">
+              <Sparkles size={13} />
+              Your Reading Space
+            </span>
+            <h1 className="mt-3 font-['Baloo_2',sans-serif] text-2xl font-bold text-[#3D2C4A] sm:text-3xl">
+              Welcome, {activeProfile.learner.name}!
+            </h1>
+            <p className="mt-1 text-sm text-[#5F5470]">
+              Your interactive eBook is ready. Read along with Gigi, listen to narration, and earn badges!
+            </p>
+          </header>
+
+          {awkwardAgeBook ? (
+            <BookProgressCard
+              summary={summarizeBook(awkwardAgeBook.state, activeProfile.learner.name)}
+              profileHref="/dashboard/badges?tab=ebook"
+            />
+          ) : (
+            <div className="rounded-[26px] border border-[#F1E4E8] bg-white p-6 shadow-xs">
+              <h2 className="font-['Baloo_2',sans-serif] text-xl font-bold text-[#3D2C4A]">
+                Open your Reading Space
+              </h2>
+              <p className="mt-1 text-sm text-[#5F5470]">
+                All your purchased interactive eBooks live in your Reading Space.
+              </p>
+              <Link
+                href="/dashboard/reading-space"
+                className="mt-4 inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#674B9B] px-6 font-bold text-white hover:bg-[#5A4089]"
+              >
+                <BookOpen size={16} />
+                Go to Reading Space
+              </Link>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[#B7D8EF] bg-[#EEF6FC] p-5">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#2F6494]">Bonus free preview</p>
+              <p className="mt-0.5 font-bold text-[#3D2C4A]">Try Lesson 1.1 from the HerNext course</p>
+            </div>
+            <Link
+              href="/dashboard/courses/lesson/l1-1"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#C2456A] px-5 text-sm font-bold text-white hover:bg-[#A8365A]"
+            >
+              <Play size={15} fill="currentColor" />
+              Start Lesson 1.1
+            </Link>
+          </div>
+        </DaughterShell>
+      );
     }
 
     if (activeProfile?.type === 'DAUGHTER') {
@@ -716,7 +779,7 @@ export default function CustomerDashboardOverview() {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 w-full max-w-7xl mx-auto pb-8">
 
       {/* Demo Booking Modal */}
-      {mounted && demoModalProg && createPortal(
+      {typeof document !== 'undefined' && demoModalProg && createPortal(
         <div className="fixed inset-0 z-9999 flex items-center justify-center px-4">
           <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setDemoModalProg(null)} />
           <div className="relative w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden z-10000 border border-slate-100 animate-in zoom-in-95">

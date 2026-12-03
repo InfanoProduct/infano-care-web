@@ -18,7 +18,7 @@ import { AwkwardAgePurchaseOptions } from './AwkwardAgePurchaseOptions';
 import { AwkwardAgeFAQ } from './AwkwardAgeFAQ';
 import { AwkwardAgeFinalCTA } from './AwkwardAgeFinalCTA';
 import { AwkwardAgeFieldGuide } from './AwkwardAgeFieldGuide';
-import { AwkwardAgeStickyBar } from './AwkwardAgeStickyBar';
+import { FloatingCartOfferWidget } from '../all-products/FloatingCartOfferWidget';
 
 export function AwkwardAgeBookPage() {
   const [qty, setQty] = useState(1);
@@ -72,7 +72,7 @@ export function AwkwardAgeBookPage() {
     openCart();
   };
 
-  const maxPg = Math.floor(SAMPLE_TABS[tab][1] / 2);
+  const maxPg = Math.max(0, Math.ceil(SAMPLE_TABS[tab][1] / 2) - 1);
 
   return (
     <div className="sx bk">
@@ -133,7 +133,20 @@ export function AwkwardAgeBookPage() {
         onToggleFg={() => setFg((prev) => !prev)}
       />
 
-      <AwkwardAgeStickyBar fg={fg} />
+      <FloatingCartOfferWidget
+        offer={{
+          badgeText: fg ? 'Book + Field Guide' : '50% off · Paperback',
+          title: fg ? 'Print Reader Bundle' : 'The Awkward Age Book',
+          ctaLabel: `Add · ${fg ? '₹799' : '₹499'}`,
+          images: [
+            {
+              src: '/all-products-template/img/cover-aa.webp',
+              alt: 'The Awkward Age Book',
+            },
+          ],
+          onAdd: handleAddToCart,
+        }}
+      />
     </div>
   );
 }

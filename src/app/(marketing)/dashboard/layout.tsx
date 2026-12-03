@@ -47,6 +47,7 @@ export default function CustomerDashboardLayout({
       pathname.startsWith('/dashboard/diary') ||
       pathname.startsWith('/dashboard/journal') ||
       pathname.startsWith('/dashboard/courses') ||
+      pathname.startsWith('/dashboard/reading-space') ||
       pathname.startsWith('/dashboard/orders') ||
       pathname.startsWith('/dashboard/settings') ||
       pathname.startsWith('/dashboard/help') ||

@@ -140,7 +140,7 @@ export function AwkwardAgeHero({
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A6410" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6" />
                 </svg>
-                1,000+ parents have already ordered [CONFIRM]
+                1,000+ parents have already ordered
               </span>
 
               <div className="hand text-[28px] text-[#C2456A]">

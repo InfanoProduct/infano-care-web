@@ -576,6 +576,38 @@ export default function OrderDetailPage() {
             </div>
           </div>
 
+          {/* Gift Order Details */}
+          {(() => {
+            const raw = order?.comments;
+            const isObjGift = Boolean(raw && typeof raw === 'object' && !Array.isArray(raw) && (raw as { isGift?: boolean }).isGift);
+            const isStrGift = typeof raw === 'string' && raw.startsWith('[GIFT]');
+            if (!isObjGift && !isStrGift) return null;
+            const giftMessage = isObjGift
+              ? (raw as { giftMessage?: string | null }).giftMessage
+              : raw.replace(/^\[GIFT\]\s*/, '');
+            return (
+              <div className="bg-pink-50 rounded-lg border border-pink-200 overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-pink-200 bg-pink-100/60 flex items-center gap-2">
+                  <span aria-hidden="true">🎁</span>
+                  <h2 className="font-semibold text-pink-950">Gift Order</h2>
+                </div>
+                <div className="p-5 space-y-2 text-sm text-pink-950">
+                  <p className="font-medium">Gift wrap &amp; invoice without prices requested.</p>
+                  {giftMessage ? (
+                    <div className="bg-white rounded-md border border-pink-200 p-3">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-pink-700 mb-1">
+                        Gift Card Message
+                      </p>
+                      <p className="text-slate-800 whitespace-pre-wrap">{giftMessage}</p>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-pink-800 italic">No custom gift card message provided.</p>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Comments Section */}
           <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center gap-2">

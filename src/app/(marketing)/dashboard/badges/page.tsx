@@ -1,10 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { DaughterShell } from '@/features/daughter/DaughterShell';
 import { useDaughterState } from '@/features/daughter/daughter-state';
-import { X, Check, Lock, Sparkles, ArrowRight } from 'lucide-react';
+import { useEbookLibrary } from '@/hooks/use-ebooks';
+import { summarizeBook } from '@/features/awkward-age/summary';
+import { BookBadges } from '@/features/awkward-age/components/BookBadges';
+import { X, Check, Lock, Sparkles, ArrowRight, BookOpen } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
 interface BadgeDef {
@@ -41,9 +45,18 @@ const ICONS = {
   gift: 'M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z',
 };
 
-export default function BadgesShelfPage() {
-  const { doneCount, totalPetals, data, updateData } = useDaughterState();
+function BadgesShelfContent() {
+  const searchParams = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<'all' | 'course' | 'ebook'>(
+    initialTab === 'course' || initialTab === 'ebook' ? initialTab : 'all'
+  );
+  const { currentLearner, doneCount, totalPetals, data, updateData } = useDaughterState();
+  const { data: ebookLibrary } = useEbookLibrary();
   const [selectedBadge, setSelectedBadge] = useState<BadgeDef | null>(null);
+
+  const awkwardAgeBook = ebookLibrary?.ebooks?.find((b) => b.bookSlug === 'awkward-age');
+  const ebookSummary = awkwardAgeBook ? summarizeBook(awkwardAgeBook.state, currentLearner?.name) : null;
 
   const journalCount = data.journalEntries.length;
 
@@ -271,6 +284,8 @@ export default function BadgesShelfPage() {
   ];
 
   const earnedTotal = ALL_BADGES.filter((b) => b.state === 'earned').length;
+  const combinedEarned = earnedTotal + (ebookSummary?.badgesEarned ?? 0);
+  const combinedTotal = ALL_BADGES.length + (ebookSummary?.totalBadges ?? 0);
   const shelves: Array<'Journey' | 'Chapters' | 'Skills' | 'Secret'> = ['Journey', 'Chapters', 'Skills', 'Secret'];
   const C = 2 * Math.PI * 35;
 
@@ -304,7 +319,7 @@ export default function BadgesShelfPage() {
               My badges
             </h1>
             <div className="text-sm font-semibold text-[#6E5B7A]">
-              {earnedTotal} of {ALL_BADGES.length} collected
+              {combinedEarned} of {combinedTotal} collected
             </div>
           </div>
 
@@ -343,8 +358,95 @@ export default function BadgesShelfPage() {
         </Link>
       </header>
 
-      {/* Badge Shelves */}
-      <div className="flex flex-col gap-6">
+      {/* Unified Source Tabs: Course + Reading Space */}
+      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Badge collections">
+        {[
+          { id: 'all' as const, label: 'All Badges', count: `${combinedEarned}/${combinedTotal}` },
+          { id: 'course' as const, label: 'HerNext Course', count: `${earnedTotal}/${ALL_BADGES.length}` },
+          {
+            id: 'ebook' as const,
+            label: 'Reading Space (eBook)',
+            count: ebookSummary ? `${ebookSummary.badgesEarned}/${ebookSummary.totalBadges}` : null,
+          },
+        ].map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 text-sm font-bold transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[#674B9B] text-white shadow-xs'
+                  : 'border border-[#E6D6FA] bg-white text-[#4F3680] hover:bg-[#FAF6FE]'
+              }`}
+            >
+              <span>{tab.label}</span>
+              {tab.count && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                    active ? 'bg-white/20 text-white' : 'bg-[#EFE4FB] text-[#674B9B]'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Reading Space (eBook) Badges & Keepsakes */}
+      {(activeTab === 'all' || activeTab === 'ebook') && (
+        <section className="bg-white border border-[#E6D6FA] rounded-[28px] p-5 sm:p-6 shadow-xs flex flex-col gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EFE4FB] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#674B9B]">
+                <BookOpen size={12} />
+                Reading Space · The Awkward Age
+              </span>
+              <h2 className="mt-1.5 font-['Baloo_2',sans-serif] text-xl sm:text-2xl font-bold text-[#3D2C4A] m-0">
+                eBook Badges & Keepsakes
+              </h2>
+              {ebookSummary && (
+                <p className="mt-0.5 text-xs sm:text-sm font-semibold text-[#6E5B7A]">
+                  {ebookSummary.badgesEarned} of {ebookSummary.totalBadges} badges · {ebookSummary.pagesRead}/{ebookSummary.totalPages} pages · {ebookSummary.activitiesDone}/{ebookSummary.totalActivities} activities
+                </p>
+              )}
+            </div>
+            {ebookSummary ? (
+              <Link
+                href={ebookSummary.continueHref}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#674B9B] px-5 text-xs sm:text-sm font-bold text-white hover:bg-[#5A4089]"
+              >
+                {ebookSummary.started ? 'Continue reading' : 'Start reading'}
+                <ArrowRight size={15} />
+              </Link>
+            ) : (
+              <Link
+                href="/all-products"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#C2456A] px-5 text-xs sm:text-sm font-bold text-white hover:bg-[#A8365A]"
+              >
+                Explore eBooks
+              </Link>
+            )}
+          </div>
+
+          {ebookSummary ? (
+            <BookBadges badges={ebookSummary.badges} />
+          ) : (
+            <p className="text-sm text-[#5F5470]">
+              Unlock The Awkward Age eBook to collect all 32 reading and activity badges right alongside your course badges.
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* Course Badge Shelves */}
+      {(activeTab === 'all' || activeTab === 'course') && (
+        <div className="flex flex-col gap-6">
         {shelves.map((shelfName) => {
           const items = ALL_BADGES.filter((b) => b.shelf === shelfName);
           const earnedCount = items.filter((b) => b.state === 'earned').length;
@@ -422,6 +524,7 @@ export default function BadgesShelfPage() {
           );
         })}
       </div>
+      )}
 
       {/* Privacy Notice */}
       <div className="bg-[#F1ECFA] rounded-2xl p-4 text-sm text-[#3D2C4A] text-center font-medium">
@@ -550,6 +653,14 @@ export default function BadgesShelfPage() {
         </div>
       )}
     </DaughterShell>
+  );
+}
+
+export default function BadgesShelfPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#FFFAF6]" />}>
+      <BadgesShelfContent />
+    </Suspense>
   );
 }
 

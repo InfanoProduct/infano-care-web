@@ -5,7 +5,9 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/auth-store';
-import { Home, Compass, Star, Calendar, BookOpen, LogOut, Users } from 'lucide-react';
+import { useDaughterState } from './daughter-state';
+import { useLearnerCourseState } from '@/hooks/use-course';
+import { Home, Compass, Star, Calendar, BookOpen, BookMarked, LogOut, Users } from 'lucide-react';
 
 interface DaughterShellProps {
   children: React.ReactNode;
@@ -18,7 +20,13 @@ export function DaughterShell({
 }: DaughterShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { clearAuth } = useAuthStore();
+  const { clearAuth, activeProfile, learners } = useAuthStore();
+  const { currentLearner, totalPetals: localPetals } = useDaughterState();
+  const { data: learnerState } = useLearnerCourseState();
+  const activeLearner =
+    (activeProfile?.type === 'DAUGHTER' ? activeProfile.learner : null) || learners?.[0] || null;
+  const totalPetals = learnerState ? learnerState.learner.petalsCount : localPetals;
+  const streakDays = learnerState?.learner?.streakDays ?? currentLearner?.streakDays ?? 1;
 
   const handleLogout = () => {
     clearAuth();
@@ -27,6 +35,7 @@ export function DaughterShell({
 
   const navItems = [
     { href: '/dashboard', label: 'Home', icon: Home, matchExact: true },
+    { href: '/dashboard/reading-space', label: 'Reading Space', icon: BookMarked },
     { href: '/dashboard/journey', label: 'Journey', icon: Compass },
     { href: '/dashboard/badges', label: 'Badges', icon: Star },
     { href: '/dashboard/diary', label: 'Diary', icon: Calendar },
@@ -86,10 +95,68 @@ export function DaughterShell({
             <strong className="block text-sm font-bold mb-1 text-[#7A5A0C]">Gigi&apos;s tip</strong>
             {gigiTip}
           </div>
+
+          {/* Unified Learner Profile & Switcher */}
+          <Link
+            href="/dashboard/picker"
+            className="mt-3 flex items-center gap-3 rounded-2xl border border-[#F1E4E8] bg-white px-3.5 py-2.5 transition-colors hover:bg-[#FAF6FB]"
+          >
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#F4A3B4] to-[#C9B3EF] text-sm font-bold text-white">
+              {(activeLearner?.name || 'Y').charAt(0).toUpperCase()}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-xs font-bold text-[#3D2C4A]">
+                {activeLearner?.name || 'My Profile'}
+              </span>
+              <span className="block text-[11px] font-semibold text-[#6E5B7A]">Switch profile</span>
+            </span>
+          </Link>
         </nav>
 
         {/* Main Content Area */}
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-7 flex flex-col gap-6">
+          {/* Shared Daughter Status Bar (Petals, Streak, Profile) */}
+          <div className="flex items-center justify-end gap-2.5 flex-wrap">
+            <Link
+              href="/dashboard/badges/shop"
+              className="inline-flex items-center gap-1.5 bg-white border border-[#F1E4E8] hover:border-[#C2456A] rounded-full px-3.5 py-1.5 font-bold text-sm shadow-xs transition-colors"
+            >
+              <svg width="18" height="18" viewBox="0 0 16 22" aria-hidden="true">
+                <ellipse cx="8" cy="11" rx="6" ry="10" fill="#F4A3B4" />
+              </svg>
+              {totalPetals} petals
+            </Link>
+
+            <span className="inline-flex items-center gap-2 bg-white border border-[#F1E4E8] rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-xs">
+              <span className="inline-flex gap-1">
+                {[true, false, true, false, false, true, false].map((active, i) => (
+                  <span
+                    key={i}
+                    className={`w-2 h-2 rounded-full ${active ? 'bg-[#E8738A]' : 'bg-[#EADDE4]'}`}
+                  />
+                ))}
+              </span>
+              <span>{streakDays} days this week</span>
+            </span>
+
+            <Link
+              href="/dashboard/picker"
+              title="Switch profile"
+              className="w-11 h-11 rounded-full overflow-hidden hover:scale-105 transition-transform shrink-0"
+            >
+              <svg width="44" height="44" viewBox="0 0 80 80" aria-hidden="true">
+                <circle cx="40" cy="40" r="40" fill="#F9D5D3" />
+                <circle cx="40" cy="36" r="22" fill="#3D2C4A" />
+                <circle cx="21" cy="20" r="8" fill="#3D2C4A" />
+                <circle cx="59" cy="20" r="8" fill="#3D2C4A" />
+                <circle cx="40" cy="42" r="16" fill="#D9A07E" />
+                <circle cx="34" cy="42" r="2" fill="#3D2C4A" />
+                <circle cx="46" cy="42" r="2" fill="#3D2C4A" />
+                <path d="M35 49 Q40 53 45 49" stroke="#3D2C4A" strokeWidth="2" fill="none" strokeLinecap="round" />
+              </svg>
+            </Link>
+          </div>
+
           {children}
         </main>
       </div>

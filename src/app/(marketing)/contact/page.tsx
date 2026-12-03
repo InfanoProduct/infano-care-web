@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { ContactClient } from './ContactClient';
+import { TrustContactPage } from '@/features/marketing/components/sections/trust/TrustContactPage';
 
 export const metadata: Metadata = {
   title: {
@@ -28,5 +28,5 @@ export const metadata: Metadata = {
 };
 
 export default function ContactPage() {
-  return <ContactClient />;
+  return <TrustContactPage />;
 }

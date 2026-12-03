@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { useAuthStore, LearnerProfile } from '@/store/auth-store';
 import { OnboardingService } from '@/services/onboarding.service';
 import { CourseService } from '@/services/course.service';
-import { hasActiveCourseEnrollment } from '@/services/parent-space.service';
+import { hasActiveCourseEnrollment, hasEbookAccess } from '@/services/parent-space.service';
 import { WelcomeNoPurchaseSpace } from '@/components/course/WelcomeNoPurchaseSpace';
 import { useParentOrdersSummary } from '@/hooks/use-parent-space-data';
 import { useDashboardLearners } from '@/hooks/use-dashboard-data';
@@ -105,7 +105,8 @@ export default function ParentDashboardPage() {
     useDashboardLearners(user?.id, learners);
 
   const hasCourseEnrollment = hasActiveCourseEnrollment(ordersSummary);
-  const pinModalOpen = hasCourseEnrollment && !isParentPinUnlocked;
+  const hasEbookOrder = hasEbookAccess(ordersSummary);
+  const pinModalOpen = (hasCourseEnrollment || hasEbookOrder) && !isParentPinUnlocked;
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState('');
   const [pinVerifying, setPinVerifying] = useState(false);
@@ -247,7 +248,7 @@ export default function ParentDashboardPage() {
     );
   }
 
-  if (!hasCourseEnrollment) {
+  if (!hasCourseEnrollment && !hasEbookOrder) {
     return (
       <WelcomeNoPurchaseSpace
         user={user}
@@ -722,6 +723,37 @@ export default function ParentDashboardPage() {
               Read the full guide →
             </a>
           </section>
+
+          {/* eBook Reading Space */}
+          {hasEbookOrder && (
+            <section className="bg-gradient-to-br from-[#FDF0F5] to-[#EFE4FB] border border-[#E6D6FA] rounded-[26px] p-5 sm:p-6 flex flex-col justify-between gap-3 shadow-sm">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#674B9B]">
+                  <BookOpen size={12} />
+                  Interactive eBook
+                </span>
+                <h3 className="mt-2 font-bold text-lg text-[#3D2C4A]">The Awkward Age Reading Space</h3>
+                <p className="mt-1 text-xs text-[#5F5470]">
+                  Open {currentLearner?.name ? `${currentLearner.name}’s` : 'your'} interactive eBook or view her reading progress and badges.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 mt-1">
+                <Link
+                  href="/dashboard/reading-space"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#674B9B] px-5 text-xs font-bold text-white hover:bg-[#5A4089]"
+                >
+                  Open Reading Space
+                  <ArrowRight size={14} />
+                </Link>
+                <Link
+                  href="/dashboard/reading-space/awkward-age/progress"
+                  className="inline-flex min-h-[42px] items-center rounded-full border border-[#D6C4EF] bg-white px-4 text-xs font-bold text-[#4F3680] hover:bg-[#FAF7FD]"
+                >
+                  View progress
+                </Link>
+              </div>
+            </section>
+          )}
 
           {/* Book order status */}
           {hasBookOrder && <section className="bg-white border border-[#F1E4E8] rounded-[26px] p-5 sm:p-6 flex flex-col justify-between gap-3 shadow-sm">

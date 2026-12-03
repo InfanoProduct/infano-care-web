@@ -3,6 +3,18 @@
 import type { CSSProperties } from 'react';
 import { CHAPTERS, CHAPTER_PALETTES, IMG_BASE } from './awkward-age-data';
 
+const CHAPTER_ART = [
+  '/books/awkward-age/art/p13_sA.webp',
+  '/books/awkward-age/art/p29_sA.webp',
+  '/books/awkward-age/art/p52_sA.webp',
+  '/books/awkward-age/art/p70_sA.webp',
+  '/books/awkward-age/art/p109_sA.webp',
+  '/books/awkward-age/art/p135_sA.webp',
+  '/books/awkward-age/art/p159_sA.webp',
+  '/books/awkward-age/art/p168_sA.webp',
+  '/books/awkward-age/art/p204_sA.webp',
+];
+
 interface AwkwardAgeChaptersProps {
   ch: number;
   fg: boolean;
@@ -66,7 +78,7 @@ export function AwkwardAgeChapters({
             Nine chapters. One brave journey.
           </h2>
           <p className="m-0 text-[18px] text-[#5E4B6B]">
-            Tap a chapter to see what she’ll learn. [CONFIRM chapter summaries]
+            Tap a chapter to see what she’ll learn.
           </p>
         </div>
 
@@ -133,17 +145,24 @@ export function AwkwardAgeChapters({
                 </span>
                 <h3 className="m-0 text-[clamp(22px,2.4cqi,30px)] leading-[1.1]">{cur.title}</h3>
                 <div
-                  className="relative h-[120px] rounded-[14px] overflow-hidden"
+                  className="relative h-[136px] rounded-[14px] overflow-hidden"
                   style={{ background: curBg }}
                 >
                   <img
-                    src={`${IMG_BASE}/cover-aa.webp`}
-                    alt=""
-                    className="absolute -right-2.5 -bottom-10 w-[120px] h-auto rounded-full -rotate-[6deg]"
+                    src={CHAPTER_ART[ch] || `${IMG_BASE}/cover-aa.webp`}
+                    alt={cur.title}
+                    className="absolute inset-0 w-full h-full object-cover object-center"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0"
+                    style={{
+                      background: `linear-gradient(90deg, ${curBg}E6 0%, ${curBg}66 42%, transparent 78%)`,
+                    }}
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute left-[14px] top-[14px] font-['Fraunces',serif] font-black text-[64px] leading-none text-white/85"
+                    className="relative z-10 inline-block pl-[14px] pt-[14px] font-['Fraunces',serif] font-black text-[64px] leading-none text-white drop-shadow-[0_2px_10px_rgba(61,44,74,0.28)]"
                   >
                     {ch + 1}
                   </span>

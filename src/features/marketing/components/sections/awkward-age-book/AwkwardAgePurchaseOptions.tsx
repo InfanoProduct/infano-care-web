@@ -71,7 +71,7 @@ export function AwkwardAgePurchaseOptions() {
               Gift wrap, a card with your note and an invoice without prices.
             </p>
             <Link
-              href="/checkout?product=the-awkward-age-book"
+              href="/checkout?product=the-awkward-age-book&gift=true"
               className="mt-auto min-h-[56px] px-6 rounded-full border-2 border-[#3D2C4A] bg-transparent !text-[#3D2C4A] font-extrabold text-[17px] no-underline inline-flex items-center justify-center"
             >
               Send as a gift

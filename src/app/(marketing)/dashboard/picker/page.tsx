@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useAuthStore, LearnerProfile } from '@/store/auth-store';
 import { OnboardingService } from '@/services/onboarding.service';
-import { hasActiveCourseEnrollment, ParentSpaceService } from '@/services/parent-space.service';
+import { hasActiveCourseEnrollment, hasEbookAccess, ParentSpaceService } from '@/services/parent-space.service';
 import { useDashboardLearners, dashboardLearnersQueryKey } from '@/hooks/use-dashboard-data';
 import { parentOrdersSummaryQueryKey } from '@/hooks/use-parent-space-data';
 import { Lock, X, Plus, Loader2, Sparkles, KeyRound, CheckCircle2, ArrowLeft } from 'lucide-react';
@@ -67,7 +67,9 @@ export default function ProfilePickerPage() {
           queryKey: parentOrdersSummaryQueryKey(user.id),
           queryFn: () => ParentSpaceService.getOrdersSummary(),
         });
-        router.replace(hasActiveCourseEnrollment(summary) ? '/onboarding' : '/dashboard');
+        router.replace(
+          hasActiveCourseEnrollment(summary) || hasEbookAccess(summary) ? '/onboarding' : '/dashboard'
+        );
       } catch {
         toast.error('We couldn’t verify course access. Please continue from your dashboard.');
         router.replace('/dashboard');

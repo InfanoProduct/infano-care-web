@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { DaughterShell } from './DaughterShell';
 import { useDaughterState } from './daughter-state';
 import { resolveResumeStepPath, useCourseCurriculum, useLearnerCourseState, useInvalidateCourse } from '@/hooks/use-course';
+import { useEbookLibrary } from '@/hooks/use-ebooks';
+import { BookProgressCard } from '@/features/awkward-age/components/BookProgressCard';
+import { summarizeBook } from '@/features/awkward-age/summary';
 import { CourseService } from '@/services/course.service';
 import {
   Play, Check, Lock, Sparkles, Heart, Award
@@ -15,7 +18,9 @@ export function HerBloomGarden() {
   const { currentLearner, totalPetals: localPetals, doneCount: localDoneCount } = useDaughterState();
   const { data: curriculum } = useCourseCurriculum();
   const { data: learnerState } = useLearnerCourseState();
+  const { data: ebookLibrary } = useEbookLibrary();
   const invalidateCourse = useInvalidateCourse();
+  const awkwardAgeBook = ebookLibrary?.ebooks?.find((b) => b.bookSlug === 'awkward-age');
 
   const [mythOpen, setMythOpen] = useState(false);
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
@@ -183,59 +188,13 @@ export function HerBloomGarden() {
       `}</style>
 
           {/* Header */}
-          <header className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="text-xl sm:text-2xl font-bold text-[#A8365A] leading-tight font-['Baloo_2',sans-serif]">
-                Good evening,
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-[#3D2C4A] leading-tight font-['Baloo_2',sans-serif]">
-                {currentLearner.name}
-              </h1>
+          <header>
+            <div className="text-xl sm:text-2xl font-bold text-[#A8365A] leading-tight font-['Baloo_2',sans-serif]">
+              Good evening,
             </div>
-
-            <div className="flex items-center gap-2.5 flex-wrap">
-              {/* Petals -> Links to Garden Shop */}
-              <Link
-                href="/dashboard/badges/shop"
-                className="inline-flex items-center gap-1.5 bg-white border border-[#F1E4E8] hover:border-[#C2456A] rounded-full px-3.5 py-1.5 font-bold text-sm shadow-xs transition-colors"
-              >
-                <svg width="18" height="18" viewBox="0 0 16 22" aria-hidden="true">
-                  <ellipse cx="8" cy="11" rx="6" ry="10" fill="#F4A3B4" />
-                </svg>
-                {totalPetals} petals
-              </Link>
-
-              {/* Streak */}
-              <span className="inline-flex items-center gap-2 bg-white border border-[#F1E4E8] rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-xs">
-                <span className="inline-flex gap-1">
-                  {[true, false, true, false, false, true, false].map((active, i) => (
-                    <span
-                      key={i}
-                      className={`w-2 h-2 rounded-full ${active ? 'bg-[#E8738A]' : 'bg-[#EADDE4]'}`}
-                    />
-                  ))}
-                </span>
-                <span>{currentLearner.streakDays || 3} days this week</span>
-              </span>
-
-              {/* Switch Profile Avatar */}
-              <Link
-                href="/dashboard/picker"
-                title="Switch profile"
-                className="w-11 h-11 rounded-full overflow-hidden hover:scale-105 transition-transform shrink-0"
-              >
-                <svg width="44" height="44" viewBox="0 0 80 80" aria-hidden="true">
-                  <circle cx="40" cy="40" r="40" fill="#F9D5D3" />
-                  <circle cx="40" cy="36" r="22" fill="#3D2C4A" />
-                  <circle cx="21" cy="20" r="8" fill="#3D2C4A" />
-                  <circle cx="59" cy="20" r="8" fill="#3D2C4A" />
-                  <circle cx="40" cy="42" r="16" fill="#D9A07E" />
-                  <circle cx="34" cy="42" r="2" fill="#3D2C4A" />
-                  <circle cx="46" cy="42" r="2" fill="#3D2C4A" />
-                  <path d="M35 49 Q40 53 45 49" stroke="#3D2C4A" strokeWidth="2" fill="none" strokeLinecap="round" />
-                </svg>
-              </Link>
-            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-[#3D2C4A] leading-tight font-['Baloo_2',sans-serif]">
+              {currentLearner.name}
+            </h1>
           </header>
 
           {/* Continue Learning Hero Card */}
@@ -541,6 +500,26 @@ export function HerBloomGarden() {
               ))}
             </div>
           </section>
+
+          {awkwardAgeBook && (
+            <section aria-labelledby="reading-space-heading" className="flex flex-col gap-3">
+              <div className="flex items-baseline justify-between">
+                <h2
+                  id="reading-space-heading"
+                  className="text-xl sm:text-2xl font-bold text-[#3D2C4A] font-['Baloo_2',sans-serif] m-0"
+                >
+                  My Reading Space
+                </h2>
+                <Link href="/dashboard/reading-space" className="text-xs font-bold text-[#674B9B] hover:underline">
+                  Open bookshelf →
+                </Link>
+              </div>
+              <BookProgressCard
+                summary={summarizeBook(awkwardAgeBook.state, currentLearner?.name)}
+                profileHref="/dashboard/badges?tab=ebook"
+              />
+            </section>
+          )}
     </DaughterShell>
   );
 }

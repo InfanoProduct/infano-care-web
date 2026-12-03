@@ -1,12 +1,5 @@
 import { Metadata } from 'next';
-import { ParentsHero } from '@/features/marketing/components/sections/parents/ParentsHero';
-import { WhatSchoolsMiss } from '@/features/marketing/components/sections/parents/WhatSchoolsMiss';
-import { ParentsPrograms } from '@/features/marketing/components/sections/parents/ParentsPrograms';
-import { SupportSystem } from '@/features/marketing/components/sections/parents/SupportSystem';
-import { ParentsResponse } from '@/features/marketing/components/sections/parents/ParentsResponse';
-import { DaughterExperience } from '@/features/marketing/components/sections/parents/DaughterExperience';
-import { ParentDashboard } from '@/features/marketing/components/sections/parents/ParentDashboard';
-import { ParentsFAQ } from '@/features/marketing/components/sections/parents/ParentsFAQ';
+import { ParentsLandingPage } from '@/features/marketing/components/sections/parents-v2/ParentsLandingPage';
 
 export const metadata: Metadata = {
   title: {
@@ -161,14 +154,7 @@ export default function ParentsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(parentFaqSchema) }}
       />
-      <ParentsHero />
-      <WhatSchoolsMiss />
-      <ParentsPrograms />
-      <SupportSystem />
-      <ParentsResponse />
-      <DaughterExperience />
-      <ParentDashboard />
-      <ParentsFAQ />
+      <ParentsLandingPage />
     </div>
   );
 }

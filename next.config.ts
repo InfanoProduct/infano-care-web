@@ -6,6 +6,14 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   output: 'standalone',
   allowedDevOrigins: ['192.168.1.6'],
+  async headers() {
+    return [
+      {
+        source: '/books/awkward-age/:dir(art|audio)/:file*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000' }],
+      },
+    ];
+  },
   async redirects() {
     return [
       {

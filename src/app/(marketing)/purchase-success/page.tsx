@@ -9,6 +9,7 @@ import { isAnalyticsEnabled } from '@/components/common/Analytics';
 import { formatOrderId } from '@/lib/utils';
 import { useRegion } from '@/hooks/use-region';
 import { apiClient } from '@/lib/api-client';
+import { useAuthStore } from '@/store/auth-store';
 
 // Pure React Canvas Confetti effect
 function CanvasConfetti() {
@@ -150,6 +151,7 @@ function PurchaseSuccessContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { currencyCode } = useRegion();
+  const { isAuthenticated, learners } = useAuthStore();
 
   const [copied, setCopied] = useState(false);
   const [transactionId, setTransactionId] = useState<string>('');
@@ -159,10 +161,16 @@ function PurchaseSuccessContent() {
   const [addonError, setAddonError] = useState<string | null>(null);
 
   // Read search params
-  const rawTxId = searchParams.get('transaction_id') || searchParams.get('order_id') || '';
+  const rawTxId =
+    searchParams.get('orderId') ||
+    searchParams.get('transaction_id') ||
+    searchParams.get('order_id') ||
+    '';
   const paramValue = parseFloat(searchParams.get('value') || '799');
   const itemName = searchParams.get('item_name') || 'Gigi: The Awkward Age';
   const paramCourse = searchParams.get('course') === 'true';
+  const hasEbook =
+    searchParams.get('ebook') === 'true' || itemName.toLowerCase().includes('ebook');
   const isCod = searchParams.get('cod') === 'true' || searchParams.get('payment_method') === 'COD';
   const isGift = searchParams.get('gift') === 'true';
   const recipientPhone = searchParams.get('recipient_phone') || '+91 98765 43210';
@@ -291,6 +299,22 @@ function PurchaseSuccessContent() {
     }
   };
 
+  const hasLearners = (learners?.length ?? 0) > 0;
+  const dashboardNextHref = !isAuthenticated
+    ? '/login'
+    : (hasEbook || hasCourse) && !hasLearners
+    ? '/onboarding'
+    : hasEbook
+    ? '/dashboard/reading-space'
+    : '/dashboard';
+  const dashboardNextLabel = !isAuthenticated
+    ? 'Sign in & go to Dashboard'
+    : (hasEbook || hasCourse) && !hasLearners
+    ? 'Set up learner profile & open Reading Space'
+    : hasEbook
+    ? 'Open Reading Space'
+    : 'Go to Dashboard';
+
   // Computed layout contents matching template state logic
   const H = hasCourse
     ? {
@@ -300,6 +324,16 @@ function PurchaseSuccessContent() {
         iconBg: '#2F7F62',
         chipBg: '#EAF7F1',
         chipInk: '#24735A',
+        iconPath: 'M5 13l4 4L19 7'
+      }
+    : hasEbook
+    ? {
+        chip: 'EBOOK UNLOCKED',
+        title: 'Your eBook is ready!',
+        line: 'Your interactive eBook is unlocked in your account. Set up a learner profile or jump straight into your Reading Space.',
+        iconBg: '#674B9B',
+        chipBg: '#EFE4FB',
+        chipInk: '#4F3680',
         iconPath: 'M5 13l4 4L19 7'
       }
     : isCod
@@ -689,17 +723,104 @@ function PurchaseSuccessContent() {
               </section>
             )}
 
+            {/* EBOOK UNLOCKED SECTION: Rendered when eBook is purchased without course */}
+            {hasEbook && !hasCourse && (
+              <section
+                aria-labelledby="eb-h"
+                className="sc-pop bg-[#F6F0FC] rounded-[28px] p-5 sm:p-6 flex flex-col gap-4 border border-[#674B9B]/20 shadow-xs"
+              >
+                <div>
+                  <span className="text-xs font-extrabold tracking-wider text-[#674B9B] uppercase">
+                    READING SPACE UNLOCKED
+                  </span>
+                  <h2 id="eb-h" className="mt-0.5 mb-0 text-[clamp(22px,3vw,28px)] font-bold text-[#3D2C4A] leading-[1.2]">
+                    Ready to read with Gigi
+                  </h2>
+                </div>
+
+                <ol className="m-0 p-0 list-none flex flex-col gap-2.5">
+                  <li className="flex gap-3 items-start">
+                    <span className="shrink-0 w-[30px] h-[30px] rounded-full bg-[#674B9B] text-white grid place-items-center font-extrabold text-sm">
+                      1
+                    </span>
+                    <div>
+                      <strong className="text-sm sm:text-base text-[#3D2C4A]">
+                        {isAuthenticated ? 'You’re signed in' : `Sign in with ${recipientPhone}`}
+                      </strong>
+                      <div className="text-sm text-[#4F3680] leading-snug">
+                        {isAuthenticated
+                          ? 'Your purchase is linked to your Infano.Care account.'
+                          : 'Use your phone number to sign in via OTP.'}
+                      </div>
+                    </div>
+                  </li>
+                  <li className="flex gap-3 items-start">
+                    <span className="shrink-0 w-[30px] h-[30px] rounded-full bg-white text-[#674B9B] border border-[#674B9B]/20 grid place-items-center font-extrabold text-sm">
+                      2
+                    </span>
+                    <div>
+                      <strong className="text-sm sm:text-base text-[#3D2C4A]">
+                        {hasLearners ? 'Learner profile ready' : 'Create her learner profile'}
+                      </strong>
+                      <div className="text-sm text-[#4F3680] leading-snug">
+                        {hasLearners
+                          ? 'Her reading progress, badges, and keepsakes are saved to her profile.'
+                          : 'Add her name and age so her reading progress and badges are saved.'}
+                      </div>
+                    </div>
+                  </li>
+                  <li className="flex gap-3 items-start">
+                    <span className="shrink-0 w-[30px] h-[30px] rounded-full bg-white text-[#674B9B] border border-[#674B9B]/20 grid place-items-center font-extrabold text-sm">
+                      3
+                    </span>
+                    <div>
+                      <strong className="text-sm sm:text-base text-[#3D2C4A]">Open her Reading Space</strong>
+                      <div className="text-sm text-[#4F3680] leading-snug">
+                        Read all 232 pages, listen to narration, and play interactive activities.
+                      </div>
+                    </div>
+                  </li>
+                </ol>
+
+                <div className="flex flex-col gap-1.5 mt-1">
+                  <Link
+                    href={dashboardNextHref}
+                    style={{
+                      fontFamily: "'Noto Sans', system-ui, sans-serif",
+                      minHeight: '54px',
+                      borderRadius: '999px',
+                      border: 'none',
+                      background: '#674B9B',
+                      color: '#FFFFFF',
+                      fontWeight: 700,
+                      fontSize: '17px',
+                      lineHeight: 1.2,
+                    }}
+                    className="w-full hover:bg-[#5A4089] active:scale-[0.99] transition-all flex justify-center items-center text-center no-underline cursor-pointer shadow-none px-6 py-3.5"
+                  >
+                    {dashboardNextLabel}
+                  </Link>
+                </div>
+              </section>
+            )}
+
             {/* Bottom Actions */}
             <div className="flex flex-wrap gap-2.5 mt-1">
               <Link
+                href={isAuthenticated ? '/dashboard' : '/login'}
+                className="min-h-[50px] rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold flex-[1_1_220px] flex justify-center items-center text-center no-underline transition-colors cursor-pointer px-5"
+              >
+                {isAuthenticated ? 'Go to Dashboard' : 'Sign in to Dashboard'}
+              </Link>
+              <Link
                 href="/dashboard/orders"
-                className="min-h-[50px] rounded-full border-2 border-[#3D2C4A] bg-white hover:bg-slate-50 text-[#3D2C4A] font-bold flex-[1_1_220px] flex justify-center items-center text-center no-underline transition-colors cursor-pointer"
+                className="min-h-[50px] rounded-full border-2 border-[#3D2C4A] bg-white hover:bg-slate-50 text-[#3D2C4A] font-bold flex-[1_1_180px] flex justify-center items-center text-center no-underline transition-colors cursor-pointer px-5"
               >
                 Track my order
               </Link>
               <Link
                 href="/"
-                className="min-h-[50px] rounded-full border-2 border-[#E9DDE6] hover:border-[#3D2C4A] bg-white text-[#3D2C4A] font-bold flex-[1_1_220px] flex justify-center items-center text-center no-underline transition-colors cursor-pointer"
+                className="min-h-[50px] rounded-full border-2 border-[#E9DDE6] hover:border-[#3D2C4A] bg-white text-[#3D2C4A] font-bold flex-[1_1_160px] flex justify-center items-center text-center no-underline transition-colors cursor-pointer px-5"
               >
                 Back to home
               </Link>

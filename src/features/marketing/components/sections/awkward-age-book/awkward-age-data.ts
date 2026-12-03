@@ -75,10 +75,10 @@ export const SAMPLE_TABS: [string, number][] = [
   ['The workbook', 10],
 ];
 
-export const READER_VIDEOS: [string, string, string][] = [
-  ['Girl, 12', '[Video 1: what she loved about Gigi]', '#F7C99A'],
-  ['Parent', '[Video 2: how it opened up talks at home]', '#CDBDF0'],
-  ['Girl, 13', '[Video 3: her favourite chapter]', '#AEE0C8'],
+export const READER_VIDEOS: [string, string, string, string][] = [
+  ['Ann Garnier', 'Founder - Lisa Health, US', '#F7C99A', '/uploads/assets/testimonial-1.mp4'],
+  ['Priyanka', 'Teacher and Mother', '#CDBDF0', '/uploads/assets/testimonial-2.mp4'],
+  ['Vartika', 'Student', '#AEE0C8', '/uploads/assets/testimonial-3.mp4'],
 ];
 
 export const STANDARD_CARDS = [

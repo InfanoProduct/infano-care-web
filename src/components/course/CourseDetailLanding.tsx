@@ -10,6 +10,11 @@ import { toast } from "react-hot-toast";
 import { useAuthStore } from "@/store/auth-store";
 import { useRegion } from "@/hooks/use-region";
 import { apiClient } from "@/lib/api-client";
+import { getImageUrl } from "@/lib/utils";
+import {
+  HlsCourseVideoPlayer,
+  type HlsCourseVideoPlayerHandle,
+} from "./HlsCourseVideoPlayer";
 import CourseDetailSkeleton from "./CourseDetailSkeleton";
 
 interface CourseDetailLandingProps {
@@ -38,7 +43,34 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
   const [secs, setSecs] = useState(2 * 86400 + 14 * 3600 + 33 * 60 + 8);
 
   // Video preview player state
-  const [isPlayingPreview, setIsPlayingPreview] = useState(false);
+  const previewPlayerRef = React.useRef<HlsCourseVideoPlayerHandle | null>(null);
+  const [previewPlaying, setPreviewPlaying] = useState(false);
+  const [previewTime, setPreviewTime] = useState(0);
+  const [previewSpeed, setPreviewSpeed] = useState(1);
+  const [previewCc, setPreviewCc] = useState(true);
+  const [previewEnded, setPreviewEnded] = useState(false);
+
+  // Curriculum Free Preview Modal state
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+  const modalPlayerRef = React.useRef<HlsCourseVideoPlayerHandle | null>(null);
+  const [modalPlaying, setModalPlaying] = useState(false);
+  const [modalTime, setModalTime] = useState(0);
+  const [modalSpeed, setModalSpeed] = useState(1);
+  const [modalCc, setModalCc] = useState(true);
+  const [modalEnded, setModalEnded] = useState(false);
+
+  useEffect(() => {
+    if (!isPreviewModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        modalPlayerRef.current?.pause();
+        setModalPlaying(false);
+        setIsPreviewModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isPreviewModalOpen]);
 
   // Try-it-now demo tab state: 'myth' | 'kit' | 'safe'
   const [activeTab, setActiveTab] = useState<"myth" | "kit" | "safe">("myth");
@@ -651,7 +683,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
         crossOrigin="anonymous"
       />
       <link
-        href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Caveat:wght@600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;0,9..144,900;1,9..144,600;1,9..144,700;1,9..144,800;1,9..144,900&family=Nunito:wght@400;600;700;800;900&family=Caveat:wght@600;700&display=swap"
         rel="stylesheet"
       />
 
@@ -667,6 +699,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
           width: 100%;
         }
         .hn-wrapper * { box-sizing: border-box; }
+        .hn-wrapper h1, .hn-wrapper h2, .hn-wrapper h3 { font-family: 'Fraunces', Georgia, serif; letter-spacing: -0.01em; }
         .hn-wrapper button { font-family: inherit; cursor: pointer; }
         .hn-wrapper input { font-family: inherit; }
         .hn-wrapper a { color: #A8365A; text-decoration: none; }
@@ -818,8 +851,9 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 </span>
               </div>
 
-              <h1 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(36px, 4.5vw, 60px)", lineHeight: 1.08, letterSpacing: "-.02em" }}>
-                The talk you've been meaning to have, <em style={{ color: "#C2456A", fontStyle: "italic" }}>made beautiful.</em>
+              <h1 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(36px, 4.5vw, 60px)", lineHeight: 1.05, letterSpacing: "-0.01em" }}>
+                The talk you've been meaning to have,{" "}
+                <em style={{ color: "#C2456A", fontStyle: "italic", whiteSpace: "nowrap" }}>made beautiful.</em>
               </h1>
 
               <p style={{ margin: 0, fontSize: "19px", color: "#5E4B6B", maxWidth: "560px", lineHeight: 1.6 }}>
@@ -908,49 +942,11 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
             {/* Right Hero Graphic with Floating Badges */}
             <div style={{ flex: "1 1 440px", minWidth: 0, position: "relative" }}>
               <div style={{ position: "relative", background: "#FFFFFF", borderRadius: "36px", border: "1px solid #F1E4E8", boxShadow: "0 24px 60px rgba(61,44,74,.10)", overflow: "hidden", aspectRatio: "7 / 6" }}>
-                {course?.thumbnailUrl ? (
-                  <img
-                    src={course.thumbnailUrl}
-                    alt={courseTitle}
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  />
-                ) : (
-                  <svg viewBox="0 0 560 480" width="100%" height="100%" role="img" aria-label="Hero illustration">
-                    <rect width="560" height="480" fill="#FDEFF0" />
-                    <circle cx="290" cy="250" r="190" fill="#F9D5D3" />
-                    <path d="M470 70a36 36 0 1 0 30 52 30 30 0 1 1-30-52z" fill="#FFF4C7" />
-                    <circle cx="90" cy="96" r="5" fill="#E3DAF5" />
-                    <circle cx="120" cy="60" r="3" fill="#FFFFFF" />
-                    <circle cx="420" cy="40" r="4" fill="#FFFFFF" />
-                    <ellipse cx="270" cy="420" rx="210" ry="34" fill="#F4C3CC" />
-                    <g transform="rotate(-6 260 260)">
-                      <rect x="140" y="140" width="250" height="190" rx="22" fill="#3D2C4A" />
-                      <rect x="152" y="152" width="226" height="166" rx="12" fill="#FFFAF6" />
-                      <path d="M176 290 C 210 250, 240 300, 270 250 S 330 230, 352 190" stroke="#E8DCE6" strokeWidth="6" fill="none" strokeLinecap="round" strokeDasharray="2 12" />
-                      <circle cx="176" cy="290" r="13" fill="#D8ECF8" stroke="#8EBFE0" strokeWidth="3" />
-                      <circle cx="236" cy="268" r="13" fill="#D4EFE4" stroke="#7FC3A3" strokeWidth="3" />
-                      <circle cx="296" cy="240" r="13" fill="#FFE3CC" stroke="#F0AF7E" strokeWidth="3" />
-                      <circle cx="352" cy="190" r="15" fill="#E3DAF5" stroke="#A992D6" strokeWidth="3" />
-                      <rect x="168" y="166" width="96" height="12" rx="6" fill="#3D2C4A" opacity="0.85" />
-                      <rect x="168" y="186" width="62" height="8" rx="4" fill="#C9B9C9" />
-                      <circle cx="352" cy="190" r="5" fill="#A992D6" />
-                    </g>
-                    <g className="hn-sway" style={{ transformBox: "fill-box" }}>
-                      <path d="M470 400 C 466 350, 474 320, 468 270" stroke="#7FB89A" strokeWidth="6" fill="none" strokeLinecap="round" />
-                      <path d="M470 350 C 448 336, 432 344, 426 356 C 442 362, 460 360, 470 350z" fill="#A8D8BE" />
-                      <path d="M469 312 C 490 298, 506 304, 512 316 C 496 322, 480 320, 469 312z" fill="#A8D8BE" />
-                      <path d="M468 220 C 486 238, 486 262, 468 274 C 450 262, 450 238, 468 220z" fill="#F08FA6" />
-                      <path d="M468 274 C 458 266, 452 258, 454 250 L 468 262 L 482 250 C 484 258, 478 266, 468 274z" fill="#7FB89A" />
-                    </g>
-                    <path d="M436 400 h 66 l -8 56 h -50 z" fill="#E89F84" />
-                    <rect x="430" y="394" width="78" height="14" rx="6" fill="#D98A6F" />
-                    <g fill="#F4A3B4" opacity="0.9">
-                      <ellipse cx="80" cy="200" rx="7" ry="12" transform="rotate(30 80 200)" />
-                      <ellipse cx="120" cy="330" rx="6" ry="10" transform="rotate(-20 120 330)" />
-                      <ellipse cx="410" cy="150" rx="6" ry="10" transform="rotate(50 410 150)" />
-                    </g>
-                  </svg>
-                )}
+                <img
+                  src="/course_hero_girls.png"
+                  alt={courseTitle || "Girlhood: HerNext"}
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
               </div>
 
               {/* Float 1: Badge Unlocked */}
@@ -969,7 +965,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               {/* Float 2: Module 1 Quiz */}
               <div className="hn-float2" style={{ position: "absolute", right: "-10px", top: "46%", background: "#D4EFE4", borderRadius: "18px", padding: "10px 14px", boxShadow: "0 12px 28px rgba(61,44,74,.12)", fontSize: "14px", fontWeight: 800 }}>
                 Module 1 quiz<br />
-                <span style={{ fontFamily: "'Fraunces', serif", fontSize: "24px" }}>9/10</span>
+                <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "24px" }}>9/10</span>
               </div>
 
               {/* Float 3: Day 14 */}
@@ -988,19 +984,19 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
           <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 24px" }}>
             <div style={{ background: "#FFFFFF", border: "1px solid #F1E4E8", borderRadius: "28px", padding: "28px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px", textAlign: "center" }}>
               <div>
-                <div style={{ fontFamily: "'Fraunces', serif", fontSize: "40px", fontWeight: 600, color: "#C2456A", lineHeight: 1.1 }}>10,000+</div>
+                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "40px", fontWeight: 800, color: "#C2456A", lineHeight: 1.1 }}>10,000+</div>
                 <div style={{ fontSize: "15px", fontWeight: 700, color: "#5E4B6B" }}>girls &amp; families on the Infano journey</div>
               </div>
               <div>
-                <div style={{ fontFamily: "'Fraunces', serif", fontSize: "40px", fontWeight: 600, color: "#6B4FA0", lineHeight: 1.1 }}>[50+]</div>
+                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "40px", fontWeight: 800, color: "#6B4FA0", lineHeight: 1.1 }}>[50+]</div>
                 <div style={{ fontSize: "15px", fontWeight: 700, color: "#5E4B6B" }}>partner schools</div>
               </div>
               <div>
-                <div style={{ fontFamily: "'Fraunces', serif", fontSize: "40px", fontWeight: 600, color: "#2F8F6B", lineHeight: 1.1 }}>[15+]</div>
+                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "40px", fontWeight: 800, color: "#2F8F6B", lineHeight: 1.1 }}>[15+]</div>
                 <div style={{ fontSize: "15px", fontWeight: 700, color: "#5E4B6B" }}>doctors &amp; psychologists reviewing</div>
               </div>
               <div>
-                <div style={{ fontFamily: "'Fraunces', serif", fontSize: "40px", fontWeight: 600, color: "#C46A2E", lineHeight: 1.1 }}>[4.9]/5</div>
+                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "40px", fontWeight: 800, color: "#C46A2E", lineHeight: 1.1 }}>[4.9]/5</div>
                 <div style={{ fontSize: "15px", fontWeight: 700, color: "#5E4B6B" }}>average parent rating</div>
               </div>
             </div>
@@ -1039,7 +1035,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
             <div style={{ fontFamily: "'Caveat', cursive", fontSize: "28px", fontWeight: 700, color: "#C2456A" }}>
               We get it
             </div>
-            <h2 style={{ margin: "4px 0 40px", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-.015em", maxWidth: "760px" }}>
+            <h2 style={{ margin: "4px 0 40px", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-0.01em", maxWidth: "760px" }}>
               You want to tell her everything. You just don't know where to begin.
             </h2>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "36px", alignItems: "center" }}>
@@ -1070,7 +1066,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <p style={{ margin: "14px 0 0", fontSize: "18px" }}>
                   <strong>HerNext</strong> gives her clear, science-backed answers in a voice she trusts, and gives you gentle prompts to keep the conversation going at home.
                 </p>
-                <p style={{ margin: "14px 0 0", fontFamily: "'Fraunces', serif", fontSize: "22px", fontStyle: "italic", color: "#A8365A" }}>
+                <p style={{ margin: "14px 0 0", fontFamily: "'Fraunces', Georgia, serif", fontSize: "22px", fontStyle: "italic", color: "#A8365A" }}>
                   No awkwardness. No myths. Just confidence.
                 </p>
               </div>
@@ -1088,7 +1084,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               <div style={{ fontFamily: "'Caveat', cursive", fontSize: "28px", fontWeight: 700, color: "#C2456A" }}>
                 What she'll learn &amp; master
               </div>
-              <h2 style={{ margin: "4px 0 12px", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-.015em" }}>
+              <h2 style={{ margin: "4px 0 12px", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-0.01em" }}>
                 Her journey from curious to confident
               </h2>
               <p style={{ margin: 0, color: "#5E4B6B", fontSize: "18px" }}>
@@ -1113,7 +1109,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                     <span style={{ fontSize: "13px", fontWeight: 900, letterSpacing: ".08em", textTransform: "uppercase", color: "#3E7CAD" }}>Chapter 1</span>
                   </div>
                   <div style={{ padding: "20px 22px 22px", display: "flex", flexDirection: "column", gap: "10px", flex: 1 }}>
-                    <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: "23px", fontWeight: 600, lineHeight: 1.2 }}>The Moon Inside Me</h3>
+                    <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "23px", fontWeight: 800, lineHeight: 1.2 }}>The Moon Inside Me</h3>
                     <div style={{ fontSize: "13px", fontWeight: 800, color: "#6E5B7A" }}>Understanding Menstruation</div>
                     <p style={{ margin: 0, fontStyle: "italic", color: "#5E4B6B", fontSize: "15px" }}>
                       Gigi wakes up to something new and discovers her body has been preparing for this all along.
@@ -1137,7 +1133,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                     <span style={{ fontSize: "13px", fontWeight: 900, letterSpacing: ".08em", textTransform: "uppercase", color: "#2F8F6B" }}>Chapter 2</span>
                   </div>
                   <div style={{ padding: "20px 22px 22px", display: "flex", flexDirection: "column", gap: "10px", flex: 1 }}>
-                    <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: "23px", fontWeight: 600, lineHeight: 1.2 }}>My Care Kit</h3>
+                    <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "23px", fontWeight: 800, lineHeight: 1.2 }}>My Care Kit</h3>
                     <div style={{ fontSize: "13px", fontWeight: 800, color: "#6E5B7A" }}>Menstrual Hygiene</div>
                     <p style={{ margin: 0, fontStyle: "italic", color: "#5E4B6B", fontSize: "15px" }}>
                       Gigi packs her very first period kit and learns that caring for herself is a superpower.
@@ -1161,7 +1157,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                     <span style={{ fontSize: "13px", fontWeight: 900, letterSpacing: ".08em", textTransform: "uppercase", color: "#B05A20" }}>Chapter 3</span>
                   </div>
                   <div style={{ padding: "20px 22px 22px", display: "flex", flexDirection: "column", gap: "10px", flex: 1 }}>
-                    <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: "23px", fontWeight: 600, lineHeight: 1.2 }}>Listening to My Body</h3>
+                    <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "23px", fontWeight: 800, lineHeight: 1.2 }}>Listening to My Body</h3>
                     <div style={{ fontSize: "13px", fontWeight: 800, color: "#6E5B7A" }}>Discomfort, Disorders &amp; Infections</div>
                     <p style={{ margin: 0, fontStyle: "italic", color: "#5E4B6B", fontSize: "15px" }}>
                       Cramps on sports day? Gigi learns what her body is saying, and when to ask for help.
@@ -1185,7 +1181,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                     <span style={{ fontSize: "13px", fontWeight: 900, letterSpacing: ".08em", textTransform: "uppercase", color: "#6B4FA0" }}>Chapter 4</span>
                   </div>
                   <div style={{ padding: "20px 22px 22px", display: "flex", flexDirection: "column", gap: "10px", flex: 1 }}>
-                    <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: "23px", fontWeight: 600, lineHeight: 1.2 }}>Safe, Strong &amp; Me</h3>
+                    <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "23px", fontWeight: 800, lineHeight: 1.2 }}>Safe, Strong &amp; Me</h3>
                     <div style={{ fontSize: "13px", fontWeight: 800, color: "#6E5B7A" }}>Safety &amp; Well-being</div>
                     <p style={{ margin: 0, fontStyle: "italic", color: "#5E4B6B", fontSize: "15px" }}>
                       Gigi learns her body belongs to her, her voice matters, and every feeling is welcome.
@@ -1218,23 +1214,19 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <div style={{ fontFamily: "'Caveat', cursive", fontSize: "26px", fontWeight: 700, color: "#2F8F6B" }}>
                   Finish line
                 </div>
-                <h3 style={{ margin: "0 0 6px", fontFamily: "'Fraunces', serif", fontSize: "26px", fontWeight: 600 }}>
+                <h3 style={{ margin: "0 0 6px", fontFamily: "'Fraunces', Georgia, serif", fontSize: "26px", fontWeight: 800 }}>
                   A Certificate of Confidence with her name on it
                 </h3>
                 <p style={{ margin: 0, color: "#5E4B6B" }}>
                   And a girl who knows her body, her rights and her worth.
                 </p>
               </div>
-              <div style={{ flex: "0 1 300px", background: "#FFFFFF", borderRadius: "16px", border: "6px double #F4C3CC", padding: "18px", textAlign: "center" }}>
-                <div style={{ fontSize: "11px", fontWeight: 900, letterSpacing: ".14em", color: "#A8365A" }}>
-                  CERTIFICATE OF CONFIDENCE
-                </div>
-                <div style={{ fontFamily: "'Caveat', cursive", fontSize: "34px", fontWeight: 700, lineHeight: 1.2 }}>
-                  [Daughter's name]
-                </div>
-                <div style={{ fontSize: "12px", color: "#6E5B7A" }}>
-                  completed {courseTitle}
-                </div>
+              <div style={{ flex: "0 1 320px", borderRadius: "16px", overflow: "hidden", boxShadow: "0 14px 34px rgba(61,44,74,.14)", border: "1px solid #F1E4E8", background: "#FFFAF6" }}>
+                <img
+                  src="/sample-certificate.png"
+                  alt="Sample Certificate of Confidence from Infano Care"
+                  style={{ display: "block", width: "100%", height: "auto" }}
+                />
               </div>
             </div>
           </div>
@@ -1247,7 +1239,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               <div style={{ fontFamily: "'Caveat', cursive", fontSize: "28px", fontWeight: 700, color: "#C2456A" }}>
                 Explore the activity learning journey
               </div>
-              <h2 style={{ margin: "4px 0 12px", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-.015em" }}>
+              <h2 style={{ margin: "4px 0 12px", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-0.01em" }}>
                 Not just videos. A world she'll want to come back to.
               </h2>
               <p style={{ margin: 0, color: "#5E4B6B", fontSize: "18px" }}>
@@ -1307,78 +1299,135 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
             </ol>
 
             {/* Video Player + Try-It-Now Section */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "28px", alignItems: "stretch" }}>
-              {/* Left Column: Preview Player */}
-              <div style={{ flex: "1 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
-                <div style={{ position: "relative", aspectRatio: "16 / 9", background: "#D8ECF8", borderRadius: "28px", overflow: "hidden", border: "6px solid #FFFFFF", boxShadow: "0 20px 44px rgba(61,44,74,.12)" }}>
-                  {!isPlayingPreview ? (
-                    <>
-                      <svg viewBox="0 0 640 360" width="100%" height="100%" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
-                        <rect width="640" height="360" fill="#D8ECF8" />
-                        <g transform="translate(470 190)">
-                          <path d="M0 -110 A110 110 0 0 1 110 0 L0 0z" fill="#F9D5D3" />
-                          <path d="M110 0 A110 110 0 0 1 0 110 L0 0z" fill="#D4EFE4" />
-                          <path d="M0 110 A110 110 0 0 1 -110 0 L0 0z" fill="#FFF4C7" />
-                          <path d="M-110 0 A110 110 0 0 1 0 -110 L0 0z" fill="#E3DAF5" />
-                          <circle r="44" fill="#FFFAF6" />
-                          <path d="M14 -14a22 22 0 1 0 16 28 18 18 0 1 1-16-28z" fill="#3D2C4A" opacity="0.85" />
-                        </g>
-                        <circle cx="80" cy="60" r="4" fill="#FFFFFF" />
-                        <circle cx="560" cy="40" r="3" fill="#FFFFFF" />
-                        <circle cx="330" cy="320" r="5" fill="#FFFFFF" />
-                      </svg>
-                      <div style={{ position: "absolute", left: "28px", top: "26px", maxWidth: "56%" }}>
-                        <span style={{ display: "inline-block", background: "#FFFFFF", borderRadius: "999px", padding: "4px 12px", fontSize: "13px", fontWeight: 800 }}>
-                          Free preview · 1:00 · Lesson 1.1
-                        </span>
-                        <div style={{ marginTop: "12px", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(22px, 2.6vw, 34px)", lineHeight: 1.1 }}>
-                          What is a period, really?
+            {(() => {
+              const allLessons = (course?.chapters || []).flatMap((ch: any) => ch.lessons || []);
+              const previewLesson =
+                allLessons.find((l: any) => l?.freePreview && l?.video?.url) ||
+                allLessons.find((l: any) => l?.video?.url) ||
+                allLessons[0] ||
+                null;
+              const rawVideoUrl = previewLesson?.video?.url?.trim() || "";
+              const previewVideoSrc = rawVideoUrl
+                ? rawVideoUrl.startsWith("/uploads")
+                  ? getImageUrl(rawVideoUrl)
+                  : rawVideoUrl
+                : null;
+              const rawPoster = previewLesson?.video?.poster_image?.trim() || "";
+              const previewPoster =
+                rawPoster && (rawPoster.startsWith("http") || rawPoster.startsWith("/"))
+                  ? rawPoster.startsWith("/uploads")
+                    ? getImageUrl(rawPoster)
+                    : rawPoster
+                  : "/course_hero_girls.png";
+              const PREVIEW_MAX_SEC = 60;
+              const previewDurationSec = Math.min(
+                previewLesson?.video?.duration_seconds || PREVIEW_MAX_SEC,
+                PREVIEW_MAX_SEC
+              );
+              const previewCode = previewLesson?.code || "1.1";
+              const previewTitle = previewLesson?.title || "What is a period, really?";
+
+              const handlePreviewTimeUpdate = (sec: number) => {
+                if (sec >= PREVIEW_MAX_SEC) {
+                  previewPlayerRef.current?.pause();
+                  setPreviewPlaying(false);
+                  setPreviewTime(PREVIEW_MAX_SEC);
+                  setPreviewEnded(true);
+                } else {
+                  setPreviewTime(sec);
+                  if (previewEnded) setPreviewEnded(false);
+                }
+              };
+
+              const handlePreviewUserSeek = (target: number) => {
+                if (target >= PREVIEW_MAX_SEC) {
+                  previewPlayerRef.current?.pause();
+                  setPreviewPlaying(false);
+                  setPreviewTime(PREVIEW_MAX_SEC);
+                  setPreviewEnded(true);
+                } else {
+                  setPreviewTime(target);
+                  setPreviewEnded(false);
+                }
+              };
+
+              return (
+                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px", maxWidth: "calc(520px + 28px)" }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "#FFFFFF", border: "1px solid #F1E4E8", borderRadius: "999px", padding: "5px 14px", fontSize: "13px", fontWeight: 800, color: "#3D2C4A" }}>
+                      Free 1-min preview · Lesson {previewCode}
+                    </span>
+                    <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 800, fontSize: "18px", color: "#3D2C4A" }}>
+                      {previewTitle}
+                    </span>
+                  </div>
+
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "28px", alignItems: "stretch" }}>
+                    {/* Left Column: Free Preview Lesson Player (Dashboard HlsCourseVideoPlayer) */}
+                    <div style={{ flex: "1 1 520px", minWidth: 0, display: "flex", flexDirection: "column" }}>
+                      <div style={{ position: "relative" }}>
+                      <HlsCourseVideoPlayer
+                        ref={previewPlayerRef}
+                        src={previewVideoSrc}
+                        poster={previewPoster}
+                        totalDurationSec={previewDurationSec}
+                        borderColor="#D8ECF8"
+                        ccEnabled={previewCc}
+                        onToggleCc={() => setPreviewCc((c) => !c)}
+                        speed={previewSpeed}
+                        onSpeedChange={setPreviewSpeed}
+                        isPlaying={previewPlaying}
+                        onPlayingChange={(next) => {
+                          if (next && previewTime >= PREVIEW_MAX_SEC) {
+                            setPreviewEnded(true);
+                            return;
+                          }
+                          setPreviewPlaying(next);
+                        }}
+                        currentTime={previewTime}
+                        onTimeUpdate={handlePreviewTimeUpdate}
+                        onUserSeek={handlePreviewUserSeek}
+                        blockedByModal={previewEnded}
+                      />
+
+                      {previewEnded && (
+                        <div style={{ position: "absolute", inset: 0, zIndex: 30, borderRadius: "24px", background: "rgba(45,30,54,0.92)", backdropFilter: "blur(6px)", color: "#FFFAF6", padding: "24px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: "12px" }}>
+                          <span style={{ background: "rgba(255,255,255,0.14)", borderRadius: "999px", padding: "4px 12px", fontSize: "12px", fontWeight: 800, color: "#F4A3B4" }}>
+                            Free 1-minute preview complete
+                          </span>
+                          <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "clamp(20px, 2.4vw, 26px)", fontWeight: 600, maxWidth: "420px", lineHeight: 1.25 }}>
+                            Unlock the full lesson &amp; 40+ interactive activities
+                          </div>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", justifyContent: "center", marginTop: "4px" }}>
+                            <button
+                              type="button"
+                              onClick={() => handlePurchase()}
+                              style={{ minHeight: "44px", padding: "0 22px", borderRadius: "999px", border: "none", background: "#C2456A", color: "#FFFFFF", fontWeight: 800, fontSize: "14px", cursor: "pointer" }}
+                            >
+                              Unlock Full Course →
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPreviewEnded(false);
+                                setPreviewTime(0);
+                                previewPlayerRef.current?.seekTo(0);
+                                previewPlayerRef.current?.play();
+                              }}
+                              style={{ minHeight: "44px", padding: "0 18px", borderRadius: "999px", border: "1.5px solid rgba(255,255,255,0.4)", background: "transparent", color: "#FFFAF6", fontWeight: 700, fontSize: "14px", cursor: "pointer" }}
+                            >
+                              Replay preview
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setIsPlayingPreview(true)}
-                        aria-label="Play the free 1-minute preview"
-                        style={{ position: "absolute", left: "28px", bottom: "26px", width: "76px", height: "76px", borderRadius: "50%", border: "none", background: "#C2456A", color: "#FFFFFF", display: "grid", placeItems: "center", boxShadow: "0 12px 30px rgba(194,69,106,.35)" }}
-                      >
-                        <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <path d="M8 5v14l11-7z" />
-                        </svg>
-                      </button>
-                    </>
-                  ) : (
-                    <div className="hn-pop" style={{ position: "absolute", inset: 0, background: "#3D2C4A", color: "#FFFAF6", padding: "28px", display: "flex", flexDirection: "column", justifyContent: "center", gap: "10px" }}>
-                      <div style={{ fontSize: "13px", fontWeight: 800, letterSpacing: ".1em", color: "#F9D5D3" }}>
-                        PREVIEW VIDEO EMBED
-                      </div>
-                      <div style={{ fontFamily: "'Fraunces', serif", fontSize: "24px", lineHeight: 1.3 }}>
-                        "Hi! I'm Gigi. Aaj hum tumhari body ka ek bahut cool secret unlock karenge!"
-                      </div>
-                      <div style={{ fontSize: "14px", opacity: 0.8 }}>
-                        0:00 Gigi waves · 0:08 the uterus as a cozy room · 0:22 the moon-cycle calendar · 0:38 myth-buster · 0:50 cycle-wheel game teaser
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setIsPlayingPreview(false)}
-                        style={{ alignSelf: "flex-start", marginTop: "6px", minHeight: "44px", padding: "0 18px", borderRadius: "999px", border: "2px solid #FFFAF6", background: "transparent", color: "#FFFAF6", fontWeight: 800 }}
-                      >
-                        Close preview
-                      </button>
+                      )}
                     </div>
-                  )}
-                </div>
-                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "8px", fontSize: "14px", fontWeight: 700, color: "#5E4B6B" }}>
-                  <span>Hinglish video · English captions &amp; activities</span>
-                  <span style={{ fontFamily: "'Caveat', cursive", fontSize: "22px", color: "#A8365A" }}>
-                    Watch it together, it's made for both of you
-                  </span>
-                </div>
-              </div>
+                  </div>
 
               {/* Right Column: Try-it-now Demos */}
-              <div style={{ flex: "1 1 400px", minWidth: 0, background: "#FFFFFF", borderRadius: "28px", padding: "24px", boxShadow: "0 20px 44px rgba(61,44,74,.08)", display: "flex", flexDirection: "column", gap: "16px" }}>
+              <div style={{ flex: "1 1 400px", minWidth: 0, background: "#FFFFFF", borderRadius: "28px", padding: "20px 22px", boxShadow: "0 20px 44px rgba(61,44,74,.08)", display: "flex", flexDirection: "column", gap: "12px" }}>
                 <div>
-                  <div style={{ fontFamily: "'Fraunces', serif", fontSize: "24px", fontWeight: 600 }}>
+                  <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "24px", fontWeight: 800 }}>
                     Try it now: pick one to play
                   </div>
                   <div style={{ fontSize: "14px", color: "#6E5B7A" }}>
@@ -1427,7 +1476,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                         <div style={{ fontSize: "13px", fontWeight: 800, color: "#6E5B7A" }}>
                           Card {mythIndex + 1} of 5 · Score {mythScore}
                         </div>
-                        <div style={{ background: "#FFF4C7", borderRadius: "22px", padding: "22px", minHeight: "120px", display: "flex", alignItems: "center", fontFamily: "'Fraunces', serif", fontSize: "22px", lineHeight: 1.3 }}>
+                        <div style={{ background: "#FFF4C7", borderRadius: "22px", padding: "22px", minHeight: "120px", display: "flex", alignItems: "center", fontFamily: "'Fraunces', Georgia, serif", fontSize: "22px", lineHeight: 1.3 }}>
                           "{curMyth.q}"
                         </div>
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px" }}>
@@ -1514,7 +1563,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                         <svg width="56" height="56" viewBox="0 0 24 24" fill="#F2B544" aria-hidden="true">
                           <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />
                         </svg>
-                        <div style={{ fontFamily: "'Fraunces', serif", fontSize: "30px", fontWeight: 600 }}>
+                        <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "30px", fontWeight: 800 }}>
                           {mythScore}/5
                         </div>
                         <div style={{ fontWeight: 800 }}>
@@ -1661,9 +1710,19 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               </div>
             </div>
 
+                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "8px", fontSize: "14px", fontWeight: 700, color: "#5E4B6B", maxWidth: "calc(520px + 28px)" }}>
+                    <span>Hinglish video · English captions &amp; activities</span>
+                    <span style={{ fontFamily: "'Caveat', cursive", fontSize: "22px", color: "#A8365A" }}>
+                      Watch it together, it's made for both of you
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
+
             {/* App Showcase Preview Phones */}
             <div style={{ marginTop: "56px", textAlign: "center" }}>
-              <h3 style={{ margin: "0 0 6px", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(24px, 2.6vw, 32px)" }}>
+              <h3 style={{ margin: "0 0 6px", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 800, fontSize: "clamp(24px, 2.6vw, 32px)" }}>
                 A peek inside her learning space
               </h3>
               <p style={{ margin: "0 0 28px", color: "#5E4B6B" }}>
@@ -1675,7 +1734,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   <div style={{ width: "236px", height: "470px", borderRadius: "36px", background: "#3D2C4A", padding: "10px", boxShadow: "0 24px 50px rgba(61,44,74,.18)", transform: "rotate(-3deg)" }}>
                     <div style={{ width: "100%", height: "100%", borderRadius: "28px", background: "#FFFAF6", padding: "18px 14px", display: "flex", flexDirection: "column", gap: "10px", textAlign: "left", overflow: "hidden" }}>
                       <div style={{ fontSize: "12px", fontWeight: 800, color: "#6E5B7A" }}>Hi Aanya</div>
-                      <div style={{ fontFamily: "'Fraunces', serif", fontSize: "19px", fontWeight: 600, lineHeight: 1.2 }}>Your Bloom Garden</div>
+                      <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "19px", fontWeight: 800, lineHeight: 1.2 }}>Your Bloom Garden</div>
                       <div style={{ background: "#D4EFE4", borderRadius: "18px", height: "150px", position: "relative", overflow: "hidden" }}>
                         <svg viewBox="0 0 200 150" width="100%" height="100%" aria-hidden="true">
                           <rect y="110" width="200" height="40" fill="#A8D8BE" />
@@ -1715,7 +1774,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <figure style={{ margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: "10px" }}>
                   <div style={{ width: "236px", height: "470px", borderRadius: "36px", background: "#3D2C4A", padding: "10px", boxShadow: "0 24px 50px rgba(61,44,74,.18)", marginTop: "24px" }}>
                     <div style={{ width: "100%", height: "100%", borderRadius: "28px", background: "#FFFAF6", padding: "18px 14px", display: "flex", flexDirection: "column", gap: "10px", textAlign: "left", overflow: "hidden" }}>
-                      <div style={{ fontFamily: "'Fraunces', serif", fontSize: "19px", fontWeight: 600 }}>My badges</div>
+                      <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "19px", fontWeight: 800 }}>My badges</div>
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "8px" }}>
                         <div style={{ background: "#D8ECF8", borderRadius: "14px", padding: "10px 6px", textAlign: "center", fontSize: "11px", fontWeight: 800 }}>
                           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3E7CAD" strokeWidth="2" aria-hidden="true" style={{ margin: "0 auto" }}>
@@ -1755,7 +1814,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <figure style={{ margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: "10px" }}>
                   <div style={{ width: "236px", height: "470px", borderRadius: "36px", background: "#3D2C4A", padding: "10px", boxShadow: "0 24px 50px rgba(61,44,74,.18)", transform: "rotate(3deg)" }}>
                     <div style={{ width: "100%", height: "100%", borderRadius: "28px", background: "#FFFAF6", padding: "18px 14px", display: "flex", flexDirection: "column", gap: "10px", textAlign: "left", overflow: "hidden" }}>
-                      <div style={{ fontFamily: "'Fraunces', serif", fontSize: "19px", fontWeight: 600 }}>My Cycle Diary</div>
+                      <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "19px", fontWeight: 800 }}>My Cycle Diary</div>
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "4px", fontSize: "10px", fontWeight: 800, textAlign: "center" }}>
                         <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
                         <span style={{ background: "#F1E4E8", borderRadius: "8px", padding: "5px 0" }}>1</span>
@@ -1805,7 +1864,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <div style={{ fontFamily: "'Caveat', cursive", fontSize: "28px", fontWeight: 700, color: "#C2456A" }}>
                   Did you know?
                 </div>
-                <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-.015em" }}>
+                <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-0.01em" }}>
                   Science she'll love. Facts you'll wish you'd known.
                 </h2>
               </div>
@@ -1831,7 +1890,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                         <span style={{ fontSize: "12px", fontWeight: 900, letterSpacing: ".1em", color: "#6E5B7A" }}>
                           FACT {i + 1}
                         </span>
-                        <span style={{ fontFamily: "'Fraunces', serif", fontSize: "23px", fontWeight: 600, lineHeight: 1.2, color: "#3D2C4A" }}>
+                        <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "23px", fontWeight: 800, lineHeight: 1.2, color: "#3D2C4A" }}>
                           {f.q}
                         </span>
                         <span style={{ fontSize: "13px", fontWeight: 800, color: "#A8365A" }}>
@@ -1839,7 +1898,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                         </span>
                       </span>
                       <span className="hn-face back" style={{ background: "#3D2C4A", color: "#FFFAF6", justifyContent: "center", gap: "10px" }}>
-                        <span style={{ fontFamily: "'Fraunces', serif", fontSize: "22px", fontWeight: 600, color: "#FFE3CC" }}>
+                        <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "22px", fontWeight: 800, color: "#FFE3CC" }}>
                           {f.big}
                         </span>
                         <span style={{ fontSize: "15px", lineHeight: 1.5 }}>{f.a}</span>
@@ -1862,7 +1921,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               <div style={{ fontFamily: "'Caveat', cursive", fontSize: "28px", fontWeight: 700, color: "#C2456A" }}>
                 Learn together
               </div>
-              <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-.015em" }}>
+              <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-0.01em" }}>
                 Made for her. Made for you. Made for the two of you.
               </h2>
             </div>
@@ -1873,7 +1932,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <div style={{ fontSize: "13px", fontWeight: 900, letterSpacing: ".1em", color: "#A8365A" }}>
                   FOR HER
                 </div>
-                <h3 style={{ margin: "6px 0 14px", fontFamily: "'Fraunces', serif", fontSize: "26px", fontWeight: 600 }}>
+                <h3 style={{ margin: "6px 0 14px", fontFamily: "'Fraunces', Georgia, serif", fontSize: "26px", fontWeight: 800 }}>
                   A space that feels like hers
                 </h3>
                 <ul style={{ margin: 0, paddingLeft: "18px", display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -1893,7 +1952,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <div style={{ fontSize: "13px", fontWeight: 900, letterSpacing: ".1em", color: "#8A6410" }}>
                   TOGETHER
                 </div>
-                <div style={{ fontFamily: "'Fraunces', serif", fontSize: "22px", fontWeight: 600, lineHeight: 1.25 }}>
+                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "22px", fontWeight: 800, lineHeight: 1.25 }}>
                   Kitchen Table Talks
                 </div>
                 <div style={{ fontSize: "15px" }}>
@@ -1906,7 +1965,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <div style={{ fontSize: "13px", fontWeight: 900, letterSpacing: ".1em", color: "#6B4FA0" }}>
                   FOR YOU
                 </div>
-                <h3 style={{ margin: "6px 0 14px", fontFamily: "'Fraunces', serif", fontSize: "26px", fontWeight: 600 }}>
+                <h3 style={{ margin: "6px 0 14px", fontFamily: "'Fraunces', Georgia, serif", fontSize: "26px", fontWeight: 800 }}>
                   The words, and the confidence
                 </h3>
                 <ul style={{ margin: 0, paddingLeft: "18px", display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -1928,7 +1987,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               <div style={{ fontFamily: "'Caveat', cursive", fontSize: "28px", fontWeight: 700, color: "#C2456A" }}>
                 Full curriculum
               </div>
-              <h2 style={{ margin: "4px 0 10px", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-.015em" }}>
+              <h2 style={{ margin: "4px 0 10px", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-0.01em" }}>
                 Everything inside the course
               </h2>
               <p style={{ margin: 0, color: "#5E4B6B", fontWeight: 700 }}>
@@ -1947,11 +2006,11 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                       aria-expanded={isOpen}
                       style={{ width: "100%", minHeight: "72px", padding: "16px 20px", border: "none", background: md.headBg, display: "flex", alignItems: "center", gap: "14px", textAlign: "left", color: "#3D2C4A" }}
                     >
-                      <span style={{ flex: "none", width: "40px", height: "40px", borderRadius: "12px", background: "#FFFFFF", display: "grid", placeItems: "center", fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "18px" }}>
+                      <span style={{ flex: "none", width: "40px", height: "40px", borderRadius: "12px", background: "#FFFFFF", display: "grid", placeItems: "center", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 700, fontSize: "18px" }}>
                         {i + 1}
                       </span>
                       <span style={{ flex: 1, minWidth: 0 }}>
-                        <span style={{ display: "block", fontFamily: "'Fraunces', serif", fontSize: "20px", fontWeight: 600, lineHeight: 1.25 }}>
+                        <span style={{ display: "block", fontFamily: "'Fraunces', Georgia, serif", fontSize: "20px", fontWeight: 800, lineHeight: 1.25 }}>
                           {md.title}
                         </span>
                         <span style={{ display: "block", fontSize: "14px", fontWeight: 700, color: "#5E4B6B" }}>
@@ -1989,9 +2048,36 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                               Activity: {ls.act}
                             </span>
                             {ls.free && (
-                              <span style={{ fontSize: "12px", fontWeight: 900, color: "#FFFFFF", background: "#2F8F6B", borderRadius: "999px", padding: "3px 10px" }}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  previewPlayerRef.current?.pause();
+                                  setPreviewPlaying(false);
+                                  setModalTime(0);
+                                  setModalEnded(false);
+                                  setModalPlaying(false);
+                                  setIsPreviewModalOpen(true);
+                                }}
+                                style={{
+                                  fontSize: "12px",
+                                  fontWeight: 900,
+                                  color: "#FFFFFF",
+                                  background: "#2F8F6B",
+                                  border: "none",
+                                  borderRadius: "999px",
+                                  padding: "5px 12px",
+                                  cursor: "pointer",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "5px",
+                                  boxShadow: "0 4px 12px rgba(47,143,107,0.22)",
+                                }}
+                              >
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                  <path d="M8 5v14l11-7z" />
+                                </svg>
                                 Free preview
-                              </span>
+                              </button>
                             )}
                           </div>
                         ))}
@@ -2018,7 +2104,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               <div style={{ fontFamily: "'Caveat', cursive", fontSize: "28px", fontWeight: 700, color: "#C2456A" }}>
                 Meet your instructors
               </div>
-              <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-.015em" }}>
+              <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-0.01em" }}>
                 Guided by experts who are also mothers, sisters and mentors
               </h2>
             </div>
@@ -2047,7 +2133,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   </span>
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: "24px", fontWeight: 600 }}>
+                  <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "24px", fontWeight: 800 }}>
                     {course?.instructor?.name || "Dr. Meera Iyer"}
                   </h3>
                   <div style={{ fontSize: "14px", fontWeight: 700, color: "#5E4B6B" }}>
@@ -2061,12 +2147,6 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   <span style={{ background: "#D8ECF8", borderRadius: "999px", padding: "3px 10px", fontSize: "12px", fontWeight: 800 }}>Module 1</span>
                   <span style={{ background: "#FFE3CC", borderRadius: "999px", padding: "3px 10px", fontSize: "12px", fontWeight: 800 }}>Module 3</span>
                 </div>
-                <a href="#experts" style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontWeight: 800, fontSize: "15px", minHeight: "44px" }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                  Watch her 30-sec hello
-                </a>
               </article>
 
               {/* Instructor 2 */}
@@ -2085,7 +2165,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   </span>
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: "24px", fontWeight: 600 }}>Riya Kapoor</h3>
+                  <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "24px", fontWeight: 800 }}>Riya Kapoor</h3>
                   <div style={{ fontSize: "14px", fontWeight: 700, color: "#5E4B6B" }}>
                     Adolescent Health Educator · 9 yrs · [5,000+] girls taught
                   </div>
@@ -2097,12 +2177,6 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   <span style={{ background: "#D4EFE4", borderRadius: "999px", padding: "3px 10px", fontSize: "12px", fontWeight: 800 }}>Module 2</span>
                   <span style={{ background: "#F1E4E8", borderRadius: "999px", padding: "3px 10px", fontSize: "12px", fontWeight: 800 }}>Journey host</span>
                 </div>
-                <a href="#experts" style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontWeight: 800, fontSize: "15px", minHeight: "44px" }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                  Watch her 30-sec hello
-                </a>
               </article>
 
               {/* Instructor 3 */}
@@ -2119,7 +2193,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   </span>
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: "24px", fontWeight: 600 }}>Dr. Sana Qureshi</h3>
+                  <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "24px", fontWeight: 800 }}>Dr. Sana Qureshi</h3>
                   <div style={{ fontSize: "14px", fontWeight: 700, color: "#5E4B6B" }}>
                     Child &amp; Adolescent Psychologist · 12 yrs
                   </div>
@@ -2130,12 +2204,6 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "auto" }}>
                   <span style={{ background: "#E3DAF5", borderRadius: "999px", padding: "3px 10px", fontSize: "12px", fontWeight: 800 }}>Module 4</span>
                 </div>
-                <a href="#experts" style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontWeight: 800, fontSize: "15px", minHeight: "44px" }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                  Watch her 30-sec hello
-                </a>
               </article>
             </div>
 
@@ -2169,12 +2237,12 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <div style={{ fontFamily: "'Caveat', cursive", fontSize: "28px", fontWeight: 700, color: "#C2456A" }}>
                   Parent &amp; girl voices
                 </div>
-                <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-.015em" }}>
+                <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-0.01em" }}>
                   Families who started the conversation
                 </h2>
               </div>
               <div style={{ background: "#FFFFFF", border: "1px solid #F1E4E8", borderRadius: "18px", padding: "12px 18px", fontWeight: 800 }}>
-                <span style={{ fontFamily: "'Fraunces', serif", fontSize: "28px" }}>[4.9]</span> / 5 · from [1,200] parents
+                <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "28px" }}>[4.9]</span> / 5 · from [1,200] parents
               </div>
             </div>
 
@@ -2189,21 +2257,12 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 </figcaption>
               </figure>
 
-              <figure style={{ margin: 0, background: "#3D2C4A", color: "#FFFAF6", borderRadius: "24px", aspectRatio: "9 / 12", padding: "22px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-                <span style={{ alignSelf: "flex-start", background: "rgba(255,255,255,.15)", borderRadius: "999px", padding: "4px 12px", fontSize: "12px", fontWeight: 800 }}>
-                  Video testimonial · 0:45
-                </span>
-                <button
-                  type="button"
-                  aria-label="Play parent video testimonial"
-                  onClick={() => setIsPlayingPreview(true)}
-                  style={{ alignSelf: "center", width: "68px", height: "68px", borderRadius: "50%", border: "none", background: "#FFFAF6", color: "#3D2C4A", display: "grid", placeItems: "center" }}
-                >
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                </button>
-                <figcaption style={{ fontSize: "15px", fontWeight: 800 }}>
+              <figure style={{ margin: 0, background: "#FFFFFF", border: "1px solid #F1E4E8", borderRadius: "24px", padding: "24px", display: "flex", flexDirection: "column", gap: "12px" }}>
+                <div style={{ color: "#F2B544", letterSpacing: "2px" }} aria-label="5 stars">★★★★★</div>
+                <blockquote style={{ margin: 0, fontSize: "17px" }}>
+                  "As a dad, I didn't know how to start this conversation without making it awkward. The parent guide gave me the exact words and confidence to support her."
+                </blockquote>
+                <figcaption style={{ fontSize: "14px", fontWeight: 800, color: "#5E4B6B" }}>
                   Rajesh Verma, father of a 12-year-old · Bengaluru
                 </figcaption>
               </figure>
@@ -2240,7 +2299,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               <div style={{ fontFamily: "'Caveat', cursive", fontSize: "28px", fontWeight: 700, color: "#C2456A" }}>
                 Why HerNext
               </div>
-              <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-.015em" }}>
+              <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-0.01em" }}>
                 Why not just YouTube or a school talk?
               </h2>
             </div>
@@ -2249,7 +2308,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <thead>
                   <tr>
                     <th scope="col" style={{ textAlign: "left", padding: "18px", background: "#FFFAF6" }} />
-                    <th scope="col" style={{ padding: "18px", background: "#F9D5D3", fontFamily: "'Fraunces', serif", fontSize: "18px", position: "relative" }}>
+                    <th scope="col" style={{ padding: "18px", background: "#F9D5D3", fontFamily: "'Fraunces', Georgia, serif", fontSize: "18px", position: "relative" }}>
                       HerNext by Infano
                       <span style={{ display: "block", fontFamily: "'Nunito', sans-serif", fontSize: "11px", fontWeight: 900, letterSpacing: ".08em", color: "#A8365A" }}>
                         BEST FOR YOUR DAUGHTER
@@ -2297,7 +2356,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               <div style={{ fontFamily: "'Caveat', cursive", fontSize: "28px", fontWeight: 700, color: "#C2456A" }}>
                 Enroll today &amp; get instant access
               </div>
-              <h2 style={{ margin: "4px 0 10px", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-.015em" }}>
+              <h2 style={{ margin: "4px 0 10px", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-0.01em" }}>
                 Give her the gift of confidence today
               </h2>
               <p style={{ margin: 0, color: "#5E4B6B", fontSize: "18px" }}>
@@ -2311,11 +2370,11 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <span style={{ alignSelf: "flex-start", background: "#F9D5D3", color: "#A8365A", borderRadius: "999px", padding: "4px 12px", fontSize: "12px", fontWeight: 900, letterSpacing: ".06em" }}>
                   LAUNCH OFFER · 50% OFF
                 </span>
-                <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: "26px", fontWeight: 600 }}>
+                <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "26px", fontWeight: 800 }}>
                   The Course
                 </h3>
                 <div style={{ display: "flex", alignItems: "baseline", gap: "10px" }}>
-                  <span style={{ fontFamily: "'Fraunces', serif", fontSize: "52px", fontWeight: 700, lineHeight: 1 }}>
+                  <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "52px", fontWeight: 700, lineHeight: 1 }}>
                     {course?.isFree ? "FREE" : `₹${coursePrice}`}
                   </span>
                   {!course?.isFree && (
@@ -2350,11 +2409,11 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <span style={{ alignSelf: "flex-start", background: "#D4EFE4", color: "#24735A", borderRadius: "999px", padding: "4px 12px", fontSize: "12px", fontWeight: 900, letterSpacing: ".06em" }}>
                   COURSE + BOOK + WORKBOOK
                 </span>
-                <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: "26px", fontWeight: 600 }}>
+                <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "26px", fontWeight: 800 }}>
                   Course + Gigi Book &amp; Workbook
                 </h3>
                 <div style={{ display: "flex", alignItems: "baseline", gap: "10px" }}>
-                  <span style={{ fontFamily: "'Fraunces', serif", fontSize: "52px", fontWeight: 700, lineHeight: 1 }}>
+                  <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "52px", fontWeight: 700, lineHeight: 1 }}>
                     ₹1,099
                   </span>
                 </div>
@@ -2387,11 +2446,11 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <span style={{ alignSelf: "flex-start", background: "#FFFFFF", color: "#8A6410", borderRadius: "999px", padding: "4px 12px", fontSize: "12px", fontWeight: 900, letterSpacing: ".06em" }}>
                   FOR GIGI BOOK READERS
                 </span>
-                <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: "26px", fontWeight: 600 }}>
+                <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "26px", fontWeight: 800 }}>
                   Already have the Gigi book?
                 </h3>
                 <div style={{ display: "flex", alignItems: "baseline", gap: "10px" }}>
-                  <span style={{ fontFamily: "'Fraunces', serif", fontSize: "52px", fontWeight: 700, lineHeight: 1 }}>
+                  <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "52px", fontWeight: 700, lineHeight: 1 }}>
                     ₹299
                   </span>
                   <s style={{ fontSize: "20px", color: "#8A7896" }}>₹999</s>
@@ -2536,7 +2595,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <path d="M421 81c66 44 117 128 108 211-9 82-79 163-161 199-83 36-178 27-243-23C60 418 25 327 47 248 69 168 149 99 232 69c83-30 123-32 189 12z" fill="#F4C3CC" />
               </svg>
               <div style={{ position: "relative", flex: "1 1 440px", minWidth: 0 }}>
-                <h2 style={{ margin: "0 0 18px", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(28px, 3.6vw, 46px)", lineHeight: 1.15, letterSpacing: "-.015em" }}>
+                <h2 style={{ margin: "0 0 18px", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(28px, 3.6vw, 46px)", lineHeight: 1.15, letterSpacing: "-0.01em" }}>
                   Her first period is a moment she'll remember forever.{" "}
                   <em style={{ color: "#A8365A" }}>Let her remember it as the day she felt ready.</em>
                 </h2>
@@ -2548,7 +2607,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   >
                     Start her journey · ₹{coursePrice}
                   </button>
-                  <span style={{ fontWeight: 800 }}>Join 10,000+ families</span>
+                  <span style={{ fontWeight: 800 }}>Join 1000+ families</span>
                 </div>
               </div>
               <div style={{ position: "relative", flex: "0 1 300px", display: "flex", justifyContent: "center" }}>
@@ -2578,20 +2637,20 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               <div style={{ fontFamily: "'Caveat', cursive", fontSize: "28px", fontWeight: 700, color: "#C2456A" }}>
                 It takes 2 minutes
               </div>
-              <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-.015em" }}>
+              <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-0.01em" }}>
                 Start in 3 simple steps
               </h2>
             </div>
             <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "22px" }}>
               <li style={{ background: "#FFFFFF", border: "1px solid #F1E4E8", borderRadius: "28px", padding: "28px", display: "flex", flexDirection: "column", gap: "12px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-                  <span style={{ width: "52px", height: "52px", borderRadius: "50%", background: "#F9D5D3", display: "grid", placeItems: "center", fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "24px" }}>1</span>
+                  <span style={{ width: "52px", height: "52px", borderRadius: "50%", background: "#F9D5D3", display: "grid", placeItems: "center", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 700, fontSize: "24px" }}>1</span>
                   <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#A8365A" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                     <rect x="7" y="2" width="10" height="20" rx="2" />
                     <path d="M11 18h2" />
                   </svg>
                 </div>
-                <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: "22px", fontWeight: 600 }}>Choose your plan</h3>
+                <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "22px", fontWeight: 800 }}>Choose your plan</h3>
                 <p style={{ margin: 0, color: "#5E4B6B" }}>
                   The course, the bundle, or the ₹299 reader price if you own the Gigi book.
                 </p>
@@ -2599,13 +2658,13 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
 
               <li style={{ background: "#FFFFFF", border: "1px solid #F1E4E8", borderRadius: "28px", padding: "28px", display: "flex", flexDirection: "column", gap: "12px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-                  <span style={{ width: "52px", height: "52px", borderRadius: "50%", background: "#D4EFE4", display: "grid", placeItems: "center", fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "24px" }}>2</span>
+                  <span style={{ width: "52px", height: "52px", borderRadius: "50%", background: "#D4EFE4", display: "grid", placeItems: "center", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 700, fontSize: "24px" }}>2</span>
                   <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2F8F6B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
                     <path d="M9 12l2 2 4-4" />
                   </svg>
                 </div>
-                <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: "22px", fontWeight: 600 }}>Pay securely in seconds</h3>
+                <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "22px", fontWeight: 800 }}>Pay securely in seconds</h3>
                 <p style={{ margin: 0, color: "#5E4B6B" }}>
                   UPI, card or net banking. Your login arrives on email and WhatsApp instantly.
                 </p>
@@ -2613,12 +2672,12 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
 
               <li style={{ background: "#FFFFFF", border: "1px solid #F1E4E8", borderRadius: "28px", padding: "28px", display: "flex", flexDirection: "column", gap: "12px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-                  <span style={{ width: "52px", height: "52px", borderRadius: "50%", background: "#E3DAF5", display: "grid", placeItems: "center", fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "24px" }}>3</span>
+                  <span style={{ width: "52px", height: "52px", borderRadius: "50%", background: "#E3DAF5", display: "grid", placeItems: "center", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 700, fontSize: "24px" }}>3</span>
                   <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#6B4FA0" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6" />
                   </svg>
                 </div>
-                <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: "22px", fontWeight: 600 }}>Start learning together</h3>
+                <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "22px", fontWeight: 800 }}>Start learning together</h3>
                 <p style={{ margin: 0, color: "#5E4B6B" }}>
                   Set up her profile, let her pick an avatar, and press play on Chapter 1.
                 </p>
@@ -2633,7 +2692,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
         {/* 17. PROMISE */}
         <section style={{ padding: "72px 0", background: "#FFFFFF" }}>
           <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 24px" }}>
-            <h2 style={{ margin: "0 0 28px", textAlign: "center", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(28px, 3.4vw, 42px)", letterSpacing: "-.015em" }}>
+            <h2 style={{ margin: "0 0 28px", textAlign: "center", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(28px, 3.4vw, 42px)", letterSpacing: "-0.01em" }}>
               A safe space, by design
             </h2>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "18px" }}>
@@ -2694,7 +2753,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <div style={{ fontFamily: "'Caveat', cursive", fontSize: "28px", fontWeight: 700, color: "#C2456A" }}>
                   Gigi asks…
                 </div>
-                <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-.015em" }}>
+                <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-0.01em" }}>
                   Questions parents ask us
                 </h2>
               </div>
@@ -2774,7 +2833,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
                 <a
-                  href="https://wa.me/919243019243"
+                  href={`https://wa.me/919243019243?text=${encodeURIComponent(`Hi Infano Care, I have a question about ${courseTitle}.`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ display: "inline-flex", alignItems: "center", minHeight: "48px", padding: "0 20px", borderRadius: "999px", background: "#3D2C4A", color: "#FFFFFF", fontWeight: 800, textDecoration: "none" }}
@@ -2782,7 +2841,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   Chat on WhatsApp
                 </a>
                 <a
-                  href="mailto:connect@infano.care"
+                  href={`mailto:connect@infano.care?subject=${encodeURIComponent(`Question about ${courseTitle}`)}`}
                   style={{ display: "inline-flex", alignItems: "center", minHeight: "48px", padding: "0 20px", borderRadius: "999px", border: "2px solid #3D2C4A", color: "#3D2C4A", fontWeight: 800, textDecoration: "none" }}
                 >
                   Email support
@@ -2808,11 +2867,11 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               <path d="M60 80 V 138" stroke="#7FB89A" strokeWidth="5" strokeLinecap="round" />
               <path d="M60 112 C 44 104, 34 110, 32 118 C 44 122, 56 118, 60 112z" fill="#A8D8BE" />
             </svg>
-            <h2 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: "clamp(32px, 4.4vw, 56px)", lineHeight: 1.08, letterSpacing: "-.02em" }}>
+            <h2 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(32px, 4.4vw, 56px)", lineHeight: 1.08, letterSpacing: "-0.01em" }}>
               She's growing up. <em style={{ color: "#C2456A" }}>Let her grow up confident.</em>
             </h2>
             <p style={{ margin: 0, fontSize: "19px", color: "#5E4B6B" }}>
-              Join 10,000+ families on the Infano journey.
+              Join 1000+ families on the Infano journey.
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "12px" }}>
               <button
@@ -2848,7 +2907,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               {/* Header */}
               <div style={{ padding: "24px 28px", background: "linear-gradient(to right, #FFF4F7, #FAF5FF)", borderBottom: "1px solid #F1E4E8", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: "20px", fontWeight: 700, fontFamily: "'Fraunces', serif" }}>
+                  <h3 style={{ margin: 0, fontSize: "20px", fontWeight: 700, fontFamily: "'Fraunces', Georgia, serif" }}>
                     Course Enrollment
                   </h3>
                   <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#6E5B7A" }}>
@@ -2930,6 +2989,222 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
             </div>
           </div>
         )}
+
+        {/* Curriculum Free 1-Minute Preview Modal */}
+        {isPreviewModalOpen && (() => {
+          const allLessons = (course?.chapters || []).flatMap((ch: any) => ch.lessons || []);
+          const previewLesson =
+            allLessons.find((l: any) => l?.freePreview && l?.video?.url) ||
+            allLessons.find((l: any) => l?.video?.url) ||
+            allLessons[0] ||
+            null;
+          const rawVideoUrl = previewLesson?.video?.url?.trim() || "";
+          const modalVideoSrc = rawVideoUrl
+            ? rawVideoUrl.startsWith("/uploads")
+              ? getImageUrl(rawVideoUrl)
+              : rawVideoUrl
+            : null;
+          const rawPoster = previewLesson?.video?.poster_image?.trim() || "";
+          const modalPoster =
+            rawPoster && (rawPoster.startsWith("http") || rawPoster.startsWith("/"))
+              ? rawPoster.startsWith("/uploads")
+                ? getImageUrl(rawPoster)
+                : rawPoster
+              : "/course_hero_girls.png";
+          const MODAL_MAX_SEC = 60;
+          const modalDurationSec = Math.min(
+            previewLesson?.video?.duration_seconds || MODAL_MAX_SEC,
+            MODAL_MAX_SEC
+          );
+          const previewCode = previewLesson?.code || "1.1";
+          const previewTitle = previewLesson?.title || "What is a period, really?";
+
+          const closeModal = () => {
+            modalPlayerRef.current?.pause();
+            setModalPlaying(false);
+            setIsPreviewModalOpen(false);
+          };
+
+          const handleModalTimeUpdate = (sec: number) => {
+            if (sec >= MODAL_MAX_SEC) {
+              modalPlayerRef.current?.pause();
+              setModalPlaying(false);
+              setModalTime(MODAL_MAX_SEC);
+              setModalEnded(true);
+            } else {
+              setModalTime(sec);
+              if (modalEnded) setModalEnded(false);
+            }
+          };
+
+          const handleModalUserSeek = (target: number) => {
+            if (target >= MODAL_MAX_SEC) {
+              modalPlayerRef.current?.pause();
+              setModalPlaying(false);
+              setModalTime(MODAL_MAX_SEC);
+              setModalEnded(true);
+            } else {
+              setModalTime(target);
+              setModalEnded(false);
+            }
+          };
+
+          return (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Free 1-minute preview: Lesson ${previewCode} ${previewTitle}`}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) closeModal();
+              }}
+              style={{
+                position: "fixed",
+                inset: 0,
+                zIndex: 80,
+                background: "rgba(29, 21, 36, 0.72)",
+                backdropFilter: "blur(6px)",
+                display: "grid",
+                placeItems: "center",
+                padding: "16px",
+                animation: "hnModalFade .2s ease-out",
+              }}
+            >
+              <div
+                style={{
+                  width: "min(100%, 760px)",
+                  background: "#FFFAF6",
+                  borderRadius: "28px",
+                  border: "1px solid #F1E4E8",
+                  boxShadow: "0 30px 70px rgba(29, 21, 36, 0.4)",
+                  padding: "20px 22px 22px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "14px",
+                  animation: "hnModalPop .26s cubic-bezier(.16,1,.3,1)",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", minWidth: 0 }}>
+                    <span style={{ background: "#2F8F6B", color: "#FFFFFF", borderRadius: "999px", padding: "4px 12px", fontSize: "12px", fontWeight: 900 }}>
+                      Free 1-min preview · Lesson {previewCode}
+                    </span>
+                    <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "20px", fontWeight: 800, color: "#3D2C4A" }}>
+                      {previewTitle}
+                    </h3>
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-label="Close preview"
+                    onClick={closeModal}
+                    style={{
+                      width: "38px",
+                      height: "38px",
+                      borderRadius: "999px",
+                      border: "1px solid #E9DDE6",
+                      background: "#FFFFFF",
+                      color: "#3D2C4A",
+                      fontSize: "20px",
+                      fontWeight: 700,
+                      display: "grid",
+                      placeItems: "center",
+                      cursor: "pointer",
+                      flexShrink: 0,
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div style={{ position: "relative" }}>
+                  <HlsCourseVideoPlayer
+                    ref={modalPlayerRef}
+                    src={modalVideoSrc}
+                    poster={modalPoster}
+                    totalDurationSec={modalDurationSec}
+                    borderColor="#D8ECF8"
+                    ccEnabled={modalCc}
+                    onToggleCc={() => setModalCc((c) => !c)}
+                    speed={modalSpeed}
+                    onSpeedChange={setModalSpeed}
+                    isPlaying={modalPlaying}
+                    onPlayingChange={(next) => {
+                      if (next && modalTime >= MODAL_MAX_SEC) {
+                        setModalEnded(true);
+                        return;
+                      }
+                      setModalPlaying(next);
+                    }}
+                    currentTime={modalTime}
+                    onTimeUpdate={handleModalTimeUpdate}
+                    onUserSeek={handleModalUserSeek}
+                    blockedByModal={modalEnded}
+                  />
+
+                  {modalEnded && (
+                    <div style={{ position: "absolute", inset: 0, zIndex: 30, borderRadius: "24px", background: "rgba(45,30,54,0.92)", backdropFilter: "blur(6px)", color: "#FFFAF6", padding: "24px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: "12px" }}>
+                      <span style={{ background: "rgba(255,255,255,0.14)", borderRadius: "999px", padding: "4px 12px", fontSize: "12px", fontWeight: 800, color: "#F4A3B4" }}>
+                        Free 1-minute preview complete
+                      </span>
+                      <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "clamp(20px, 2.4vw, 26px)", fontWeight: 600, maxWidth: "420px", lineHeight: 1.25 }}>
+                        Unlock the full lesson &amp; 40+ interactive activities
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", justifyContent: "center", marginTop: "4px" }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            closeModal();
+                            handlePurchase();
+                          }}
+                          style={{ minHeight: "44px", padding: "0 22px", borderRadius: "999px", border: "none", background: "#C2456A", color: "#FFFFFF", fontWeight: 800, fontSize: "14px", cursor: "pointer" }}
+                        >
+                          Unlock Full Course →
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setModalEnded(false);
+                            setModalTime(0);
+                            modalPlayerRef.current?.seekTo(0);
+                            modalPlayerRef.current?.play();
+                          }}
+                          style={{ minHeight: "44px", padding: "0 18px", borderRadius: "999px", border: "1.5px solid rgba(255,255,255,0.4)", background: "transparent", color: "#FFFAF6", fontWeight: 700, fontSize: "14px", cursor: "pointer" }}
+                        >
+                          Replay preview
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px", fontSize: "13px", fontWeight: 700, color: "#5E4B6B" }}>
+                  <span>Hinglish video · English captions &amp; interactive activities inside</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeModal();
+                      handlePurchase();
+                    }}
+                    style={{ border: "none", background: "transparent", color: "#C2456A", fontWeight: 800, fontSize: "14px", cursor: "pointer", padding: 0 }}
+                  >
+                    Enroll in full course →
+                  </button>
+                </div>
+              </div>
+
+              <style>{`
+                @keyframes hnModalFade {
+                  from { opacity: 0; }
+                  to { opacity: 1; }
+                }
+                @keyframes hnModalPop {
+                  from { opacity: 0; transform: scale(0.94) translateY(10px); }
+                  to { opacity: 1; transform: scale(1) translateY(0); }
+                }
+              `}</style>
+            </div>
+          );
+        })()}
 
       </div>
     </>

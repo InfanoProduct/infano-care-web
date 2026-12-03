@@ -32,6 +32,7 @@ import {
   Sparkles,
   Lock,
   ShieldCheck,
+  Info,
 } from 'lucide-react';
 
 const INDIAN_STATES = [
@@ -130,8 +131,18 @@ function UnifiedCheckoutContent() {
   const [pincodeLoading, setPincodeLoading] = useState(false);
   const [pincodeError, setPincodeError] = useState('');
 
+  // Gift Note (enabled when ?gift=true or toggled by customer)
+  const isGiftParam = searchParams.get('gift') === 'true';
+  const [isGiftOrder, setIsGiftOrder] = useState(isGiftParam);
+  const [giftNote, setGiftNote] = useState('');
+
+  useEffect(() => {
+    if (isGiftParam) setIsGiftOrder(true);
+  }, [isGiftParam]);
+
   // Payment & Coupons
   const [paymentMethod, setPaymentMethod] = useState<'ONLINE' | 'COD'>('ONLINE');
+  const [shippingInfoOpen, setShippingInfoOpen] = useState(false);
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
   const [discountAmount, setDiscountAmount] = useState(0);
@@ -198,6 +209,23 @@ function UnifiedCheckoutContent() {
     };
   }, [queryProduct, addItem]);
 
+  // Auto-merge Book + Workbook added separately into Print Reader Bundle
+  useEffect(() => {
+    if (!catalogProducts.length || !items.length) return;
+    const slugs = new Set(items.map((i) => i.slug));
+    if (
+      slugs.has('the-awkward-age-book') &&
+      slugs.has('the-awkward-age-workbook') &&
+      !slugs.has('print-reader-bundle') &&
+      !slugs.has('complete-growth-bundle')
+    ) {
+      const printBundle = catalogProducts.find((p) => p.slug === 'print-reader-bundle');
+      if (printBundle) {
+        replaceCartItems(['the-awkward-age-book', 'the-awkward-age-workbook'], printBundle);
+      }
+    }
+  }, [items, catalogProducts, replaceCartItems]);
+
   const needsShipping = useMemo(() => cartRequiresShipping(items), [items]);
 
   // Smart Combo Upsell Offer based on current cart items
@@ -216,13 +244,36 @@ function UnifiedCheckoutContent() {
     const getPrice = (slug: string, fallback: number) =>
       catalogProducts.find((p) => p.slug === slug)?.price ?? fallback;
 
-    if (hasCombo || hasPrintBundle || hasGrowthBundle || hasDigitalBundle) return null;
-
     const getImage = (slug: string, fallback: string) =>
       catalogProducts.find((p) => p.slug === slug)?.imageUrl || fallback;
 
+    if (hasGrowthBundle || hasDigitalBundle) return null;
+
+    // 0. Print Reader Bundle -> Offer HerNext Course (Upgrade to Complete Growth Bundle ₹1,099)
+    if (hasPrintBundle && !hasHerNext) {
+      const targetPrice = getPrice('complete-growth-bundle', 1099);
+      const printBundlePrice = getPrice('print-reader-bundle', 799);
+      const coursePrice = getPrice('girlhood-hernext-foundation', 499);
+      return {
+        title: 'Add Girlhood: HerNext (Foundation) Course',
+        subtitle: 'Upgrade to Complete Growth Bundle · Instant digital course access',
+        imageUrl: getImage('girlhood-hernext-foundation', '/all-products-template/img/hernext-screen.webp'),
+        format: 'DIGITAL' as const,
+        addonPrice: Math.max(0, targetPrice - printBundlePrice),
+        regularAddonPrice: coursePrice,
+        savings: Math.max(0, printBundlePrice + coursePrice - targetPrice),
+        targetSlug: 'complete-growth-bundle',
+        revertSlug: 'print-reader-bundle',
+        removeSlugs: ['print-reader-bundle'],
+        bundleName: 'Complete Growth Bundle',
+        bundlePrice: targetPrice,
+      };
+    }
+
+    if (hasCombo) return null;
+
     // 1. Book + Workbook (added separately) -> Offer HerNext Course (Complete Growth Bundle ₹1,099)
-    if (hasBook && hasWorkbook) {
+    if (hasBook && hasWorkbook && !hasHerNext) {
       const targetPrice = getPrice('complete-growth-bundle', 1099);
       const basePrice =
         getPrice('the-awkward-age-book', 499) + getPrice('the-awkward-age-workbook', 349);
@@ -307,7 +358,7 @@ function UnifiedCheckoutContent() {
     }
 
     // 5. Only HerNext Course -> Offer eBook (Digital Starter Bundle ₹699)
-    if (hasHerNext && !hasEbook) {
+    if (hasHerNext && !hasEbook && !hasBook && !hasWorkbook) {
       const targetPrice = getPrice('digital-starter-bundle', 699);
       const ebookPrice = getPrice('the-awkward-age-ebook', 299);
       const coursePrice = getPrice('girlhood-hernext-foundation', 499);
@@ -428,16 +479,24 @@ function UnifiedCheckoutContent() {
     [items, region]
   );
 
-  const deliveryCharge = useMemo(() => {
+  const shippingCharge = useMemo(() => {
     if (!needsShipping) return 0;
     const firstPhysical = items.find(isItemPhysical);
     if (!firstPhysical) return 0;
     if (region === 'US') return firstPhysical.shippingUS ?? 0;
     if (region === 'UK') return firstPhysical.shippingUK ?? 0;
-    const base = firstPhysical.shippingIN ?? 0;
-    const cod = paymentMethod === 'COD' ? firstPhysical.codChargeIN ?? 40 : 0;
-    return base + cod;
+    if (subtotal >= 699) return 0;
+    return firstPhysical.shippingIN ?? 0;
+  }, [items, needsShipping, region, subtotal]);
+
+  const codCharge = useMemo(() => {
+    if (!needsShipping || region !== 'IN' || paymentMethod !== 'COD') return 0;
+    const firstPhysical = items.find(isItemPhysical);
+    if (!firstPhysical) return 0;
+    return firstPhysical.codChargeIN ?? 40;
   }, [items, needsShipping, region, paymentMethod]);
+
+  const deliveryCharge = shippingCharge + codCharge;
 
   const totalAmount = Math.max(0, subtotal - discountAmount + deliveryCharge);
 
@@ -537,16 +596,41 @@ function UnifiedCheckoutContent() {
           quantity: i.quantity,
         })),
         couponCode: appliedCoupon?.code || undefined,
+        comments: isGiftOrder
+          ? {
+              isGift: true,
+              giftWrap: true,
+              giftMessage: giftNote.trim() || null,
+            }
+          : undefined,
         currency: currencyCode,
         country: region,
       });
+
+      const hasEbookInOrder = items.some(
+        (i) => i.type === 'EBOOK' || i.slug.includes('ebook') || i.slug.includes('starter-bundle')
+      );
+      const hasCourseInOrder = items.some(
+        (i) => i.type === 'COURSE' || i.slug.includes('hernext') || i.slug.includes('starter-bundle')
+      );
+      const successParams = new URLSearchParams({
+        orderId: String(orderRes.id),
+        value: String(orderRes.totalAmount ?? ''),
+        item_name: items.map((i) => i.title).join(', ').slice(0, 120),
+      });
+      if (hasEbookInOrder) successParams.set('ebook', 'true');
+      if (hasCourseInOrder) successParams.set('course', 'true');
+      if (isGiftOrder) successParams.set('gift', 'true');
+      if (orderRes.paymentMethod === 'COD') successParams.set('cod', 'true');
+      const successUrl = getLocalizedLink(`/purchase-success?${successParams.toString()}`);
 
       // Cash on Delivery completes immediately
       if (orderRes.paymentMethod === 'COD') {
         clearCart();
         queryClient.invalidateQueries({ queryKey: parentOrdersSummaryQueryKey(user?.id) });
         queryClient.invalidateQueries({ queryKey: dashboardOverviewQueryKey(user?.id) });
-        router.push(getLocalizedLink(`/purchase-success?orderId=${orderRes.id}`));
+        queryClient.invalidateQueries({ queryKey: ['ebooks-library'] });
+        router.push(successUrl);
         return;
       }
 
@@ -580,7 +664,8 @@ function UnifiedCheckoutContent() {
               clearCart();
               queryClient.invalidateQueries({ queryKey: parentOrdersSummaryQueryKey(user?.id) });
               queryClient.invalidateQueries({ queryKey: dashboardOverviewQueryKey(user?.id) });
-              router.push(getLocalizedLink(`/purchase-success?orderId=${orderRes.id}`));
+              queryClient.invalidateQueries({ queryKey: ['ebooks-library'] });
+              router.push(successUrl);
             } catch (verifyErr: any) {
               setError(verifyErr?.message || 'Payment verification failed.');
               setProcessing(false);
@@ -602,7 +687,8 @@ function UnifiedCheckoutContent() {
 
       // Fallback redirect
       clearCart();
-      router.push(getLocalizedLink(`/purchase-success?orderId=${orderRes.id}`));
+      queryClient.invalidateQueries({ queryKey: ['ebooks-library'] });
+      router.push(successUrl);
     } catch (err: any) {
       setError(err?.response?.data?.message || err?.message || 'Unable to place order. Please try again.');
       setProcessing(false);
@@ -869,6 +955,49 @@ function UnifiedCheckoutContent() {
                   </div>
                 </div>
               )}
+
+              {/* Gift Note */}
+              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#EFE5DF] shadow-xs space-y-3">
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <span className="text-base font-extrabold text-[#2D1E36] block">
+                      🎁 Sending as a gift?
+                    </span>
+                    <span className="text-xs text-[#6B5B7B]">
+                      Includes gift wrap, a printed card with your message, and an invoice without prices.
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={isGiftOrder}
+                    onChange={(e) => setIsGiftOrder(e.target.checked)}
+                    className="h-5 w-5 rounded border-[#D9C6D2] accent-[#C2456A]"
+                  />
+                </label>
+
+                {isGiftOrder && (
+                  <div className="pt-2">
+                    <label
+                      htmlFor="checkout-gift-note"
+                      className="block text-xs font-extrabold text-[#3D2C4A] mb-1.5"
+                    >
+                      Special message for the gift card
+                    </label>
+                    <textarea
+                      id="checkout-gift-note"
+                      rows={3}
+                      maxLength={300}
+                      value={giftNote}
+                      onChange={(e) => setGiftNote(e.target.value)}
+                      placeholder="Write a warm note for her (e.g. Happy Birthday! Proud of the girl you're becoming 💜)"
+                      className="w-full rounded-2xl border border-[#E6DCE4] bg-[#FFFAF6] px-4 py-3 text-sm text-[#2D1E36] placeholder:text-[#9A8AA3] focus:border-[#C2456A] focus:outline-none"
+                    />
+                    <div className="mt-1 text-right text-[11px] font-semibold text-[#8A7896]">
+                      {giftNote.length}/300
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {/* Payment Method */}
               <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#EFE5DF] shadow-xs space-y-4">
@@ -1284,11 +1413,46 @@ function UnifiedCheckoutContent() {
                     </div>
                   )}
                   <div className="flex justify-between text-[#5A4369]">
-                    <span>{needsShipping ? 'Shipping & Handling' : 'Digital Delivery'}</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>{needsShipping ? 'Shipping' : 'Digital Delivery'}</span>
+                      {needsShipping && (
+                        <span className="relative inline-flex items-center group">
+                          <button
+                            type="button"
+                            onClick={() => setShippingInfoOpen((prev) => !prev)}
+                            onBlur={() => setShippingInfoOpen(false)}
+                            aria-label="Shipping charge information"
+                            title="No shipping charges above ₹599 order"
+                            className="inline-flex items-center justify-center text-[#8B759A] hover:text-[#2D1E36] focus:outline-none cursor-pointer"
+                          >
+                            <Info className="w-3.5 h-3.5" />
+                          </button>
+                          <span
+                            role="tooltip"
+                            className={`absolute left-1/2 -translate-x-1/2 bottom-full mb-2 z-20 w-max max-w-[220px] rounded-lg bg-[#2D1E36] px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-lg transition-opacity duration-150 ${
+                              shippingInfoOpen
+                                ? 'opacity-100 pointer-events-auto'
+                                : 'opacity-0 pointer-events-none group-hover:opacity-100'
+                            }`}
+                          >
+                            No shipping charges above ₹599 order
+                          </span>
+                        </span>
+                      )}
+                    </span>
                     <span className="font-bold text-[#2F7F62]">
-                      {deliveryCharge > 0 ? `${currencySymbol}${deliveryCharge}` : 'FREE'}
+                      {shippingCharge > 0 ? `${currencySymbol}${shippingCharge}` : 'FREE'}
                     </span>
                   </div>
+                  {codCharge > 0 && (
+                    <div className="flex justify-between text-[#5A4369]">
+                      <span>COD Charge</span>
+                      <span className="font-bold text-[#5A4369]">
+                        {currencySymbol}
+                        {codCharge.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-lg font-black text-[#2D1E36] pt-2 border-t border-dashed border-[#E2D6DE]">
                     <span>Total</span>
                     <span>

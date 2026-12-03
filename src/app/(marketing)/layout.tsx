@@ -49,7 +49,7 @@ export default function MarketingLayout({
         </Suspense>
       )}
 
-      <main className={`flex-1 w-full ${!isPortal && !isSchoolLanding ? "pt-20" : ""}`}>
+      <main className="flex-1 w-full">
         {children}
       </main>
 

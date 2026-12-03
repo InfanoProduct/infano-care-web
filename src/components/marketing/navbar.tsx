@@ -1,210 +1,309 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
-import { Menu, X, ShoppingBag } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { ChevronDown, Menu, ShoppingBag, User, X } from 'lucide-react';
 import { useAuthStore } from '@/store/auth-store';
 import { useCartStore } from '@/store/cart-store';
 import { useRegion } from '@/hooks/use-region';
-import { motion } from 'framer-motion';
+import { InfanoLogo } from './InfanoLogo';
+import { NAV_CATEGORIES, type NavCategory } from './navbar-data';
 
-const navLinks = [
-  { name: 'Home', href: '/' },
-  { name: 'Ecosystem', href: '/ecosystem' },
-  { name: 'Schools', href: '/schools' },
-  { name: 'Parents', href: '/parents' },
-  { name: 'All Products', href: '/all-products' },
-  { name: 'Circle', href: '/the-support-circle' },
-  { name: 'Book', href: '/gigi-the-awkward-age-book' },
-  { name: 'Blog', href: '/blog' },
-  { name: 'Course', href: '/course/girlhood-hernext' },
-  { name: 'About', href: '/about' },
-];
+const emptySubscribe = () => () => {};
 
 export function MarketingNavbar() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<NavCategory['id'] | null>(null);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
   const pathname = usePathname();
-  const router = useRouter();
+  const [prevPathname, setPrevPathname] = useState(pathname);
   const { isAuthenticated } = useAuthStore();
   const { items: cartItems, openCart } = useCartStore();
-  const [mounted, setMounted] = useState(false);
-  const { region, getLocalizedLink } = useRegion();
+  const { getLocalizedLink } = useRegion();
 
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setOpenMenu(null);
+    setMobileDrawerOpen(false);
+  }
+
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
+  const cartCount = mounted
+    ? cartItems.reduce((sum, item) => sum + item.quantity, 0)
+    : 0;
+
+  const cleanPath = (pathname || '/').replace(/^\/en-(us|uk)/, '') || '/';
+
+  // Close mega-menu on Escape
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const cartCount = mounted ? cartItems.reduce((sum, item) => sum + item.quantity, 0) : 0;
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenMenu(null);
+        setMobileDrawerOpen(false);
+      }
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Clean pathname for matching active state correctly in subpaths
-  const cleanPath = pathname.replace(/^\/en-(us|uk)/, '') || '/';
+  // Track scroll progress for bottom indicator bar
+  useEffect(() => {
+    const updateProgress = () => {
+      const doc = document.documentElement;
+      const scrollTop = window.scrollY || doc.scrollTop;
+      const maxScroll = doc.scrollHeight - doc.clientHeight;
+      setScrollProgress(maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0);
+    };
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
+    };
+  }, []);
 
   return (
     <>
+      {/* Top Announcement Bar */}
+      <div className="bg-[#2E2240] text-white text-[13px] sm:text-[14px] font-bold text-center py-2 px-4">
+        New:{' '}
+        <Link
+          href={getLocalizedLink('/gigi-the-awkward-age-ebook')}
+          className="text-[#F4A3B4] underline decoration-[#F4A3B4]/60 underline-offset-2 hover:text-white transition-colors"
+        >
+          The Awkward Age eBook with activities
+        </Link>{' '}
+        · opens the minute you pay · Free delivery over ₹599
+      </div>
+
+      {/* Sticky Glass Header */}
       <header
-        className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-b border-slate-100 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.01),0_10px_20px_-2px_rgba(0,0,0,0.005)] py-2"
+        onMouseLeave={() => setOpenMenu(null)}
+        className="sticky top-0 z-50 bg-[#FFFAF6]/95 backdrop-blur-md border-b border-[#F1E4E8]"
       >
-        {/* Top brand line indicator */}
-        <div className="absolute top-0 left-0 right-0 h-[2.5px] bg-linear-to-r from-primary via-primary-light to-accent" />
+        {/* Scroll Progress Bar */}
+        <span
+          aria-hidden="true"
+          style={{ transform: `scaleX(${scrollProgress})` }}
+          className="pointer-events-none absolute left-0 -bottom-[2px] h-[3px] w-full origin-left bg-gradient-to-r from-[#F4A3B4] via-[#B79CE6] to-[#8ED1A8] transition-transform duration-75"
+        />
 
-        <div className="max-w-360 mx-auto px-6 md:px-12 lg:px-24 flex items-center justify-between gap-4">
-          {/* Left Column: Logo */}
-          <div className="flex-1 flex items-center justify-start">
-            <Link href={getLocalizedLink('/')} className="relative z-50 shrink-0 group w-40 md:w-48 lg:w-52 h-12 md:h-14 lg:h-16 flex items-center -ml-2">
-              <Image
-                src="/logo/infano-logo-for-light-bg.png"
-                alt="Infano"
-                fill
-                sizes="(max-width: 768px) 160px, (max-width: 1024px) 192px, 208px"
-                className="object-contain object-left transition-transform group-hover:scale-102 lg:translate-y-0.5"
-                priority
-              />
-            </Link>
-          </div>
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3.5">
+          {/* Logo */}
+          <InfanoLogo href={getLocalizedLink('/')} variant="light" />
 
-          {/* Center Column: Desktop Navigation (perfectly centered relative to viewport) */}
-          <div className="flex-initial hidden xl:flex justify-center">
-                <nav className="flex items-center gap-1 bg-white/80 p-1 rounded-full border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.02)] backdrop-blur-md">
-                  {navLinks.map((link) => {
-                    const isActive = link.href === '/'
-                      ? cleanPath === '/'
-                      : cleanPath.startsWith(link.href);
-                    return (
-                      <Link
-                        key={link.name}
-                        href={getLocalizedLink(link.href)}
-                        className={`relative inline-flex items-center justify-center text-xs xl:text-[13px] px-4 py-2 rounded-full transition-all duration-300 whitespace-nowrap z-10 ${isActive
-                          ? 'text-white font-bold'
-                          : 'text-slate-600 hover:text-primary font-medium hover:bg-slate-50/60'
-                          }`}
-                      >
-                        {isActive && (
-                          <motion.div
-                            layoutId="active-pill"
-                            className="absolute inset-0 bg-primary rounded-full -z-10 shadow-sm"
-                            transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-                          />
-                        )}
-                        {link.name}
-                      </Link>
-                    );
-                  })}
-                </nav>
-              </div>
+          {/* Desktop Navigation with Mega Menus */}
+          <nav className="hidden lg:block" aria-label="Main">
+            <ul className="list-none m-0 p-0 flex items-center gap-0.5">
+              {NAV_CATEGORIES.map((category) => {
+                const isOpen = openMenu === category.id;
+                const isRouteActive = category.matchPrefixes.some((prefix) =>
+                  cleanPath.startsWith(prefix)
+                );
 
-              {/* Right Column: Desktop CTAs & Mobile Toggle */}
-              <div className="flex-1 flex items-center justify-end gap-4">
-                {/* Desktop CTAs */}
-                <div className="hidden xl:flex items-center gap-3 xl:gap-4">
-                  <button
-                    onClick={openCart}
-                    aria-label="Open shopping cart"
-                    className="relative p-2.5 rounded-full border border-[#E6DCE4] bg-white hover:bg-[#FDEFF0] text-[#2D1E36] transition-colors"
-                  >
-                    <ShoppingBag size={18} />
-                    {cartCount > 0 && (
-                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C2456A] text-white text-[10px] font-extrabold flex items-center justify-center">
-                        {cartCount}
-                      </span>
-                    )}
-                  </button>
-                  {isAuthenticated ? (
-                    <Link
-                      href={getLocalizedLink('/dashboard')}
-                      className="text-xs xl:text-[13px] px-6 py-2.5 rounded-full bg-linear-to-r from-primary to-primary-light text-white font-bold transition-all duration-300 whitespace-nowrap shadow-md shadow-primary/10 hover:shadow-lg hover:shadow-primary/20 hover:scale-[1.03] hover:-translate-y-px active:scale-[0.97] border-none"
-                    >
-                      Go to Workspace &rarr;
-                    </Link>
-                  ) : (
-                    <Link
-                      href={getLocalizedLink('/login')}
-                      className="text-xs xl:text-[13px] px-6 py-2.5 rounded-full bg-linear-to-r from-primary to-primary-light text-white font-bold transition-all duration-300 whitespace-nowrap shadow-md shadow-primary/10 hover:shadow-lg hover:shadow-primary/20 hover:scale-[1.03] hover:-translate-y-px active:scale-[0.97] border-none"
-                    >
-                      Login
-                    </Link>
-                  )}
-                </div>
-
-                {/* Mobile Menu Toggle & Cart */}
-                <div className="xl:hidden flex items-center gap-2">
-                  <button
-                    onClick={openCart}
-                    aria-label="Open shopping cart"
-                    className="relative p-2 rounded-full text-foreground"
-                  >
-                    <ShoppingBag size={20} />
-                    {cartCount > 0 && (
-                      <span className="absolute top-0 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-[#C2456A] text-white text-[10px] font-extrabold flex items-center justify-center">
-                        {cartCount}
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    className="p-2 text-foreground z-50"
-                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                  >
-                    {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-                  </button>
-                </div>
-              </div>
-        </div>
-      </header>
-
-      {/* Mobile Menu (Rendered outside header to avoid backdrop-filter stacking context bugs) */}
-      {
-        mobileMenuOpen && (
-          <div className="xl:hidden fixed inset-0 z-40 bg-white pt-24 px-6 flex flex-col gap-6 overflow-y-auto">
-            <nav className="flex flex-col gap-4">
-              {navLinks.map((link) => {
-                const isActive = link.href === '/'
-                  ? cleanPath === '/'
-                  : cleanPath.startsWith(link.href);
                 return (
-                  <Link
-                    key={link.name}
-                    href={getLocalizedLink(link.href)}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`text-lg font-medium pb-2 border-b border-border ${isActive ? 'text-primary' : 'text-foreground'
-                      }`}
+                  <li
+                    key={category.id}
+                    className="relative"
+                    onMouseEnter={() => setOpenMenu(category.id)}
                   >
-                    {link.name}
-                  </Link>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenMenu((prev) => (prev === category.id ? null : category.id))
+                      }
+                      aria-expanded={isOpen}
+                      className={`min-h-[44px] px-3.5 inline-flex items-center gap-1.5 rounded-full font-bold text-[15px] transition-colors cursor-pointer ${
+                        isOpen || isRouteActive
+                          ? 'bg-[#FDEFF0] text-[#A8365A]'
+                          : 'bg-transparent text-[#3D2C4A] hover:bg-[#FDEFF0]/60'
+                      }`}
+                    >
+                      <span>{category.label}</span>
+                      <ChevronDown
+                        size={14}
+                        strokeWidth={2.5}
+                        aria-hidden="true"
+                        className={`transition-transform duration-200 ${
+                          isOpen ? 'rotate-180' : 'rotate-0'
+                        }`}
+                      />
+                    </button>
+
+                    {isOpen && (
+                      <div
+                        className={`hm-megain absolute top-[calc(100%+10px)] ${category.offsetClass} z-[60] bg-white border border-[#F1E4E8] rounded-[26px] p-[18px] shadow-[0_30px_60px_rgba(46,34,64,0.18)]`}
+                      >
+                        <div className="flex gap-[22px] items-stretch">
+                          {category.columns.map((col) => (
+                            <div
+                              key={col.heading}
+                              className="flex flex-col gap-0.5 min-w-[210px]"
+                            >
+                              <span className="text-[11px] font-black tracking-[0.12em] text-[#9A8AA3] px-2.5 pb-1.5">
+                                {col.heading}
+                              </span>
+                              {col.items.map((item) => (
+                                <Link
+                                  key={item.title}
+                                  href={getLocalizedLink(item.href)}
+                                  onClick={() => setOpenMenu(null)}
+                                  className="flex flex-col px-2.5 py-2 rounded-[14px] no-underline text-[#3D2C4A] hover:bg-[#FDEFF0] transition-colors"
+                                >
+                                  <strong className="text-[15px] font-bold">
+                                    {item.title}
+                                  </strong>
+                                  <span className="text-[12.5px] text-[#6E5B7A]">
+                                    {item.subtitle}
+                                  </span>
+                                </Link>
+                              ))}
+                            </div>
+                          ))}
+
+                          {category.feature && (
+                            <Link
+                              href={getLocalizedLink(category.feature.href)}
+                              onClick={() => setOpenMenu(null)}
+                              style={{ background: category.feature.bg }}
+                              className="hm-lift2 relative overflow-hidden w-[230px] shrink-0 rounded-[22px] p-[18px] no-underline text-[#3D2C4A] flex flex-col gap-1"
+                            >
+                              <span
+                                aria-hidden="true"
+                                className="hm-wob absolute -right-10 -bottom-10 w-[130px] h-[130px] bg-white/60 pointer-events-none"
+                              />
+                              <span className="relative text-[11px] font-black tracking-[0.1em] text-[#A8365A]">
+                                {category.feature.badge}
+                              </span>
+                              <strong className="relative font-[var(--font-fraunces)] text-[21px] leading-[1.1] font-black">
+                                {category.feature.title}
+                              </strong>
+                              <span className="relative text-[13px] font-bold">
+                                {category.feature.subtitle}
+                              </span>
+                              <span className="relative mt-auto pt-2 font-black text-[#A8365A]">
+                                Go →
+                              </span>
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </li>
                 );
               })}
-            </nav>
-            <div className="flex flex-col gap-4 mt-6 pb-12">
-              {isAuthenticated ? (
-                <Link
-                  href={getLocalizedLink('/dashboard')}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="btn-primary w-full text-center"
-                >
-                  Go to Workspace &rarr;
-                </Link>
-              ) : (
-                <Link
-                  href={getLocalizedLink('/login')}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="btn-primary w-full text-center"
-                >
-                  Login
-                </Link>
-              )}
+            </ul>
+          </nav>
+
+          {/* Right Actions */}
+          <div className="flex items-center gap-2">
+            {isAuthenticated ? (
+              <Link
+                href={getLocalizedLink('/dashboard')}
+                className="hidden lg:inline-flex min-h-[44px] px-3 items-center gap-1.5 font-extrabold text-[15px] text-[#3D2C4A] no-underline hover:text-[#A8365A] transition-colors"
+              >
+                <User size={18} strokeWidth={2.2} aria-hidden="true" />
+                <span>Workspace</span>
+              </Link>
+            ) : (
+              <Link
+                href={getLocalizedLink('/login')}
+                className="hidden lg:inline-flex min-h-[44px] px-3 items-center gap-1.5 font-extrabold text-[15px] text-[#3D2C4A] no-underline hover:text-[#A8365A] transition-colors"
+              >
+                <User size={18} strokeWidth={2.2} aria-hidden="true" />
+                <span>Log in</span>
+              </Link>
+            )}
+
+            <button
+              type="button"
+              onClick={openCart}
+              aria-label={`Cart, ${cartCount} items`}
+              className="relative w-[46px] h-[46px] rounded-full bg-white border-[1.5px] border-[#E9DDE6] grid place-items-center text-[#3D2C4A] hover:bg-[#FDEFF0] transition-colors cursor-pointer"
+            >
+              <ShoppingBag size={20} strokeWidth={2} aria-hidden="true" />
+              <span className="absolute -top-[3px] -right-[3px] min-w-[20px] h-[20px] px-1 rounded-full bg-[#C2456A] text-white text-[11px] font-black grid place-items-center">
+                {cartCount}
+              </span>
+            </button>
+
+            <Link
+              href={getLocalizedLink('/parents/quiz')}
+              className="hidden lg:inline-flex min-h-[46px] px-5 rounded-full bg-[#C2456A] text-white font-extrabold text-[15px] no-underline items-center shadow-[0_8px_18px_rgba(194,69,106,0.3)] hover:bg-[#a8365a] transition-colors"
+            >
+              Find her stage
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen((prev) => !prev)}
+              aria-expanded={mobileDrawerOpen}
+              aria-label="Menu"
+              className="lg:hidden w-[46px] h-[46px] rounded-full border-none bg-[#3D2C4A] text-white grid place-items-center cursor-pointer"
+            >
+              {mobileDrawerOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Drawer */}
+        {mobileDrawerOpen && (
+          <div className="lg:hidden hm-megain px-5 pb-5 pt-1 bg-white border-t border-[#F1E4E8] max-h-[calc(100vh-110px)] overflow-y-auto">
+            {NAV_CATEGORIES.map((category) => (
+              <details
+                key={category.id}
+                className="border-b border-[#F1E4E8] group"
+              >
+                <summary className="min-h-[56px] flex items-center justify-between font-extrabold text-[17px] text-[#3D2C4A] cursor-pointer list-none">
+                  <span>{category.label}</span>
+                  <span aria-hidden="true" className="text-xl font-bold text-[#9A8AA3]">
+                    +
+                  </span>
+                </summary>
+                <div className="pb-3 flex flex-col">
+                  {category.columns.flatMap((col) =>
+                    col.items.map((item) => (
+                      <Link
+                        key={`${col.heading}-${item.title}`}
+                        href={getLocalizedLink(item.href)}
+                        onClick={() => setMobileDrawerOpen(false)}
+                        className="min-h-[44px] flex items-center px-2 text-[#3D2C4A] no-underline font-semibold hover:text-[#A8365A]"
+                      >
+                        {item.title}
+                      </Link>
+                    ))
+                  )}
+                </div>
+              </details>
+            ))}
+
+            <div className="grid grid-cols-2 gap-2.5 mt-3.5">
+              <Link
+                href={getLocalizedLink(isAuthenticated ? '/dashboard' : '/login')}
+                onClick={() => setMobileDrawerOpen(false)}
+                className="min-h-[50px] px-4 rounded-full border-2 border-[#3D2C4A] bg-transparent text-[#3D2C4A] font-extrabold text-[16px] no-underline inline-flex items-center justify-center"
+              >
+                {isAuthenticated ? 'Workspace' : 'Log in'}
+              </Link>
+              <Link
+                href={getLocalizedLink('/parents/quiz')}
+                onClick={() => setMobileDrawerOpen(false)}
+                className="min-h-[50px] px-4 rounded-full bg-[#C2456A] text-white font-extrabold text-[16px] no-underline inline-flex items-center justify-center"
+              >
+                Find her stage
+              </Link>
             </div>
           </div>
-        )
-      }
+        )}
+      </header>
     </>
   );
 }

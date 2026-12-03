@@ -6,6 +6,7 @@ import { useCartStore } from '@/store/cart-store';
 import { apiClient } from '@/lib/api-client';
 import { FloatingCartOfferWidget } from '../all-products/FloatingCartOfferWidget';
 import {
+  FALLBACK_STAGE_PRODUCTS,
   IMG_BASE,
   PARENT_CATALOG,
   type ParentCatalogItem,
@@ -33,25 +34,36 @@ function toFallbackCartItem(item: ParentCatalogItem) {
   };
 }
 
-export function ParentsLandingPage() {
+interface ParentsLandingPageProps {
+  initialProducts?: Product[];
+}
+
+export function ParentsLandingPage({ initialProducts }: ParentsLandingPageProps = {}) {
   const { items: cartItems, addItem, openCart } = useCartStore();
-  const [backendProducts, setBackendProducts] = useState<Product[]>([]);
+  const [backendProducts, setBackendProducts] = useState<Product[]>(
+    initialProducts && initialProducts.length > 0 ? initialProducts : FALLBACK_STAGE_PRODUCTS
+  );
   const [reservedIds, setReservedIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
+    if (initialProducts && initialProducts.length > 0) {
+      ShopService.seedProductsCache(initialProducts);
+    }
     let active = true;
     ShopService.getProducts()
       .then((res) => {
         if (!active) return;
-        setBackendProducts(Array.isArray(res) ? res : []);
+        if (Array.isArray(res) && res.length > 0) {
+          setBackendProducts(res);
+        }
       })
       .catch(() => {
-        // Fallback silently to PARENT_CATALOG metadata if offline
+        // Keep initialProducts / FALLBACK_STAGE_PRODUCTS if offline
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialProducts]);
 
   const backendBySlug = useMemo(() => {
     const map = new Map<string, Product>();

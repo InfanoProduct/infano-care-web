@@ -9,6 +9,7 @@ import {
   type ReserveProductTarget,
 } from '@/components/shop/ReserveProductModal';
 import {
+  FALLBACK_STAGE_PRODUCTS,
   IMG_BASE,
   QUIZ_QUESTIONS,
   STAGES,
@@ -23,19 +24,28 @@ interface QuizAnswers {
   who?: string;
 }
 
-export function ParentsQuizPage() {
+interface ParentsQuizPageProps {
+  initialProducts?: Product[];
+}
+
+export function ParentsQuizPage({ initialProducts }: ParentsQuizPageProps = {}) {
   const { items: cartItems, addItem, openCart } = useCartStore();
-  const [backendProducts, setBackendProducts] = useState<Product[]>([]);
+  const [backendProducts, setBackendProducts] = useState<Product[]>(
+    initialProducts && initialProducts.length > 0 ? initialProducts : FALLBACK_STAGE_PRODUCTS
+  );
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<QuizAnswers>({});
   const [reserveTarget, setReserveTarget] = useState<ReserveProductTarget | null>(null);
   const [reservedIds, setReservedIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
+    if (initialProducts && initialProducts.length > 0) {
+      ShopService.seedProductsCache(initialProducts);
+    }
     let active = true;
     ShopService.getProducts()
       .then((res) => {
-        if (active && Array.isArray(res)) {
+        if (active && Array.isArray(res) && res.length > 0) {
           setBackendProducts(res);
         }
       })
@@ -43,7 +53,7 @@ export function ParentsQuizPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialProducts]);
 
   const backendBySlug = useMemo(() => {
     const map = new Map<string, Product>();

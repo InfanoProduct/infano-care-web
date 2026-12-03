@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import { ParentsLandingPage } from '@/features/marketing/components/sections/parents-v2/ParentsLandingPage';
+import { ShopService } from '@/services/shop.service';
 
 export const metadata: Metadata = {
   title: {
@@ -143,7 +144,8 @@ const parentFaqSchema = {
   ]
 };
 
-export default function ParentsPage() {
+export default async function ParentsPage() {
+  const initialProducts = await ShopService.getProductsServer();
   return (
     <div className="flex flex-col min-h-screen">
       <script
@@ -154,7 +156,7 @@ export default function ParentsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(parentFaqSchema) }}
       />
-      <ParentsLandingPage />
+      <ParentsLandingPage initialProducts={initialProducts} />
     </div>
   );
 }

@@ -96,9 +96,58 @@ export interface OrderResponse {
   paypalClientId?: string;
 }
 
+let cachedProducts: Product[] | null = null;
+let cachedProductsExpiry = 0;
+let productsInFlight: Promise<Product[]> | null = null;
+const PRODUCTS_CACHE_TTL_MS = 60_000;
+
 export const ShopService = {
+  seedProductsCache(products: Product[]) {
+    if (Array.isArray(products) && products.length > 0) {
+      cachedProducts = products;
+      cachedProductsExpiry = Date.now() + PRODUCTS_CACHE_TTL_MS;
+    }
+  },
+
   async getProducts(): Promise<Product[]> {
-    return apiClient.get<Product[]>('/shop/products');
+    if (cachedProducts && Date.now() < cachedProductsExpiry) {
+      return cachedProducts;
+    }
+    if (productsInFlight) {
+      return productsInFlight;
+    }
+
+    productsInFlight = apiClient
+      .get<Product[]>('/shop/products')
+      .then((res) => {
+        const list = Array.isArray(res) ? res : [];
+        if (list.length > 0) {
+          cachedProducts = list;
+          cachedProductsExpiry = Date.now() + PRODUCTS_CACHE_TTL_MS;
+        }
+        return list;
+      })
+      .finally(() => {
+        productsInFlight = null;
+      });
+
+    return productsInFlight;
+  },
+
+  async getProductsServer(): Promise<Product[]> {
+    const baseUrl =
+      process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4005/api';
+    try {
+      const res = await fetch(`${baseUrl}/shop/products`, {
+        next: { revalidate: 60 },
+        signal: AbortSignal.timeout(2500),
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
   },
 
   async getProduct(idOrSlug: string): Promise<Product> {

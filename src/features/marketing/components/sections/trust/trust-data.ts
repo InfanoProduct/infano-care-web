@@ -6,6 +6,8 @@ export interface ExpertMember {
   reviews: string;
   bg: string;
   ink: string;
+  imageSrc: string;
+  objectPosition: string;
 }
 
 export const EXPERTS: ExpertMember[] = [
@@ -17,15 +19,8 @@ export const EXPERTS: ExpertMember[] = [
     reviews: 'Periods, puberty and body changes',
     bg: '#FBD3DC',
     ink: '#7A1F3D',
-  },
-  {
-    initials: 'S',
-    name: 'Sanjivani',
-    role: 'Psychologist',
-    specialty: 'Adolescent mental health',
-    reviews: 'Feelings, friendships and pressure',
-    bg: '#E3DAF5',
-    ink: '#4A3585',
+    imageSrc: '/home-template/img/expert-isha.webp',
+    objectPosition: '50% 20%',
   },
   {
     initials: 'GL',
@@ -35,6 +30,8 @@ export const EXPERTS: ExpertMember[] = [
     reviews: 'Safety, boundaries and talking to parents',
     bg: '#D4EFE4',
     ink: '#1F6B50',
+    imageSrc: '/home-template/img/expert-gazal.webp',
+    objectPosition: '50% 18%',
   },
   {
     initials: 'JM',
@@ -44,6 +41,8 @@ export const EXPERTS: ExpertMember[] = [
     reviews: 'Food, energy and growing bodies',
     bg: '#FFF4C7',
     ink: '#7A5A10',
+    imageSrc: '/home-template/img/expert-jasika.webp',
+    objectPosition: '50% 15%',
   },
   {
     initials: 'SC',
@@ -53,6 +52,8 @@ export const EXPERTS: ExpertMember[] = [
     reviews: 'Confidence, voice and communication',
     bg: '#D8ECF8',
     ink: '#1F4F7A',
+    imageSrc: '/home-template/img/expert-shipra.webp',
+    objectPosition: '50% 14%',
   },
 ];
 

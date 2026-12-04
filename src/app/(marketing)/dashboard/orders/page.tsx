@@ -2,28 +2,24 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useQueryClient } from "@tanstack/react-query";
-import { Download, Gift, ShoppingBag } from "lucide-react";
-import { ParentSpaceSubHeader } from "@/components/parent/ParentSpaceSubHeader";
-import { ParentSpaceService } from "@/services/parent-space.service";
-import { useAuthStore } from "@/store/auth-store";
 import {
-  parentOrdersSummaryQueryKey,
-  useParentOrdersSummary,
-} from "@/hooks/use-parent-space-data";
+  BookOpen,
+  Download,
+  Gift,
+  Package,
+  ShoppingBag,
+  Sparkles,
+} from "lucide-react";
+import { ParentSpaceSubHeader } from "@/components/parent/ParentSpaceSubHeader";
+import { useAuthStore } from "@/store/auth-store";
+import { useParentOrdersSummary } from "@/hooks/use-parent-space-data";
 import { InvoiceModal } from "@/components/common/InvoiceModal";
-import { getCurrencySymbol } from "@/lib/utils";
-import { toast } from "react-hot-toast";
+import {
+  normalizeParentOrders,
+  type UnifiedParentOrder,
+} from "@/features/parent/lib/orders-utils";
 
-const REFUND_REASONS = [
-  "Not right for my daughter",
-  "Technical problem",
-  "Bought by mistake",
-  "Too expensive",
-  "Other",
-];
-
-function getBookStepIndex(status?: string): number {
+function getBookStepIndex(status?: string | null): number {
   switch ((status || "").toUpperCase()) {
     case "PLACED":
       return 0;
@@ -43,14 +39,14 @@ function OrdersLoadingSkeleton() {
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start" aria-hidden="true">
       <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-5">
         {[0, 1].map((item) => (
-          <section key={item} className="overflow-hidden rounded-[24px] border border-[#F1E4E8] bg-white">
-            <div className="flex items-center gap-4 bg-[#EAF7F1] p-5">
-              <div className="h-12 w-11 shrink-0 rounded bg-white/70 animate-pulse" />
+          <section key={item} className="overflow-hidden rounded-xl border border-[#EDE2E9] bg-white">
+            <div className="flex items-center gap-4 bg-[#F6F0FC] p-5">
+              <div className="h-12 w-12 shrink-0 rounded-lg bg-white/70 animate-pulse" />
               <div className="flex-1 space-y-2">
-                <div className="h-3 w-24 rounded bg-[#D4E9DE] animate-pulse" />
-                <div className="h-5 w-2/3 rounded bg-[#D4E9DE] animate-pulse" />
+                <div className="h-3 w-24 rounded bg-[#E3D3EE] animate-pulse" />
+                <div className="h-5 w-2/3 rounded bg-[#E3D3EE] animate-pulse" />
               </div>
-              <div className="h-8 w-20 rounded bg-[#D4E9DE] animate-pulse" />
+              <div className="h-8 w-20 rounded bg-[#E3D3EE] animate-pulse" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5">
               {[0, 1, 2].map((detail) => (
@@ -60,157 +56,63 @@ function OrdersLoadingSkeleton() {
                 </div>
               ))}
             </div>
-            <div className="mx-5 mb-5 h-10 w-40 rounded-full bg-[#F1E4E8] animate-pulse" />
+            <div className="mx-5 mb-5 h-10 w-40 rounded-lg bg-[#F1E4E8] animate-pulse" />
           </section>
         ))}
       </div>
-      <aside className="lg:col-span-5 xl:col-span-4 rounded-[24px] border border-[#F1E4E8] bg-white p-5">
+      <aside className="lg:col-span-5 xl:col-span-4 rounded-xl border border-[#EDE2E9] bg-white p-5">
         <div className="h-5 w-52 rounded bg-[#F1E4E8] animate-pulse" />
         <div className="mt-5 h-4 w-full rounded bg-[#F1E4E8] animate-pulse" />
         <div className="mt-3 h-3 w-4/5 rounded bg-[#F1E4E8] animate-pulse" />
-        <div className="mt-6 h-10 w-full rounded-full bg-[#F1E4E8] animate-pulse" />
+        <div className="mt-6 h-10 w-full rounded-lg bg-[#F1E4E8] animate-pulse" />
       </aside>
       <div role="status" className="sr-only">Loading orders and billing</div>
     </div>
   );
 }
 
+function getCategoryHeaderStyle(category: UnifiedParentOrder["category"]) {
+  if (category === "DIGITAL") {
+    return {
+      headerBg: "bg-[#F6F0FC]",
+      kickerColor: "text-[#674B9B]",
+      badgeLabel: "DIGITAL ACCESS",
+      badgeBg: "bg-[#EFE4FB] text-[#4F3680]",
+    };
+  }
+  if (category === "HYBRID") {
+    return {
+      headerBg: "bg-[#FFF4C7]/65",
+      kickerColor: "text-[#7A5A10]",
+      badgeLabel: "PRINT + DIGITAL",
+      badgeBg: "bg-[#FFF4C7] text-[#7A5A10]",
+    };
+  }
+  return {
+    headerBg: "bg-[#EAF7F1]",
+    kickerColor: "text-[#24735A]",
+    badgeLabel: "PHYSICAL PARCEL",
+    badgeBg: "bg-[#D4EFE4] text-[#24735A]",
+  };
+}
+
 export default function ParentOrdersPage() {
   const { user } = useAuthStore();
-  const queryClient = useQueryClient();
   const {
     data: ordersSummary,
     isPending: loading,
     isError,
     refetch,
   } = useParentOrdersSummary(user?.id);
-  const orders = ordersSummary?.orders || [];
-  const courseEnrollments = ordersSummary?.courseEnrollments || ordersSummary?.lmsEnrollments || [];
-  const programEnrollments = ordersSummary?.programEnrollments || [];
   const learnerName = ordersSummary?.learners?.[0]?.name || "your daughter";
 
   // Invoice modal
   const [activeInvoice, setActiveInvoice] = useState<{
     type: "PROGRAM" | "BOOK";
-    data: any;
+    data: UnifiedParentOrder["raw"];
   } | null>(null);
 
-  // Refund sidebar state
-  const [refundStage, setRefundStage] = useState<"idle" | "form" | "requested">("idle");
-  const [selectedReason, setSelectedReason] = useState(REFUND_REASONS[0]);
-  const [refundFeedback, setRefundFeedback] = useState("");
-  const [dataOption, setDataOption] = useState<"keep" | "delete">("keep");
-  const [submittingRefund, setSubmittingRefund] = useState(false);
-  const [createdRefund, setCreatedRefund] = useState<any>(null);
-
-  // Unified list of orders & enrollments
-  const unifiedOrders = [
-    ...orders.map((o) => ({
-      kind: "BOOK" as const,
-      id: o.id,
-      orderCode: o.id.slice(-8).toUpperCase(),
-      title:
-        o.items?.map((it: any) => `${it.book?.title || "Gigi Book"} (×${it.quantity})`).join(", ") ||
-        "The Gigi Book",
-      amount: o.totalAmount,
-      currencySymbol: getCurrencySymbol(o),
-      statusLabel:
-        o.paymentStatus === "REFUNDED"
-          ? "Refunded"
-          : o.paymentStatus === "COMPLETED"
-          ? "Paid"
-          : o.orderStatus || "Placed",
-      createdAt: new Date(o.createdAt),
-      paymentMethod: o.paypalOrderId ? "PayPal" : o.paymentMethod === "COD" ? "Cash on delivery" : "UPI / Card via Razorpay",
-      accessText: "Physical delivery",
-      hasBookDelivery: true,
-      orderStatus: o.orderStatus,
-      addressText: [o.shippingAddress, o.city, o.pincode].filter(Boolean).join(", "),
-      raw: o,
-      refundRequest: o.refundRequest || null,
-    })),
-    ...courseEnrollments.map((e) => ({
-      kind: "COURSE" as const,
-      id: e.id,
-      orderCode: e.id.slice(-8).toUpperCase(),
-      title: e.course?.title || "Girlhood: HerNext",
-      amount: e.pricePaid || 0,
-      currencySymbol: e.currency === "USD" ? "$" : e.currency === "GBP" ? "£" : "₹",
-      statusLabel: e.status === "ACTIVE" ? "Paid" : e.status,
-      createdAt: new Date(e.createdAt),
-      paymentMethod: "Online payment",
-      accessText: `Lifetime · ${learnerName}`,
-      hasBookDelivery: false,
-      orderStatus: null,
-      addressText: "",
-      raw: e,
-      refundRequest: null,
-    })),
-    ...programEnrollments.map((p) => ({
-      kind: "PROGRAM" as const,
-      id: p.id,
-      orderCode: p.id.slice(-8).toUpperCase(),
-      title: p.program?.title || "Infano Program",
-      amount: p.amountPaid || 0,
-      currencySymbol: "₹",
-      statusLabel: p.status === "ACTIVE" ? "Paid" : p.status,
-      createdAt: new Date(p.createdAt),
-      paymentMethod: "UPI / Card via Razorpay",
-      accessText: `Active · ${learnerName}`,
-      hasBookDelivery: false,
-      orderStatus: null,
-      addressText: "",
-      raw: p,
-      refundRequest: null,
-    })),
-  ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-
-  const preferredRefundOrderId =
-    ordersSummary?.orders?.[0]?.id ||
-    ordersSummary?.courseEnrollments?.[0]?.id ||
-    ordersSummary?.lmsEnrollments?.[0]?.id ||
-    ordersSummary?.programEnrollments?.[0]?.id;
-  const targetOrder =
-    unifiedOrders.find((order) => order.id === preferredRefundOrderId) ||
-    unifiedOrders[0] ||
-    null;
-  const existingRefund =
-    targetOrder?.refundRequest ||
-    ordersSummary?.refunds?.find((refund) => refund.orderId === targetOrder?.id);
-  const refundToDisplay = createdRefund || existingRefund;
-  const daysElapsed = targetOrder
-    ? Math.max(0, Math.floor((Date.now() - targetOrder.createdAt.getTime()) / (1000 * 60 * 60 * 24)))
-    : 0;
-  const daysLeft = Math.max(0, 7 - daysElapsed);
-  const windowOpen = targetOrder ? daysElapsed <= 7 : false;
-  const refundDeadline = targetOrder
-    ? new Date(targetOrder.createdAt.getTime() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-      })
-    : "";
-
-  const handleSubmitRefund = async () => {
-    if (!targetOrder) return;
-    setSubmittingRefund(true);
-    try {
-      const res = await ParentSpaceService.requestRefund(targetOrder.id, {
-        reason: selectedReason,
-        feedback: refundFeedback,
-        dataOption,
-      });
-      setCreatedRefund(res);
-      setRefundStage("requested");
-      void queryClient.invalidateQueries({
-        queryKey: parentOrdersSummaryQueryKey(user?.id),
-      });
-      toast.success("Refund request submitted.");
-    } catch (err: any) {
-      toast.error(err?.message || "Could not submit refund request.");
-    } finally {
-      setSubmittingRefund(false);
-    }
-  };
+  const unifiedOrders = normalizeParentOrders(ordersSummary, learnerName);
 
   return (
     <div className="min-h-screen bg-[#FBF8F6] text-[#3D2C4A] font-['Noto_Sans',sans-serif]">
@@ -222,70 +124,97 @@ export default function ParentOrdersPage() {
             Orders &amp; billing
           </h1>
           <p className="mt-1 mb-0 text-sm sm:text-base font-medium text-[#5E4B6B]">
-            Receipts, delivery and refunds, all in one place.
+            Receipts, digital access, delivery and refunds, all in one place.
           </p>
         </div>
 
         {loading ? (
           <OrdersLoadingSkeleton />
         ) : isError && !ordersSummary ? (
-          <div className="rounded-[24px] border border-[#F1E4E8] bg-white p-8 text-center shadow-2xs">
+          <div className="rounded-xl border border-[#EDE2E9] bg-white p-8 text-center">
             <h2 className="m-0 text-xl font-bold text-[#3D2C4A]">We couldn’t load your orders</h2>
             <p className="mt-2 text-sm text-[#5E4B6B]">Please try again in a moment.</p>
             <button
               type="button"
               onClick={() => { void refetch(); }}
-              className="mt-5 min-h-11 rounded-full bg-[#C2456A] px-5 font-bold text-white hover:bg-[#A8365A]"
+              className="mt-5 min-h-11 rounded-lg bg-[#C2456A] px-5 font-bold text-white hover:bg-[#A8365A]"
             >
               Try again
             </button>
           </div>
         ) : unifiedOrders.length === 0 ? (
-          <div className="bg-white border border-[#F1E4E8] rounded-[24px] p-10 text-center flex flex-col items-center gap-3 shadow-2xs">
+          <div className="bg-white border border-[#EDE2E9] rounded-xl p-10 text-center flex flex-col items-center gap-3">
             <ShoppingBag size={42} className="text-[#C9B9C9]" />
             <h2 className="m-0 font-bold text-xl text-[#3D2C4A]">No orders yet</h2>
             <p className="m-0 text-sm text-[#5E4B6B] max-w-md">
-              When you purchase the HerNext course, a program, or the Gigi book, your receipts and delivery tracking will appear here.
+              When you purchase the HerNext course, an interactive eBook, or a print book, your receipts and tracking will appear here.
             </p>
             <Link
-              href="/course"
-              className="mt-2 min-h-[46px] px-6 rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold text-sm inline-flex items-center"
+              href="/all-products"
+              className="mt-2 min-h-[44px] px-6 rounded-lg bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold text-sm inline-flex items-center no-underline"
             >
-              Explore plans
+              Explore products
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* Left Main Column: Order Cards */}
-            <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-5">
-              {unifiedOrders.map((ord) => {
+          <div className="flex flex-col gap-5">
+            {unifiedOrders.map((ord) => {
                 const bookStep = getBookStepIndex(ord.orderStatus);
+                const catStyle = getCategoryHeaderStyle(ord.category);
+                const thumbUrl = ord.items[0]?.imageUrl;
+
                 return (
                   <section
                     key={ord.id}
-                    className="bg-white border border-[#F1E4E8] rounded-[24px] overflow-hidden shadow-2xs"
+                    className="bg-white border border-[#EDE2E9] rounded-xl overflow-hidden"
                   >
-                    {/* Green Card Header */}
-                    <div className="bg-[#EAF7F1] px-5 py-4 flex flex-wrap items-center gap-3.5">
-                      <svg width="44" height="52" viewBox="0 0 40 48" aria-hidden="true" className="shrink-0">
-                        <rect x="2" y="2" width="34" height="44" rx="4" fill="#F4A3B4" />
-                        <rect x="2" y="2" width="6" height="44" rx="2" fill="#E8738A" />
-                        <circle cx="22" cy="20" r="7" fill="#FFF4C7" />
-                      </svg>
-                      <div className="flex-1 min-w-[180px]">
-                        <div className="text-[11px] font-extrabold tracking-wider text-[#24735A] uppercase">
-                          ORDER {ord.orderCode}
+                    {/* Category-Aware Card Header */}
+                    <div className={`${catStyle.headerBg} px-5 py-4 flex flex-wrap items-center gap-3.5 border-b border-[#EDE2E9]/70`}>
+                      {thumbUrl ? (
+                        <img
+                          src={thumbUrl}
+                          alt={ord.title}
+                          className="w-11 h-11 rounded-lg object-cover border border-white shrink-0 bg-white"
+                        />
+                      ) : (
+                        <div className="w-11 h-11 rounded-lg bg-white border border-[#EDE2E9] grid place-items-center shrink-0 text-[#3D2C4A]">
+                          {ord.category === "DIGITAL" ? (
+                            ord.hasEbook && !ord.hasCourse ? (
+                              <BookOpen size={20} className="text-[#674B9B]" />
+                            ) : (
+                              <Sparkles size={20} className="text-[#674B9B]" />
+                            )
+                          ) : (
+                            <Package size={20} className="text-[#24735A]" />
+                          )}
                         </div>
-                        <h2 className="m-0 text-lg sm:text-xl font-bold text-[#3D2C4A] leading-snug">
+                      )}
+
+                      <div className="flex-1 min-w-[180px]">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold tracking-wider uppercase">
+                          <span className={catStyle.kickerColor}>{ord.orderCode}</span>
+                          <span className="text-[#B8A9C2]">·</span>
+                          <span className={catStyle.kickerColor}>{catStyle.badgeLabel}</span>
+                          <span className="text-[#B8A9C2]">·</span>
+                          <span className="font-mono text-[#6E5B7A]">{ord.invoiceId}</span>
+                        </div>
+                        <h2 className="m-0 mt-0.5 text-[17px] sm:text-lg font-extrabold text-[#3D2C4A] leading-snug">
                           {ord.title}
                         </h2>
                       </div>
-                      <div className="text-right">
-                        <div className="text-2xl font-extrabold text-[#3D2C4A]">
+
+                      <div className="text-right flex flex-col items-end gap-0.5">
+                        <div className="text-xl font-extrabold text-[#3D2C4A] leading-none">
                           {ord.currencySymbol}
-                          {ord.amount}
+                          {ord.amount.toLocaleString("en-IN")}
                         </div>
-                        <span className="inline-block bg-[#2F7F62] text-white rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase">
+                        <span
+                          className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
+                            ord.isCodPending
+                              ? "bg-[#FFE3CC] text-[#9A4A16]"
+                              : "bg-[#2F7F62] text-white"
+                          }`}
+                        >
                           {ord.statusLabel}
                         </span>
                       </div>
@@ -294,7 +223,7 @@ export default function ParentOrdersPage() {
                     {/* Metadata Grid */}
                     <dl className="m-0 px-5 py-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
                       <div>
-                        <dt className="text-xs font-medium text-[#6E5B7A]">Paid on</dt>
+                        <dt className="text-xs font-medium text-[#6E5B7A]">{ord.dateLabel}</dt>
                         <dd className="m-0 font-semibold text-[#3D2C4A]">
                           {ord.createdAt.toLocaleDateString("en-IN", {
                             day: "numeric",
@@ -304,7 +233,7 @@ export default function ParentOrdersPage() {
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-xs font-medium text-[#6E5B7A]">Paid with</dt>
+                        <dt className="text-xs font-medium text-[#6E5B7A]">{ord.paymentLabel}</dt>
                         <dd className="m-0 font-semibold text-[#3D2C4A]">{ord.paymentMethod}</dd>
                       </div>
                       <div>
@@ -313,36 +242,65 @@ export default function ParentOrdersPage() {
                       </div>
                     </dl>
 
-                    {/* Invoice & Problem Actions */}
-                    <div className="px-5 pb-4 flex flex-wrap items-center gap-3">
-                      {ord.kind !== "COURSE" && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveInvoice({
-                              type: ord.kind === "PROGRAM" ? "PROGRAM" : "BOOK",
-                              data: ord.raw,
-                            })
-                          }
-                          className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full border-2 border-[#3D2C4A] bg-white hover:bg-[#FFFAF6] text-[#3D2C4A] font-bold text-xs sm:text-sm cursor-pointer transition-colors"
+                    {/* Clean Footer Action Bar */}
+                    <div className="border-t border-[#F3E9EE] px-5 py-3 flex flex-wrap items-center justify-between gap-3 bg-[#FFFAF6]/40">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {ord.isPaid && ord.hasCourse && (
+                          <Link
+                            href="/dashboard/courses"
+                            className="inline-flex items-center min-h-[36px] px-4 rounded-lg bg-[#674B9B] hover:bg-[#5A4089] text-white font-bold text-xs sm:text-[13px] no-underline transition-colors"
+                          >
+                            Open Course →
+                          </Link>
+                        )}
+                        {ord.isPaid && ord.hasEbook && (
+                          <Link
+                            href="/dashboard/reading-space"
+                            className="inline-flex items-center min-h-[36px] px-4 rounded-lg bg-[#674B9B] hover:bg-[#5A4089] text-white font-bold text-xs sm:text-[13px] no-underline transition-colors"
+                          >
+                            Open Reading Space →
+                          </Link>
+                        )}
+                        {!ord.hasPhysical && (
+                          <Link
+                            href={`/dashboard/orders/${ord.id}`}
+                            className="inline-flex items-center min-h-[36px] px-3 rounded-lg border border-[#E2D6DE] bg-white hover:border-[#3D2C4A] text-[#3D2C4A] font-bold text-xs sm:text-[13px] no-underline transition-colors"
+                          >
+                            View details
+                          </Link>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-4 text-xs sm:text-[13px] font-bold">
+                        {ord.canDownloadInvoice && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveInvoice({
+                                type: ord.invoiceType,
+                                data: ord.raw,
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 text-[#3D2C4A] hover:text-[#C2456A] bg-transparent border-none p-0 cursor-pointer transition-colors"
+                          >
+                            <Download size={14} />
+                            <span>Invoice (PDF)</span>
+                          </button>
+                        )}
+                        <Link
+                          href="/dashboard/help"
+                          className="text-[#6E5B7A] hover:text-[#A8365A] no-underline transition-colors"
                         >
-                          <Download size={16} />
-                          <span>Download invoice (PDF)</span>
-                        </button>
-                      )}
-                      <Link
-                        href="/dashboard/help"
-                        className="inline-flex items-center min-h-[44px] px-2 font-bold text-sm text-[#A8365A] hover:underline"
-                      >
-                        Problem with this order?
-                      </Link>
+                          Need help?
+                        </Link>
+                      </div>
                     </div>
 
-                    {/* Gigi Book Delivery Summary */}
-                    {ord.hasBookDelivery && (
-                      <div className="border-t border-[#F3E9EE] px-5 py-4 flex flex-col gap-3.5">
+                    {/* Physical Parcel Delivery Summary */}
+                    {ord.hasPhysical && (
+                      <div className="border-t border-[#F3E9EE] px-5 py-4 flex flex-col gap-3.5 bg-[#FFFAF6]/50">
                         <div className="flex flex-wrap justify-between gap-2 text-sm">
-                          <strong className="font-bold text-[#3D2C4A]">Gigi book delivery</strong>
+                          <strong className="font-bold text-[#3D2C4A]">Parcel delivery</strong>
                           <span className="font-semibold text-[#5E4B6B]">
                             Status: {ord.orderStatus || "Placed"}
                           </span>
@@ -389,214 +347,28 @@ export default function ParentOrdersPage() {
                   </section>
                 );
               })}
-            </div>
 
-            {/* Right Column: 7-Day Happiness Promise & Refund */}
-            <aside className="lg:col-span-5 xl:col-span-4 bg-white border border-[#F1E4E8] rounded-[24px] p-5 flex flex-col gap-4 shadow-2xs">
-              <h2 className="m-0 text-lg font-bold text-[#3D2C4A]">7-day happiness promise</h2>
-
-              {refundToDisplay ? (
-                <div className="flex flex-col gap-3.5 animate-in fade-in">
-                  <div className="bg-[#EAF7F1] rounded-2xl p-3.5 text-sm font-semibold text-[#1F5A45]">
-                    Refund requested. Reference <strong>{refundToDisplay.referenceCode}</strong>. We&apos;ve sent the details on WhatsApp.
-                  </div>
-                  <ol className="list-none m-0 p-0 flex flex-col gap-3.5">
-                    <li className="flex gap-3 items-start">
-                      <span className="w-7 h-7 rounded-full bg-[#2F7F62] text-white grid place-items-center text-xs font-extrabold shrink-0">
-                        ✓
-                      </span>
-                      <div>
-                        <strong className="text-sm font-bold block">Requested</strong>
-                        <span className="text-xs text-[#5E4B6B]">
-                          {new Date(refundToDisplay.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
-                        </span>
-                      </div>
-                    </li>
-                    <li className="flex gap-3 items-start">
-                      <span className="w-7 h-7 rounded-full bg-[#FFF4C7] border-2 border-[#E8C55A] grid place-items-center text-xs font-extrabold shrink-0">
-                        2
-                      </span>
-                      <div>
-                        <strong className="text-sm font-bold block">Approved</strong>
-                        <span className="text-xs text-[#5E4B6B]">Usually within 1 working day</span>
-                      </div>
-                    </li>
-                    <li className="flex gap-3 items-start">
-                      <span className="w-7 h-7 rounded-full bg-[#F6F1F4] grid place-items-center text-xs font-extrabold shrink-0">
-                        3
-                      </span>
-                      <div>
-                        <strong className="text-sm font-bold block">Money back</strong>
-                        <span className="text-xs text-[#5E4B6B]">5 to 7 working days after approval</span>
-                      </div>
-                    </li>
-                  </ol>
-                </div>
-              ) : !windowOpen ? (
-                <div className="text-sm text-[#5E4B6B] space-y-2">
-                  <p className="m-0">
-                    Your 7-day refund window for this order has ended. Need help with anything?
-                  </p>
-                  <Link href="/dashboard/help" className="font-bold text-[#A8365A] hover:underline inline-block">
-                    Talk to our support team →
+            <div className="bg-white border border-[#EDE2E9] rounded-xl px-5 py-4 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-[#6E5B7A]">
+              <div className="flex items-center gap-2">
+                <Gift size={16} className="text-[#C2456A] shrink-0" />
+                <span>
+                  Want to gift Infano to a friend or niece?{" "}
+                  <Link href="/all-products" className="text-[#A8365A] font-bold hover:underline">
+                    Browse gifts →
                   </Link>
-                </div>
-              ) : refundStage === "idle" ? (
-                <>
-                  <p className="m-0 text-sm text-[#5E4B6B]">
-                    If HerNext isn&apos;t right for your family, you can get a full refund until{" "}
-                    <strong className="text-[#3D2C4A]">{refundDeadline}</strong>.
-                  </p>
-
-                  {/* 7-day progress bar */}
-                  <div className="grid grid-cols-7 gap-1" aria-label={`${daysLeft} of 7 days left`}>
-                    {Array.from({ length: 7 }, (_, i) => (
-                      <span
-                        key={i}
-                        className={`h-2.5 rounded-full ${
-                          i < 7 - daysLeft ? "bg-[#E9DDE6]" : "bg-[#7FC3A3]"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <div className="text-xs font-bold text-[#24735A]">{daysLeft} days left</div>
-
-                  <div className="bg-[#FBF8F6] rounded-2xl p-3.5 text-xs sm:text-sm text-[#4A3A57]">
-                    Before you decide: something not working, or a topic worrying you?{" "}
-                    <Link href="/dashboard/help" className="font-bold text-[#A8365A] hover:underline">
-                      Talk to us first
-                    </Link>
-                    . We often fix it the same day.
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setRefundStage("form")}
-                    className="min-h-[48px] rounded-full border-2 border-[#3D2C4A] bg-white hover:bg-[#FFFAF6] text-[#3D2C4A] font-bold text-sm cursor-pointer transition-colors"
-                  >
-                    Request a refund
-                  </button>
-                </>
-              ) : (
-                <div className="flex flex-col gap-4 animate-in fade-in">
-                  <div>
-                    <div className="text-sm font-bold text-[#3D2C4A] mb-2">
-                      What&apos;s the main reason?
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {REFUND_REASONS.map((r) => {
-                        const on = selectedReason === r;
-                        return (
-                          <button
-                            key={r}
-                            type="button"
-                            onClick={() => setSelectedReason(r)}
-                            className={`min-h-[38px] px-3.5 rounded-full text-xs font-semibold cursor-pointer border transition-colors ${
-                              on
-                                ? "bg-[#3D2C4A] text-white border-[#3D2C4A]"
-                                : "bg-white text-[#3D2C4A] border-[#E9DDE6] hover:border-[#3D2C4A]"
-                            }`}
-                          >
-                            {r}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <label className="flex flex-col gap-1.5 text-sm font-bold text-[#3D2C4A]">
-                    <span>
-                      Anything we could do better?{" "}
-                      <span className="font-medium text-[#6E5B7A]">(optional)</span>
-                    </span>
-                    <textarea
-                      rows={3}
-                      value={refundFeedback}
-                      onChange={(e) => setRefundFeedback(e.target.value)}
-                      className="rounded-2xl border border-[#E9DDE6] p-3 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-[#F4A3B4]"
-                    />
-                  </label>
-
-                  <div className="bg-[#FBF8F6] rounded-2xl p-3.5 flex flex-col gap-2.5">
-                    <div className="text-xs font-bold text-[#3D2C4A]">
-                      {learnerName}&apos;s progress and data
-                    </div>
-                    {[
-                      {
-                        id: "keep" as const,
-                        title: "Keep her garden & data",
-                        sub: "If you come back later, her flowers and badges will be waiting.",
-                      },
-                      {
-                        id: "delete" as const,
-                        title: "Delete everything",
-                        sub: "Removes her profile, journal and diary within 30 days.",
-                      },
-                    ].map((opt) => {
-                      const on = dataOption === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setDataOption(opt.id)}
-                          className="text-left flex gap-2.5 items-start cursor-pointer"
-                        >
-                          <span
-                            className={`w-5 h-5 mt-0.5 rounded-full border-2 grid place-items-center shrink-0 ${
-                              on ? "border-[#C2456A]" : "border-[#C9B9C9]"
-                            }`}
-                          >
-                            {on && <span className="w-2.5 h-2.5 rounded-full bg-[#C2456A]" />}
-                          </span>
-                          <span>
-                            <span className="block text-sm font-semibold text-[#3D2C4A]">
-                              {opt.title}
-                            </span>
-                            <span className="block text-xs text-[#5E4B6B]">{opt.sub}</span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="text-xs text-[#5E4B6B]">
-                    {targetOrder?.currencySymbol}
-                    {targetOrder?.amount} goes back to your UPI or card in 5 to 7 working days. Access ends when the refund is processed.
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={submittingRefund}
-                      onClick={handleSubmitRefund}
-                      className="flex-1 min-h-[46px] px-4 rounded-full bg-[#3D2C4A] hover:bg-[#2F213A] text-white font-bold text-sm cursor-pointer disabled:opacity-60"
-                    >
-                      {submittingRefund ? "Submitting..." : "Confirm refund request"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRefundStage("idle")}
-                      className="min-h-[46px] px-4 rounded-full text-sm font-bold text-[#3D2C4A] hover:bg-[#F6F1F4] cursor-pointer"
-                    >
-                      Keep the course
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Gift Quick Link */}
-              <div className="border-t border-[#F3E9EE] pt-3 mt-1 flex items-center gap-3 text-xs text-[#5E4B6B]">
-                <Gift size={18} className="text-[#A8365A] shrink-0" />
-                <span>Want to gift HerNext to a friend or niece? Visit the course page anytime.</span>
+                </span>
               </div>
-            </aside>
+              <Link href="/dashboard/help#tickets" className="font-bold text-[#3D2C4A] hover:underline">
+                Need help? View Support Tickets →
+              </Link>
+            </div>
           </div>
         )}
       </main>
 
       {activeInvoice && (
         <InvoiceModal
-          isOpen={Boolean(activeInvoice)}
+          isOpen={!!activeInvoice}
           onClose={() => setActiveInvoice(null)}
           type={activeInvoice.type}
           data={activeInvoice.data}

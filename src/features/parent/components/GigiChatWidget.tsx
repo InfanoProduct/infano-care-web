@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { ChatService, type ChatMessage } from '@/services/chat.service';
 import { GigiVoiceService } from '@/services/voice.service';
 import { useAuthStore } from '@/store/auth-store';
+import { useCartStore } from '@/store/cart-store';
 import {
   GIGI_START_CHIPS,
   findLocalGigiReply,
@@ -84,6 +85,7 @@ const INITIAL_GREETING: LocalMessage = {
 
 export function GigiChatWidget() {
   const { isAuthenticated } = useAuthStore();
+  const { isCartOpen } = useCartStore();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<LocalMessage[]>([INITIAL_GREETING]);
@@ -322,29 +324,60 @@ export function GigiChatWidget() {
   };
 
   const cleanPathname = pathname ? pathname.replace(/^\/en-(us|uk)/, '') : '';
-  const isExcludedPage =
-    cleanPathname === '/schools' ||
-    cleanPathname.startsWith('/schools/') ||
-    cleanPathname.startsWith('/admin') ||
-    cleanPathname.startsWith('/peerline') ||
-    cleanPathname.startsWith('/dashboard/peer-training') ||
-    cleanPathname.startsWith('/dashboard/reading-space/') ||
-    cleanPathname.startsWith('/checkout') ||
-    cleanPathname.startsWith('/gigi-the-awkward-age-book') ||
-    cleanPathname.startsWith('/parents') ||
-    cleanPathname.startsWith('/programs') ||
-    cleanPathname.startsWith('/program-enrollment');
+  const normalizedPath = (cleanPathname || '/').replace(/\/+$/, '') || '/';
+  const isHomePage = normalizedPath === '/';
 
-  if (!mounted || isExcludedPage) return null;
+  const LANDING_EXACT_PATHS = new Set([
+    '/',
+    '/about',
+    '/all-products',
+    '/course',
+    '/ecosystem',
+    '/experts',
+    '/gigi-the-awkward-age-book',
+    '/gigi-the-awkward-age-ebook',
+    '/impact',
+    '/parents',
+    '/parents/quiz',
+    '/safety',
+    '/schools',
+    '/the-support-circle',
+  ]);
+
+  const isLandingPage =
+    LANDING_EXACT_PATHS.has(normalizedPath) ||
+    normalizedPath.startsWith('/products/') ||
+    (normalizedPath.startsWith('/schools/') &&
+      !normalizedPath.startsWith('/schools/dashboard') &&
+      normalizedPath !== '/schools/login') ||
+    (normalizedPath.startsWith('/course/') && normalizedPath !== '/course/checkout');
+
+  const excludedPathSegments = new Set([
+    'admin',
+    'blog',
+    'blogs',
+    'checkout',
+    'contact',
+    'dashboard',
+    'resource',
+    'resources',
+  ]);
+  const hasExcludedPathSegment = normalizedPath
+    .split('/')
+    .some((segment) => excludedPathSegments.has(segment));
+
+  if (!mounted || !isLandingPage || hasExcludedPathSegment || isCartOpen) return null;
 
   const chatDialog = isOpen ? (
     <>
-      <div className="fixed inset-0 z-[998]" onClick={handleClose} />
+      <div className="fixed inset-0 z-[88]" onClick={handleClose} />
       <section
         role="dialog"
         aria-label="Ask Gigi chat"
         onClick={(e) => e.stopPropagation()}
-        className="ag-pop fixed right-6 bottom-[108px] z-[999] w-[380px] max-w-[calc(100vw-24px)] h-[580px] max-h-[calc(100vh-130px)] bg-[#FFFAF6] rounded-[28px] shadow-[0_30px_70px_rgba(46,34,64,0.35)] overflow-hidden flex flex-col border border-[#F1E4E8] font-[var(--font-noto-sans),Noto_Sans,sans-serif] text-[#3D2C4A]"
+        className={`ag-pop fixed right-6 ${
+          isHomePage ? 'bottom-[108px]' : 'bottom-[96px]'
+        } z-[89] w-[380px] max-w-[calc(100vw-24px)] h-[580px] max-h-[calc(100vh-130px)] bg-[#FFFAF6] rounded-[28px] shadow-[0_30px_70px_rgba(46,34,64,0.35)] overflow-hidden flex flex-col border border-[#F1E4E8] font-[var(--font-noto-sans),Noto_Sans,sans-serif] text-[#3D2C4A]`}
       >
         {/* Header */}
         <header
@@ -598,7 +631,11 @@ export function GigiChatWidget() {
 
   return (
     <>
-      <div className="fixed right-6 bottom-24 z-[997] flex items-center gap-2.5">
+      <div
+        className={`fixed right-6 ${
+          isHomePage ? 'bottom-24' : 'bottom-6'
+        } z-40 flex items-center gap-2.5`}
+      >
         {!isOpen && (
           <button
             type="button"

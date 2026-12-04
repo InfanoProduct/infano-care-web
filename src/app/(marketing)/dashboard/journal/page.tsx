@@ -20,7 +20,7 @@ const STARTERS = ['I smiled when…', 'Today my body felt…', 'I’m proud that
 
 function JournalPageContent() {
   const searchParams = useSearchParams();
-  const { currentLearner, data, updateData } = useDaughterState();
+  const { currentLearner, data, hydrated, updateData } = useDaughterState();
 
   const [mode, setMode] = useState<'home' | 'write' | 'worry'>('home');
   const [helpOpen, setHelpOpen] = useState(false);
@@ -96,6 +96,16 @@ function JournalPageContent() {
   // Worry Jar Slips colors
   const slipColors = ['#FFF4C7', '#F9D5D3', '#D4EFE4', '#E3DAF5', '#FFE3CC', '#D8ECF8'];
   const visibleSlips = Math.min(data.worryJarCount, 10);
+
+  if (!hydrated) {
+    return (
+      <DaughterShell gigiTip="Only you can read your journal and Worry Jar. Not even Mom or Dad.">
+        <div className="rounded-3xl border border-[#EDE2E9] bg-white p-8 text-center text-sm font-semibold text-[#6E5B7A]">
+          Loading your journal…
+        </div>
+      </DaughterShell>
+    );
+  }
 
   return (
     <DaughterShell gigiTip="Only you can read your journal and Worry Jar. Not even Mom or Dad.">

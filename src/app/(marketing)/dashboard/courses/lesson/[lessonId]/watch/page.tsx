@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CoursePlayerShell } from "@/components/course/CoursePlayerShell";
-import { LessonLockedCard } from "@/components/course/LessonLockedCard";
+import { LessonQueryError } from "@/components/course/LessonQueryError";
 import {
   HlsCourseVideoPlayer,
   HlsCourseVideoPlayerHandle,
@@ -31,7 +31,7 @@ export default function LessonWatchPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
   const learnerId = useActiveLearnerId();
   const invalidateCourse = useInvalidateCourse();
-  const { data, isLoading, isError } = useLessonDetail(lessonId);
+  const { data, isLoading, isError, error, refetch } = useLessonDetail(lessonId);
 
   const playerRef = useRef<HlsCourseVideoPlayerHandle | null>(null);
   const prevTimeRef = useRef(0);
@@ -253,7 +253,7 @@ export default function LessonWatchPage() {
   if (isError) {
     return (
       <CoursePlayerShell backHref="/dashboard/journey" backLabel="Journey">
-        <LessonLockedCard />
+        <LessonQueryError error={error} onRetry={() => void refetch()} />
       </CoursePlayerShell>
     );
   }

@@ -6,9 +6,10 @@ import Script from 'next/script';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, Copy, AlertCircle, Loader2 } from 'lucide-react';
 import { isAnalyticsEnabled } from '@/components/common/Analytics';
-import { formatOrderId } from '@/lib/utils';
+import { formatInvoiceId, formatOrderId, formatProductId } from '@/lib/utils';
 import { useRegion } from '@/hooks/use-region';
 import { apiClient } from '@/lib/api-client';
+import { ShopService } from '@/services/shop.service';
 import { useAuthStore } from '@/store/auth-store';
 
 // Pure React Canvas Confetti effect
@@ -147,6 +148,80 @@ function CanvasConfetti() {
   );
 }
 
+interface OrderSnapshotItem {
+  productId?: string;
+  productCode?: string;
+  slug?: string;
+  title: string;
+  type?: string;
+  format?: string;
+  imageUrl?: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+interface OrderSnapshot {
+  orderId: string;
+  invoiceId?: string | null;
+  items: OrderSnapshotItem[];
+  subtotal: number;
+  discountAmount: number;
+  couponCode?: string | null;
+  shippingCharge: number;
+  codCharge: number;
+  totalAmount: number;
+  currencyCode: string;
+  needsShipping: boolean;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  phone?: string;
+  paymentMethod?: string;
+  isGift?: boolean;
+  createdAt?: string;
+}
+
+function getCurrencySymbol(code?: string): string {
+  switch ((code || 'INR').toUpperCase()) {
+    case 'USD':
+      return '$';
+    case 'GBP':
+      return '£';
+    case 'EUR':
+      return '€';
+    default:
+      return '₹';
+  }
+}
+
+function formatMoney(amount: number, code?: string): string {
+  const sym = getCurrencySymbol(code);
+  const rounded = Math.round(amount * 100) / 100;
+  return `${sym}${rounded.toLocaleString('en-IN')}`;
+}
+
+function getEstimatedDeliveryLabel(): string {
+  const target = new Date();
+  target.setDate(target.getDate() + 6);
+  return target.toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+function formatItemTypeLabel(item: OrderSnapshotItem): string {
+  const t = (item.type || '').toUpperCase();
+  const f = (item.format || '').toUpperCase();
+  if (t === 'EBOOK') return 'Interactive eBook';
+  if (t === 'COURSE') return 'Video Course';
+  if (t === 'WORKBOOK') return 'Workbook';
+  if (t === 'COMBO') return 'Bundle';
+  if (f === 'DIGITAL') return 'Digital';
+  return 'Book';
+}
+
 function PurchaseSuccessContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -159,6 +234,7 @@ function PurchaseSuccessContent() {
   const [remindActive, setRemindActive] = useState(false);
   const [isProcessingAddon, setIsProcessingAddon] = useState(false);
   const [addonError, setAddonError] = useState<string | null>(null);
+  const [orderSnapshot, setOrderSnapshot] = useState<OrderSnapshot | null>(null);
 
   // Read search params
   const rawTxId =
@@ -166,24 +242,195 @@ function PurchaseSuccessContent() {
     searchParams.get('transaction_id') ||
     searchParams.get('order_id') ||
     '';
-  const paramValue = parseFloat(searchParams.get('value') || '799');
-  const itemName = searchParams.get('item_name') || 'Gigi: The Awkward Age';
+  const paramValueRaw = searchParams.get('value');
+  const paramValue = paramValueRaw !== null && paramValueRaw !== '' ? parseFloat(paramValueRaw) : NaN;
+  const paramItemName = searchParams.get('item_name') || '';
   const paramCourse = searchParams.get('course') === 'true';
-  const hasEbook =
-    searchParams.get('ebook') === 'true' || itemName.toLowerCase().includes('ebook');
-  const isCod = searchParams.get('cod') === 'true' || searchParams.get('payment_method') === 'COD';
-  const isGift = searchParams.get('gift') === 'true';
-  const recipientPhone = searchParams.get('recipient_phone') || '+91 98765 43210';
-  const city = searchParams.get('city') || 'Bengaluru';
-  const pincode = searchParams.get('pincode') || '560038';
-  const deliveryDate = searchParams.get('delivery_date') || 'Sat, 8 Nov';
-  const formattedOrderId = rawTxId ? (rawTxId.startsWith('ORD-') ? rawTxId : formatOrderId(rawTxId)) : 'ORD-C7350172';
+  const paramEbook =
+    searchParams.get('ebook') === 'true' || paramItemName.toLowerCase().includes('ebook');
+  const paramCod =
+    searchParams.get('cod') === 'true' || searchParams.get('payment_method') === 'COD';
+  const paramGift = searchParams.get('gift') === 'true';
+  const paramDigital = searchParams.get('digital') === 'true';
+  const paramPhone = searchParams.get('phone') || searchParams.get('recipient_phone') || '';
+  const paramCity = searchParams.get('city') || '';
+  const paramPincode = searchParams.get('pincode') || '';
+  const paramCurrency = searchParams.get('currency') || currencyCode || 'INR';
+  const paramShippingRaw = searchParams.get('shipping');
+  const paramCodFeeRaw = searchParams.get('cod_fee');
+  const paramDeliveryDate = searchParams.get('delivery_date') || '';
+  const paramInvoiceId = searchParams.get('invoice_id') || '';
 
+  // Load persisted order snapshot from sessionStorage, or fallback to backend orders if signed in
+  useEffect(() => {
+    let loaded: OrderSnapshot | null = null;
+    try {
+      const byId = rawTxId ? sessionStorage.getItem(`infano_last_order_${rawTxId}`) : null;
+      const latest = sessionStorage.getItem('infano_last_order_latest');
+      const rawJson = byId || latest;
+      if (rawJson) {
+        const parsed = JSON.parse(rawJson) as OrderSnapshot;
+        if (!rawTxId || parsed.orderId === rawTxId) {
+          loaded = parsed;
+        }
+      }
+    } catch {
+      // ignore parse/storage errors
+    }
+
+    if (loaded) {
+      setOrderSnapshot(loaded);
+      return;
+    }
+
+    if (isAuthenticated && rawTxId) {
+      ShopService.getUserOrders()
+        .then((orders) => {
+          const match = (orders || []).find((o: any) => String(o.id) === String(rawTxId));
+          if (!match) return;
+          const mappedItems: OrderSnapshotItem[] = Array.isArray(match.items)
+            ? match.items.map((it: any) => {
+                const unitPrice = Number(it.price ?? it.unitPrice ?? it.book?.price ?? 0);
+                const qty = Number(it.quantity ?? 1);
+                return {
+                  productId: it.productId || it.bookId,
+                  slug: it.book?.slug || it.slug,
+                  title: it.title || it.book?.title || 'Infano Product',
+                  type: it.book?.type || it.type,
+                  format: it.book?.format || it.format,
+                  imageUrl: it.book?.imageUrl || it.imageUrl,
+                  quantity: qty,
+                  unitPrice,
+                  lineTotal: unitPrice * qty,
+                };
+              })
+            : [];
+          const hasPhysical = mappedItems.some(
+            (i) => (i.format || '').toUpperCase() !== 'DIGITAL' && i.type !== 'EBOOK' && i.type !== 'COURSE'
+          );
+          const computedSubtotal = mappedItems.reduce((s, i) => s + i.lineTotal, 0);
+          setOrderSnapshot({
+            orderId: String(match.id),
+            invoiceId: match.invoiceId || null,
+            items: mappedItems,
+            subtotal: Number(match.subtotal ?? computedSubtotal),
+            discountAmount: Number(match.discountAmount ?? 0),
+            couponCode: match.couponCode || null,
+            shippingCharge: Number(match.shippingCharge ?? 0),
+            codCharge: Number(match.codCharge ?? 0),
+            totalAmount: Number(match.totalAmount ?? computedSubtotal),
+            currencyCode: match.currency || paramCurrency || 'INR',
+            needsShipping: Boolean(match.shippingAddress || hasPhysical),
+            city: match.city || '',
+            state: match.state || '',
+            pincode: match.pincode || '',
+            phone: match.guestPhone || '',
+            paymentMethod: match.paymentMethod || 'ONLINE',
+            isGift: Boolean(match.comments?.isGift),
+            createdAt: match.createdAt,
+          });
+        })
+        .catch(() => {
+          // silently fall back to searchParams
+        });
+    }
+  }, [rawTxId, isAuthenticated, paramCurrency]);
+
+  const formattedOrderId = rawTxId
+    ? rawTxId.startsWith('INF-')
+      ? rawTxId
+      : formatOrderId(rawTxId)
+    : orderSnapshot?.orderId
+    ? formatOrderId(orderSnapshot.orderId)
+    : 'INF-CONFIRMED';
+  const invoiceId =
+    orderSnapshot?.invoiceId ||
+    paramInvoiceId ||
+    formatInvoiceId(rawTxId || orderSnapshot?.orderId, orderSnapshot?.createdAt);
+
+  const activeCurrency = orderSnapshot?.currencyCode || paramCurrency || 'INR';
+  const isCod =
+    orderSnapshot?.paymentMethod === 'COD' || paramCod;
+  const isGift = Boolean(orderSnapshot?.isGift || paramGift);
+  const hasEbook =
+    paramEbook ||
+    Boolean(
+      orderSnapshot?.items?.some(
+        (i) =>
+          (i.type || '').toUpperCase() === 'EBOOK' ||
+          (i.slug || '').includes('ebook') ||
+          (i.slug || '').includes('starter-bundle')
+      )
+    );
+  const hasCourseFromOrder =
+    paramCourse ||
+    Boolean(
+      orderSnapshot?.items?.some(
+        (i) =>
+          (i.type || '').toUpperCase() === 'COURSE' ||
+          (i.slug || '').includes('hernext') ||
+          (i.slug || '').includes('starter-bundle')
+      )
+    );
   // State: whether course is unlocked (already bought at checkout or purchased on this page)
-  const hasCourse = paramCourse || boughtCourse;
+  const hasCourse = hasCourseFromOrder || boughtCourse;
+
+  const needsShipping =
+    orderSnapshot !== null
+      ? orderSnapshot.needsShipping
+      : !paramDigital && !(hasEbook && !paramItemName.toLowerCase().includes('book'));
+
+  const city = orderSnapshot?.city || paramCity;
+  const pincode = orderSnapshot?.pincode || paramPincode;
+  const recipientPhone = orderSnapshot?.phone || paramPhone;
+  const deliveryDate = paramDeliveryDate || getEstimatedDeliveryLabel();
+
+  const receiptItems: OrderSnapshotItem[] =
+    orderSnapshot?.items && orderSnapshot.items.length > 0
+      ? orderSnapshot.items
+      : [
+          {
+            title: paramItemName || 'Infano Order',
+            quantity: 1,
+            unitPrice: Number.isFinite(paramValue) ? paramValue : 0,
+            lineTotal: Number.isFinite(paramValue) ? paramValue : 0,
+          },
+        ];
+
+  const itemSummaryText = receiptItems.map((i) => i.title).join(', ');
+  const baseTotal =
+    orderSnapshot !== null
+      ? orderSnapshot.totalAmount
+      : Number.isFinite(paramValue)
+      ? paramValue
+      : 0;
+  const subtotalAmount =
+    orderSnapshot !== null
+      ? orderSnapshot.subtotal
+      : Math.max(
+          0,
+          baseTotal -
+            (paramShippingRaw ? parseFloat(paramShippingRaw) || 0 : 0) -
+            (paramCodFeeRaw ? parseFloat(paramCodFeeRaw) || 0 : 0)
+        );
+  const discountAmount = orderSnapshot?.discountAmount ?? 0;
+  const shippingAmount =
+    orderSnapshot !== null
+      ? orderSnapshot.shippingCharge
+      : paramShippingRaw
+      ? parseFloat(paramShippingRaw) || 0
+      : 0;
+  const codFeeAmount =
+    orderSnapshot !== null
+      ? orderSnapshot.codCharge
+      : paramCodFeeRaw
+      ? parseFloat(paramCodFeeRaw) || 0
+      : 0;
+  const addonCoursePrice = boughtCourse ? 299 : 0;
+  const finalTotal = baseTotal + addonCoursePrice;
 
   useEffect(() => {
-    setTransactionId(rawTxId || 'ORD-' + Math.floor(10000000 + Math.random() * 90000000));
+    setTransactionId(rawTxId || 'INF-' + Math.floor(10000000 + Math.random() * 90000000));
   }, [rawTxId]);
 
   // Analytics
@@ -193,23 +440,23 @@ function PurchaseSuccessContent() {
       windowObj.dataLayer = windowObj.dataLayer || [];
       windowObj.dataLayer.push({
         event: 'purchase',
-        value: paramValue,
-        currency: currencyCode || 'INR',
+        value: baseTotal,
+        currency: activeCurrency,
         transaction_id: transactionId,
         content_type: 'product',
         ecommerce: {
           transaction_id: transactionId,
-          currency: currencyCode || 'INR',
-          value: paramValue,
-          items: [{
-            item_name: itemName,
-            price: paramValue,
-            quantity: 1
-          }]
-        }
+          currency: activeCurrency,
+          value: baseTotal,
+          items: receiptItems.map((it) => ({
+            item_name: it.title,
+            price: it.unitPrice,
+            quantity: it.quantity,
+          })),
+        },
       });
     }
-  }, [transactionId, paramValue, itemName, currencyCode]);
+  }, [transactionId, baseTotal, activeCurrency, itemSummaryText]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(formattedOrderId);
@@ -315,18 +562,20 @@ function PurchaseSuccessContent() {
     ? 'Open Reading Space'
     : 'Go to Dashboard';
 
-  // Computed layout contents matching template state logic
+  // Computed layout contents matching actual order state
   const H = hasCourse
     ? {
         chip: 'ORDER CONFIRMED',
         title: 'You’re all set!',
-        line: 'The book and workbook are on their way, and HerNext is ready for her right now.',
+        line: needsShipping
+          ? `${itemSummaryText || 'Your order'} is on its way, and HerNext is ready for her right now.`
+          : 'HerNext is unlocked and ready for her right now.',
         iconBg: '#2F7F62',
         chipBg: '#EAF7F1',
         chipInk: '#24735A',
         iconPath: 'M5 13l4 4L19 7'
       }
-    : hasEbook
+    : hasEbook && !needsShipping
     ? {
         chip: 'EBOOK UNLOCKED',
         title: 'Your eBook is ready!',
@@ -340,7 +589,7 @@ function PurchaseSuccessContent() {
     ? {
         chip: 'ORDER PLACED',
         title: 'Order placed',
-        line: `Pay ₹${(799 + 49).toLocaleString('en-IN')} in cash or UPI when the book arrives. We’ll message you on WhatsApp before delivery.`,
+        line: `Pay ${formatMoney(finalTotal, activeCurrency)} in cash or UPI when your order arrives. We’ll message you on WhatsApp before delivery.`,
         iconBg: '#C2456A',
         chipBg: '#FDEFF0',
         chipInk: '#A8365A',
@@ -350,7 +599,7 @@ function PurchaseSuccessContent() {
     ? {
         chip: 'GIFT ON ITS WAY',
         title: 'Your gift is on its way',
-        line: `Your recipient will get the book and workbook by ${deliveryDate}, with your note and no price on the box.`,
+        line: `Your recipient will get ${itemSummaryText || 'your gift'} by ${deliveryDate}, with your note and no price on the box.`,
         iconBg: '#5A4385',
         chipBg: '#F1ECFA',
         chipInk: '#5A4385',
@@ -359,7 +608,9 @@ function PurchaseSuccessContent() {
     : {
         chip: 'ORDER CONFIRMED',
         title: 'Order confirmed',
-        line: 'Thank you! The book and workbook are on their way. We’ll share tracking on WhatsApp.',
+        line: needsShipping
+          ? `Thank you! ${itemSummaryText || 'Your order'} is on its way. We’ll share tracking on WhatsApp.`
+          : `Thank you! ${itemSummaryText || 'Your digital order'} is unlocked and ready in your account.`,
         iconBg: '#2F7F62',
         chipBg: '#EAF7F1',
         chipInk: '#24735A',
@@ -392,12 +643,6 @@ function PurchaseSuccessContent() {
         payNow: true,
         codWait: false
       };
-
-  // Receipt calculations
-  const bookBasePrice = 799;
-  const coursePrice = hasCourse ? 299 : 0;
-  const codFee = isCod ? 49 : 0;
-  const finalTotal = bookBasePrice + coursePrice + codFee;
 
   return (
     <>
@@ -434,9 +679,9 @@ function PurchaseSuccessContent() {
             <button
               type="button"
               onClick={() => router.back()}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#E9DDE6] bg-white px-4 py-2 text-sm font-semibold text-[#3D2C4A] transition-colors hover:border-[#C2456A] hover:text-[#C2456A]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9DDE6] bg-white px-3.5 py-2 text-xs font-bold text-[#3D2C4A] transition-colors hover:border-[#C2456A] hover:text-[#C2456A]"
             >
-              <ArrowLeft size={16} aria-hidden="true" />
+              <ArrowLeft size={14} aria-hidden="true" />
               Back
             </button>
           </div>
@@ -447,12 +692,12 @@ function PurchaseSuccessContent() {
             {/* Top Status Header */}
             <div className="flex gap-4 items-start">
               <span
-                className="shrink-0 w-16 h-16 rounded-[20px] grid place-items-center shadow-xs"
+                className="shrink-0 w-14 h-14 rounded-xl grid place-items-center shadow-xs"
                 style={{ background: H.iconBg }}
               >
                 <svg
-                  width="32"
-                  height="32"
+                  width="28"
+                  height="28"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="#FFFFFF"
@@ -466,7 +711,7 @@ function PurchaseSuccessContent() {
               </span>
               <div>
                 <span
-                  className="inline-block rounded-full px-3 py-1 text-xs font-extrabold tracking-wider"
+                  className="inline-block rounded-md px-2.5 py-1 text-[11px] font-extrabold tracking-wider"
                   style={{ background: H.chipBg, color: H.chipInk }}
                 >
                   {H.chip}
@@ -636,87 +881,86 @@ function PurchaseSuccessContent() {
             {hasCourse && (
               <section
                 aria-labelledby="un-h"
-                className="sc-pop bg-[#EAF7F1] rounded-[28px] p-5 sm:p-6 flex flex-col gap-4 border border-[#2F7F62]/20 shadow-xs"
+                className="sc-pop bg-white rounded-xl p-6 flex flex-col gap-5 border border-[#C6E8D8] border-l-4 border-l-[#2F7F62] shadow-[0_8px_24px_rgba(61,44,74,0.05)]"
               >
                 <div className="flex gap-3.5 items-center">
-                  {/* Gigi Avatar Illustration */}
-                  <svg width="64" height="72" viewBox="0 0 120 135" aria-hidden="true" className="shrink-0">
-                    <circle cx="60" cy="50" r="33" fill="#3D2C4A" />
-                    <circle cx="31" cy="26" r="11" fill="#3D2C4A" />
-                    <circle cx="89" cy="26" r="11" fill="#3D2C4A" />
-                    <circle cx="92" cy="20" r="5" fill="#F4A3B4" />
-                    <circle cx="60" cy="56" r="25" fill="#D9A07E" />
-                    <path d="M35 49 C 40 30, 80 30, 85 49 C 76 41, 46 41, 35 49z" fill="#3D2C4A" />
-                    <circle cx="51" cy="58" r="3" fill="#3D2C4A" />
-                    <circle cx="69" cy="58" r="3" fill="#3D2C4A" />
-                    <path d="M51 66 Q60 76 69 66" stroke="#3D2C4A" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                    <path d="M30 135 C 32 98, 46 86, 60 86 C 74 86, 88 98, 90 135z" fill="#F9D5D3" />
-                  </svg>
+                  <img
+                    src="/home-template/img/gigi-face.webp"
+                    alt="Gigi"
+                    className="w-12 h-12 rounded-lg object-cover border border-[#E9DDE6] shrink-0 bg-[#FBD3DC]"
+                  />
                   <div>
-                    <span className="text-xs font-extrabold tracking-wider text-[#24735A] uppercase">
+                    <span className="text-[11px] font-extrabold tracking-wider text-[#24735A] uppercase">
                       HERNEXT IS UNLOCKED
                     </span>
-                    <h2 id="un-h" className="mt-0.5 mb-0 text-[clamp(22px,3vw,28px)] font-bold text-[#3D2C4A] leading-[1.2]">
-                      She can start today, before the book arrives
+                    <h2 id="un-h" className="mt-0.5 mb-0 text-[22px] sm:text-[24px] font-extrabold text-[#3D2C4A] leading-[1.2]">
+                      {needsShipping
+                        ? 'She can start today, before the book arrives'
+                        : 'She can start her first lesson right now'}
                     </h2>
                   </div>
                 </div>
 
-                <ol className="m-0 p-0 list-none flex flex-col gap-2.5">
+                <ol className="m-0 p-0 list-none flex flex-col gap-3">
                   <li className="flex gap-3 items-start">
-                    <span className="shrink-0 w-[30px] h-[30px] rounded-full bg-[#2F7F62] text-white grid place-items-center font-extrabold text-sm">
+                    <span className="shrink-0 w-7 h-7 rounded-md bg-[#2F7F62] text-white grid place-items-center font-extrabold text-xs">
                       1
                     </span>
                     <div>
-                      <strong className="text-sm sm:text-base text-[#3D2C4A]">Sign in with {recipientPhone}</strong>
-                      <div className="text-sm text-[#24533F] leading-snug">
-                        The number you just used. We’ll send an OTP.
+                      <strong className="text-sm sm:text-[15px] text-[#3D2C4A]">
+                        {isAuthenticated
+                          ? 'You’re signed in'
+                          : recipientPhone
+                          ? `Sign in with ${recipientPhone}`
+                          : 'Sign in with your phone number'}
+                      </strong>
+                      <div className="text-[13.5px] text-[#5E4B6B] leading-snug">
+                        {isAuthenticated
+                          ? 'Your course access is active on your account.'
+                          : 'The number you just used. We’ll send an OTP.'}
                       </div>
                     </div>
                   </li>
                   <li className="flex gap-3 items-start">
-                    <span className="shrink-0 w-[30px] h-[30px] rounded-full bg-white text-[#24735A] border border-[#2F7F62]/20 grid place-items-center font-extrabold text-sm">
+                    <span className="shrink-0 w-7 h-7 rounded-md bg-[#EAF7F1] text-[#24735A] border border-[#C6E8D8] grid place-items-center font-extrabold text-xs">
                       2
                     </span>
                     <div>
-                      <strong className="text-sm sm:text-base text-[#3D2C4A]">Set up her profile</strong>
-                      <div className="text-sm text-[#24533F] leading-snug">
-                        Her name, an avatar and a secret PIN. About 2 minutes.
+                      <strong className="text-sm sm:text-[15px] text-[#3D2C4A]">
+                        {hasLearners ? 'Learner profile ready' : 'Set up her profile'}
+                      </strong>
+                      <div className="text-[13.5px] text-[#5E4B6B] leading-snug">
+                        {hasLearners
+                          ? 'Her lessons, badges, and private diary are ready in her space.'
+                          : 'Her name, an avatar and a secret PIN. About 2 minutes.'}
                       </div>
                     </div>
                   </li>
                   <li className="flex gap-3 items-start">
-                    <span className="shrink-0 w-[30px] h-[30px] rounded-full bg-white text-[#24735A] border border-[#2F7F62]/20 grid place-items-center font-extrabold text-sm">
+                    <span className="shrink-0 w-7 h-7 rounded-md bg-[#EAF7F1] text-[#24735A] border border-[#C6E8D8] grid place-items-center font-extrabold text-xs">
                       3
                     </span>
                     <div>
-                      <strong className="text-sm sm:text-base text-[#3D2C4A]">Hand her the phone</strong>
-                      <div className="text-sm text-[#24533F] leading-snug">
+                      <strong className="text-sm sm:text-[15px] text-[#3D2C4A]">Hand her the phone</strong>
+                      <div className="text-[13.5px] text-[#5E4B6B] leading-snug">
                         Gigi takes it from there, starting with Lesson 1.1.
                       </div>
                     </div>
                   </li>
                 </ol>
 
-                <div className="flex flex-col gap-1.5 mt-1">
+                <div className="flex flex-col gap-2 pt-1">
                   <Link
-                    href="/course/girlhood-hernext"
-                    style={{
-                      fontFamily: "'Noto Sans', system-ui, sans-serif",
-                      minHeight: '54px',
-                      borderRadius: '999px',
-                      border: 'none',
-                      background: '#C2456A',
-                      color: '#FFFFFF',
-                      fontWeight: 700,
-                      fontSize: '17px',
-                      lineHeight: 1.2,
-                    }}
-                    className="w-full hover:bg-[#A8365A] active:bg-[#942C4E] active:scale-[0.99] transition-all flex justify-center items-center text-center no-underline cursor-pointer shadow-none px-6 py-3.5"
+                    href={dashboardNextHref}
+                    className="w-full min-h-[48px] rounded-lg bg-[#C2456A] hover:bg-[#A8365A] active:scale-[0.99] text-white font-bold text-[15.5px] transition-all flex justify-center items-center text-center no-underline px-6 py-3"
                   >
-                    Sign in and set up
+                    {isAuthenticated
+                      ? hasLearners
+                        ? 'Open HerNext in Dashboard →'
+                        : 'Set up her profile & start →'
+                      : 'Sign in & set up →'}
                   </Link>
-                  <span className="text-[13px] text-[#24533F] text-center">
+                  <span className="text-[12.5px] text-[#6E5B7A] text-center">
                     We’ve also sent this link on WhatsApp.
                   </span>
                 </div>
@@ -727,27 +971,31 @@ function PurchaseSuccessContent() {
             {hasEbook && !hasCourse && (
               <section
                 aria-labelledby="eb-h"
-                className="sc-pop bg-[#F6F0FC] rounded-[28px] p-5 sm:p-6 flex flex-col gap-4 border border-[#674B9B]/20 shadow-xs"
+                className="sc-pop bg-white rounded-xl p-6 flex flex-col gap-5 border border-[#E3D3EE] border-l-4 border-l-[#674B9B] shadow-[0_8px_24px_rgba(61,44,74,0.05)]"
               >
                 <div>
-                  <span className="text-xs font-extrabold tracking-wider text-[#674B9B] uppercase">
+                  <span className="text-[11px] font-extrabold tracking-wider text-[#674B9B] uppercase">
                     READING SPACE UNLOCKED
                   </span>
-                  <h2 id="eb-h" className="mt-0.5 mb-0 text-[clamp(22px,3vw,28px)] font-bold text-[#3D2C4A] leading-[1.2]">
+                  <h2 id="eb-h" className="mt-0.5 mb-0 text-[22px] sm:text-[24px] font-extrabold text-[#3D2C4A] leading-[1.2]">
                     Ready to read with Gigi
                   </h2>
                 </div>
 
-                <ol className="m-0 p-0 list-none flex flex-col gap-2.5">
+                <ol className="m-0 p-0 list-none flex flex-col gap-3">
                   <li className="flex gap-3 items-start">
-                    <span className="shrink-0 w-[30px] h-[30px] rounded-full bg-[#674B9B] text-white grid place-items-center font-extrabold text-sm">
+                    <span className="shrink-0 w-7 h-7 rounded-md bg-[#674B9B] text-white grid place-items-center font-extrabold text-xs">
                       1
                     </span>
                     <div>
-                      <strong className="text-sm sm:text-base text-[#3D2C4A]">
-                        {isAuthenticated ? 'You’re signed in' : `Sign in with ${recipientPhone}`}
+                      <strong className="text-sm sm:text-[15px] text-[#3D2C4A]">
+                        {isAuthenticated
+                          ? 'You’re signed in'
+                          : recipientPhone
+                          ? `Sign in with ${recipientPhone}`
+                          : 'Sign in with your phone number'}
                       </strong>
-                      <div className="text-sm text-[#4F3680] leading-snug">
+                      <div className="text-[13.5px] text-[#5E4B6B] leading-snug">
                         {isAuthenticated
                           ? 'Your purchase is linked to your Infano.Care account.'
                           : 'Use your phone number to sign in via OTP.'}
@@ -755,14 +1003,14 @@ function PurchaseSuccessContent() {
                     </div>
                   </li>
                   <li className="flex gap-3 items-start">
-                    <span className="shrink-0 w-[30px] h-[30px] rounded-full bg-white text-[#674B9B] border border-[#674B9B]/20 grid place-items-center font-extrabold text-sm">
+                    <span className="shrink-0 w-7 h-7 rounded-md bg-[#F6F0FC] text-[#674B9B] border border-[#E3D3EE] grid place-items-center font-extrabold text-xs">
                       2
                     </span>
                     <div>
-                      <strong className="text-sm sm:text-base text-[#3D2C4A]">
+                      <strong className="text-sm sm:text-[15px] text-[#3D2C4A]">
                         {hasLearners ? 'Learner profile ready' : 'Create her learner profile'}
                       </strong>
-                      <div className="text-sm text-[#4F3680] leading-snug">
+                      <div className="text-[13.5px] text-[#5E4B6B] leading-snug">
                         {hasLearners
                           ? 'Her reading progress, badges, and keepsakes are saved to her profile.'
                           : 'Add her name and age so her reading progress and badges are saved.'}
@@ -770,61 +1018,50 @@ function PurchaseSuccessContent() {
                     </div>
                   </li>
                   <li className="flex gap-3 items-start">
-                    <span className="shrink-0 w-[30px] h-[30px] rounded-full bg-white text-[#674B9B] border border-[#674B9B]/20 grid place-items-center font-extrabold text-sm">
+                    <span className="shrink-0 w-7 h-7 rounded-md bg-[#F6F0FC] text-[#674B9B] border border-[#E3D3EE] grid place-items-center font-extrabold text-xs">
                       3
                     </span>
                     <div>
-                      <strong className="text-sm sm:text-base text-[#3D2C4A]">Open her Reading Space</strong>
-                      <div className="text-sm text-[#4F3680] leading-snug">
+                      <strong className="text-sm sm:text-[15px] text-[#3D2C4A]">Open her Reading Space</strong>
+                      <div className="text-[13.5px] text-[#5E4B6B] leading-snug">
                         Read all 232 pages, listen to narration, and play interactive activities.
                       </div>
                     </div>
                   </li>
                 </ol>
 
-                <div className="flex flex-col gap-1.5 mt-1">
+                <div className="pt-1">
                   <Link
                     href={dashboardNextHref}
-                    style={{
-                      fontFamily: "'Noto Sans', system-ui, sans-serif",
-                      minHeight: '54px',
-                      borderRadius: '999px',
-                      border: 'none',
-                      background: '#674B9B',
-                      color: '#FFFFFF',
-                      fontWeight: 700,
-                      fontSize: '17px',
-                      lineHeight: 1.2,
-                    }}
-                    className="w-full hover:bg-[#5A4089] active:scale-[0.99] transition-all flex justify-center items-center text-center no-underline cursor-pointer shadow-none px-6 py-3.5"
+                    className="w-full min-h-[48px] rounded-lg bg-[#674B9B] hover:bg-[#5A4089] active:scale-[0.99] text-white font-bold text-[15.5px] transition-all flex justify-center items-center text-center no-underline px-6 py-3"
                   >
-                    {dashboardNextLabel}
+                    {dashboardNextLabel} →
                   </Link>
                 </div>
               </section>
             )}
 
             {/* Bottom Actions */}
-            <div className="flex flex-wrap gap-2.5 mt-1">
-              <Link
-                href={isAuthenticated ? '/dashboard' : '/login'}
-                className="min-h-[50px] rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold flex-[1_1_220px] flex justify-center items-center text-center no-underline transition-colors cursor-pointer px-5"
-              >
-                {isAuthenticated ? 'Go to Dashboard' : 'Sign in to Dashboard'}
-              </Link>
-              <Link
-                href="/dashboard/orders"
-                className="min-h-[50px] rounded-full border-2 border-[#3D2C4A] bg-white hover:bg-slate-50 text-[#3D2C4A] font-bold flex-[1_1_180px] flex justify-center items-center text-center no-underline transition-colors cursor-pointer px-5"
-              >
-                Track my order
-              </Link>
-              <Link
-                href="/"
-                className="min-h-[50px] rounded-full border-2 border-[#E9DDE6] hover:border-[#3D2C4A] bg-white text-[#3D2C4A] font-bold flex-[1_1_160px] flex justify-center items-center text-center no-underline transition-colors cursor-pointer px-5"
-              >
-                Back to home
-              </Link>
-            </div>
+            {((!hasCourse && !hasEbook) || needsShipping) && (
+              <div className="flex flex-wrap gap-2.5 mt-1">
+                {!hasCourse && !hasEbook && (
+                  <Link
+                    href={isAuthenticated ? '/dashboard' : '/login'}
+                    className="min-h-[46px] rounded-lg bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold text-sm flex-[1_1_200px] flex justify-center items-center text-center no-underline transition-colors px-5"
+                  >
+                    {isAuthenticated ? 'Go to Dashboard' : 'Sign in to Dashboard'}
+                  </Link>
+                )}
+                {needsShipping && (
+                  <Link
+                    href="/dashboard/orders"
+                    className="min-h-[46px] rounded-lg border border-[#3D2C4A] bg-white hover:bg-[#FBF8F6] text-[#3D2C4A] font-bold text-sm flex-[1_1_180px] flex justify-center items-center text-center no-underline transition-colors px-5"
+                  >
+                    Track my order
+                  </Link>
+                )}
+              </div>
+            )}
 
             {/* Help Note */}
             <div className="text-sm text-[#5E4B6B]">
@@ -836,93 +1073,213 @@ function PurchaseSuccessContent() {
           {/* Right Column: Receipt Card */}
           <aside
             aria-labelledby="rc-h"
-            className="flex-[1_1_340px] min-w-0 bg-white border border-[#F1E4E8] rounded-3xl p-5 flex flex-col gap-3 shadow-xs"
+            className="flex-[1_1_360px] min-w-0 bg-white border border-[#EDE2E9] rounded-xl p-6 flex flex-col gap-4 shadow-[0_8px_24px_rgba(61,44,74,0.05)]"
           >
-            <h2 id="rc-h" className="m-0 text-[13px] font-extrabold tracking-widest text-[#6E5B7A] uppercase">
-              RECEIPT
-            </h2>
-
-            {/* Order row */}
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-[#6E5B7A]">Order</span>
-              <div className="flex items-center gap-1.5">
-                <strong className="font-mono text-sm">{formattedOrderId}</strong>
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="p-1 rounded text-[#6E5B7A] hover:text-[#3D2C4A] hover:bg-slate-100 transition-colors"
-                  title="Copy Order ID"
-                >
-                  {copied ? <Check size={13} className="text-[#2F7F62]" /> : <Copy size={13} />}
-                </button>
-              </div>
+            {/* Header + Payment Status Pill */}
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                id="rc-h"
+                className="m-0 text-[12px] font-extrabold tracking-[0.12em] text-[#6E5B7A] uppercase"
+              >
+                Receipt
+              </h2>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-extrabold tracking-wide ${
+                  isCod
+                    ? 'bg-[#FDEFF0] text-[#A8365A]'
+                    : 'bg-[#EAF7F1] text-[#24735A]'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    isCod ? 'bg-[#C2456A]' : 'bg-[#2F7F62]'
+                  }`}
+                />
+                {isCod ? 'Pay on delivery' : 'Paid'}
+              </span>
             </div>
 
-            {/* Item Line */}
-            <div className="flex gap-3 items-center border-t border-[#F1E4E8] pt-3">
-              <svg width="70" height="58" viewBox="0 0 120 100" aria-hidden="true" className="shrink-0">
-                <rect x="6" y="8" width="56" height="80" rx="6" fill="#F4A3B4" />
-                <rect x="6" y="8" width="10" height="80" rx="3" fill="#E8738A" />
-                <circle cx="40" cy="38" r="13" fill="#FFF4C7" />
-                <circle cx="32" cy="28" r="5" fill="#3D2C4A" />
-                <circle cx="48" cy="28" r="5" fill="#3D2C4A" />
-                <circle cx="40" cy="40" r="8" fill="#D9A07E" />
-                <rect x="22" y="62" width="34" height="5" rx="2.5" fill="#FFFFFF" />
-                <rect x="58" y="20" width="52" height="70" rx="6" fill="#D4EFE4" stroke="#FFFFFF" strokeWidth="3" />
-                <rect x="68" y="34" width="32" height="4" rx="2" fill="#24735A" opacity=".5" />
-                <rect x="68" y="44" width="24" height="4" rx="2" fill="#24735A" opacity=".35" />
-                <circle cx="84" cy="66" r="10" fill="#FFE08A" />
-              </svg>
-              <div>
-                <strong className="block text-sm sm:text-base text-[#3D2C4A]">
-                  {itemName || 'Gigi: The Awkward Age'}
-                </strong>
-                <span className="text-[13px] text-[#5E4B6B]">
-                  Book + workbook · Qty 1
-                </span>
+            {/* Order ID & Invoice ID Rows */}
+            <div className="rounded-lg bg-[#FBF8F6] border border-[#F1E4E8] px-3.5 py-2.5 text-sm flex flex-col gap-1.5">
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-[#6E5B7A] font-semibold">Order ID</span>
+                <div className="flex items-center gap-1.5">
+                  <strong className="font-mono text-[13.5px] font-extrabold text-[#3D2C4A]">
+                    {formattedOrderId}
+                  </strong>
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    className="p-1 rounded-md text-[#6E5B7A] hover:text-[#3D2C4A] hover:bg-white transition-colors"
+                    title="Copy Order ID"
+                    aria-label="Copy Order ID"
+                  >
+                    {copied ? <Check size={14} className="text-[#2F7F62]" /> : <Copy size={14} />}
+                  </button>
+                </div>
               </div>
+              {invoiceId && (
+                <div className="flex justify-between items-center gap-2 pt-1.5 border-t border-[#EFE5DF]">
+                  <span className="text-[#6E5B7A] font-semibold text-xs">Invoice ID</span>
+                  <span className="font-mono text-xs font-bold text-[#3D2C4A]">{invoiceId}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Purchased Items List */}
+            <div className="flex flex-col gap-3 border-t border-[#F1E4E8] pt-3.5">
+              {receiptItems.map((item, idx) => (
+                <div
+                  key={`${item.productId || item.title}-${idx}`}
+                  className="flex gap-3 items-start justify-between"
+                >
+                  <div className="flex gap-3 items-start min-w-0">
+                    {item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        className="w-14 h-14 rounded-lg object-cover border border-[#EDE2E9] shrink-0 bg-[#FBF8F6]"
+                      />
+                    ) : (
+                      <div className="w-14 h-14 rounded-lg bg-[#FDEFF0] border border-[#F1E4E8] grid place-items-center shrink-0">
+                        <svg width="38" height="34" viewBox="0 0 120 100" aria-hidden="true">
+                          <rect x="6" y="8" width="56" height="80" rx="6" fill="#F4A3B4" />
+                          <rect x="6" y="8" width="10" height="80" rx="3" fill="#E8738A" />
+                          <circle cx="40" cy="38" r="13" fill="#FFF4C7" />
+                          <circle cx="32" cy="28" r="5" fill="#3D2C4A" />
+                          <circle cx="48" cy="28" r="5" fill="#3D2C4A" />
+                          <circle cx="40" cy="40" r="8" fill="#D9A07E" />
+                          <rect x="22" y="62" width="34" height="5" rx="2.5" fill="#FFFFFF" />
+                          <rect x="58" y="20" width="52" height="70" rx="6" fill="#D4EFE4" stroke="#FFFFFF" strokeWidth="3" />
+                          <circle cx="84" cy="66" r="10" fill="#FFE08A" />
+                        </svg>
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <strong className="block text-[15px] font-extrabold text-[#3D2C4A] leading-snug">
+                        {item.title}
+                      </strong>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className="inline-block rounded-md bg-[#F5EFF8] px-2 py-0.5 text-[11px] font-bold text-[#5A4385]">
+                          {formatItemTypeLabel(item)}
+                        </span>
+                        {(item.productCode || item.productId) && (
+                          <span className="font-mono text-[11px] font-bold text-[#6E5B7A]">
+                            {item.productCode || formatProductId(item.productId, item.type)}
+                          </span>
+                        )}
+                        <span className="text-[12.5px] font-semibold text-[#6E5B7A]">
+                          · Qty {item.quantity}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  {item.lineTotal > 0 && (
+                    <span className="text-[15px] font-extrabold text-[#3D2C4A] shrink-0 pt-0.5">
+                      {formatMoney(item.lineTotal, activeCurrency)}
+                    </span>
+                  )}
+                </div>
+              ))}
             </div>
 
             {/* Breakdown List */}
-            <dl className="m-0 grid grid-cols-[1fr_auto] gap-2 text-[15px] border-t border-[#F1E4E8] pt-3">
-              <dt className="text-[#5E4B6B]">Book + workbook</dt>
-              <dd className="m-0 text-right font-semibold text-[#3D2C4A]">₹{bookBasePrice}</dd>
+            <dl className="m-0 grid grid-cols-[1fr_auto] gap-y-2 gap-x-4 text-[14.5px] border-t border-dashed border-[#E6D9E2] pt-3.5">
+              <dt className="text-[#5E4B6B]">Subtotal</dt>
+              <dd className="m-0 text-right font-bold text-[#3D2C4A]">
+                {formatMoney(subtotalAmount, activeCurrency)}
+              </dd>
 
-              {hasCourse && (
+              {discountAmount > 0 && (
                 <>
-                  <dt className="text-[#5E4B6B]">HerNext course</dt>
-                  <dd className="m-0 text-right font-semibold text-[#3D2C4A]">₹299</dd>
+                  <dt className="text-[#2F7F62] font-semibold">
+                    Discount{orderSnapshot?.couponCode ? ` (${orderSnapshot.couponCode})` : ''}
+                  </dt>
+                  <dd className="m-0 text-right font-bold text-[#2F7F62]">
+                    -{formatMoney(discountAmount, activeCurrency)}
+                  </dd>
                 </>
               )}
 
-              <dt className="text-[#5E4B6B]">Shipping</dt>
-              <dd className="m-0 text-right text-[#2F7F62] font-bold">Free</dd>
+              {boughtCourse && (
+                <>
+                  <dt className="text-[#5E4B6B]">HerNext course (Add-on)</dt>
+                  <dd className="m-0 text-right font-bold text-[#3D2C4A]">
+                    {formatMoney(299, activeCurrency)}
+                  </dd>
+                </>
+              )}
 
-              {isCod && (
+              {needsShipping && (
+                <>
+                  <dt className="text-[#5E4B6B]">Shipping</dt>
+                  <dd
+                    className={`m-0 text-right font-bold ${
+                      shippingAmount === 0 ? 'text-[#2F7F62]' : 'text-[#3D2C4A]'
+                    }`}
+                  >
+                    {shippingAmount === 0 ? 'Free' : formatMoney(shippingAmount, activeCurrency)}
+                  </dd>
+                </>
+              )}
+
+              {codFeeAmount > 0 && (
                 <>
                   <dt className="text-[#5E4B6B]">Cash on delivery fee</dt>
-                  <dd className="m-0 text-right font-semibold text-[#3D2C4A]">₹49</dd>
+                  <dd className="m-0 text-right font-bold text-[#3D2C4A]">
+                    {formatMoney(codFeeAmount, activeCurrency)}
+                  </dd>
                 </>
               )}
             </dl>
 
-            {/* Total Paid / Due Row */}
-            <div className="flex justify-between items-baseline border-t border-[#F1E4E8] pt-3">
-              <span className="text-[13px] font-extrabold tracking-wider text-[#6E5B7A] uppercase">
-                {isCod ? 'PAY ON DELIVERY' : 'TOTAL PAID'}
+            {/* Total Paid / Due Highlight Box */}
+            <div className="rounded-lg bg-[#FBF8F6] border border-[#F1E4E8] p-3.5 flex flex-col gap-1">
+              <div className="flex justify-between items-baseline">
+                <span className="text-[12px] font-extrabold tracking-[0.08em] text-[#6E5B7A] uppercase">
+                  {isCod ? 'Pay on delivery' : 'Total paid'}
+                </span>
+                <strong className="text-[28px] font-black text-[#3D2C4A] leading-none">
+                  {formatMoney(finalTotal, activeCurrency)}
+                </strong>
+              </div>
+              <div className="text-[12.5px] font-medium text-[#6E5B7A]">
+                {isCod ? 'Cash or UPI on delivery' : 'Paid online · Today'}
+              </div>
+            </div>
+
+            {/* Delivery / Digital Access Promise Card */}
+            <div
+              className={`rounded-lg px-3.5 py-3 text-[13.5px] leading-snug flex items-start gap-2.5 ${
+                needsShipping
+                  ? 'bg-[#EAF7F1]/80 border border-[#C6E8D8] text-[#24533F]'
+                  : 'bg-[#F6F0FC] border border-[#E3D3EE] text-[#4F3680]'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`mt-0.5 shrink-0 w-5 h-5 rounded-full grid place-items-center text-[11px] font-black text-white ${
+                  needsShipping ? 'bg-[#2F7F62]' : 'bg-[#674B9B]'
+                }`}
+              >
+                ✓
               </span>
-              <strong className="text-3xl font-extrabold text-[#3D2C4A]">
-                ₹{finalTotal.toLocaleString('en-IN')}
-              </strong>
-            </div>
-
-            <div className="text-sm text-[#5E4B6B]">
-              {isCod ? 'Cash or UPI on delivery' : 'Paid with UPI via Razorpay · Today'}
-            </div>
-
-            {/* Delivery Promise Card */}
-            <div className="bg-[#FBF8F6] rounded-2xl p-2.5 px-3 text-sm text-[#3D2C4A] border border-[#E9DDE6]/50">
-              <strong>Delivery:</strong> by {deliveryDate} to {city} {pincode}. Updates on WhatsApp.
+              <div>
+                {needsShipping ? (
+                  <>
+                    <strong>Delivery:</strong> by {deliveryDate}
+                    {city || pincode
+                      ? ` to ${[city, pincode].filter(Boolean).join(' ')}`
+                      : ''}
+                    . Updates on WhatsApp.
+                  </>
+                ) : (
+                  <>
+                    <strong>Instant access:</strong> Unlocked immediately in your Infano.Care
+                    account.
+                  </>
+                )}
+              </div>
             </div>
           </aside>
 

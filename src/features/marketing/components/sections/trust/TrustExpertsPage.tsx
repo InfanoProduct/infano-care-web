@@ -48,7 +48,6 @@ const ORBIT_POSITIONS = [
   { right: '6%', top: '12%' },
   { left: '0%', bottom: '18%' },
   { right: '4%', bottom: '12%' },
-  { left: '40%', bottom: '-4%' },
 ];
 
 export function TrustExpertsPage() {
@@ -83,7 +82,7 @@ export function TrustExpertsPage() {
                 href="#council"
                 className="inline-flex items-center gap-2 rounded-full bg-[#C2456A] px-6 py-3 text-[14px] font-bold text-white shadow-[0_10px_24px_rgba(194,69,106,0.28)] transition hover:-translate-y-0.5 hover:bg-[#AA3759]"
               >
-                Meet the 5 specialists
+                Meet the 4 specialists
               </a>
               <Link
                 href="/safety"
@@ -112,12 +111,22 @@ export function TrustExpertsPage() {
                   style={pos}
                 >
                   <span
-                    className="flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-extrabold"
-                    style={{ background: expert.bg, color: expert.ink }}
+                    className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-white"
+                    style={{ background: expert.bg }}
                   >
-                    {expert.initials}
+                    <img
+                      src={expert.imageSrc}
+                      alt={expert.name}
+                      style={{ objectPosition: expert.objectPosition }}
+                      className="h-full w-full object-cover"
+                    />
                   </span>
-                  <span className="text-[12px] font-bold text-[#2E2240]">{expert.name}</span>
+                  <span className="flex flex-col text-left">
+                    <span className="text-[12px] font-bold leading-tight text-[#2E2240]">{expert.name}</span>
+                    <span className="mt-0.5 text-[10px] font-semibold leading-tight text-[#6E6478]">
+                      {expert.specialty}
+                    </span>
+                  </span>
                 </div>
               );
             })}
@@ -146,10 +155,15 @@ export function TrustExpertsPage() {
               <div>
                 <div className="flex items-center gap-4">
                   <span
-                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-[18px] font-extrabold"
-                    style={{ background: ex.bg, color: ex.ink }}
+                    className="h-16 w-16 shrink-0 overflow-hidden rounded-full border-4 border-white shadow-[0_8px_20px_rgba(46,34,64,0.12)]"
+                    style={{ background: ex.bg }}
                   >
-                    {ex.initials}
+                    <img
+                      src={ex.imageSrc}
+                      alt={ex.name}
+                      style={{ objectPosition: ex.objectPosition }}
+                      className="h-full w-full object-cover"
+                    />
                   </span>
                   <div>
                     <h3

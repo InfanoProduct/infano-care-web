@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { DaughterShell } from '@/features/daughter/DaughterShell';
 import { useDaughterState } from '@/features/daughter/daughter-state';
 import { resolveResumeStepPath, useCourseCurriculum, useLearnerCourseState } from '@/hooks/use-course';
-import { Volume2, VolumeX, Lock, X, Play, Sparkles, CheckCircle2, Star, Award } from 'lucide-react';
+import { Volume2, VolumeX, Lock, X, Play, Sparkles, CheckCircle2, Star, Award, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
 const FALLBACK_LESSONS = [
@@ -43,8 +43,70 @@ export default function JourneyMapPage() {
   const { data: curriculum } = useCourseCurriculum();
   const { data: learnerState } = useLearnerCourseState();
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const [selectionNonce, setSelectionNonce] = useState(0);
   const [sound, setSound] = useState(true);
   const [taps, setTaps] = useState(0);
+  const hScrollRef = useRef<HTMLDivElement | null>(null);
+  const inspectorRef = useRef<HTMLDivElement | null>(null);
+
+  const selectMilestone = (idx: number) => {
+    setSelectedIdx(idx);
+    setSelectionNonce((n) => n + 1);
+  };
+
+  useEffect(() => {
+    if (selectedIdx === null) return;
+    const timer = setTimeout(() => {
+      const el = inspectorRef.current;
+      if (!el) return;
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 132);
+      window.scrollTo({ top, behavior: 'smooth' });
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [selectedIdx, selectionNonce]);
+  const [isGrabbing, setIsGrabbing] = useState(false);
+  const dragRef = useRef({ isDown: false, startX: 0, scrollLeft: 0, moved: false });
+
+  const handleMapMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = hScrollRef.current;
+    if (!el) return;
+    dragRef.current = {
+      isDown: true,
+      startX: e.clientX,
+      scrollLeft: el.scrollLeft,
+      moved: false,
+    };
+    setIsGrabbing(true);
+  };
+
+  const handleMapMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = hScrollRef.current;
+    if (!el || !dragRef.current.isDown) return;
+    const dx = e.clientX - dragRef.current.startX;
+    if (Math.abs(dx) > 6) {
+      dragRef.current.moved = true;
+    }
+    if (dragRef.current.moved) {
+      el.scrollLeft = dragRef.current.scrollLeft - dx;
+    }
+  };
+
+  const endMapDrag = () => {
+    dragRef.current.isDown = false;
+    setIsGrabbing(false);
+    if (dragRef.current.moved) {
+      setTimeout(() => {
+        dragRef.current.moved = false;
+      }, 0);
+    }
+  };
+
+  const handleMapClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (dragRef.current.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
 
   // Merge live backend lessons if loaded
   const backendChapters = curriculum?.course?.chapters || [];
@@ -110,6 +172,34 @@ export default function JourneyMapPage() {
   }
 
   const cp = pts[currentIdx];
+
+  // Compute Horizontal SVG points (1680 x 340: 4 worlds x 420px each, left-to-right)
+  const H_YS = [210, 120, 210, 140];
+  const hPts = flatLessons.map((_, i) => {
+    const c = chOf(i);
+    const k = i - STARTS[c];
+    const n = COUNTS[c];
+    const zoneLeft = c * 420;
+    const x = zoneLeft + 75 + k * (270 / Math.max(1, n - 1));
+    return { x: Math.round(x), y: H_YS[i % 4] };
+  });
+
+  let hPathD = `M ${hPts[0].x} ${hPts[0].y}`;
+  for (let i = 1; i < hPts.length; i++) {
+    const a = hPts[i - 1];
+    const b = hPts[i];
+    const mx = Math.round((a.x + b.x) / 2);
+    hPathD += ` C ${mx} ${a.y}, ${mx} ${b.y}, ${b.x} ${b.y}`;
+  }
+  const hCp = hPts[currentIdx];
+
+  const scrollHorizontalBy = (delta: number) => {
+    hScrollRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
+  const scrollToWorldHorizontal = (chNum: number) => {
+    hScrollRef.current?.scrollTo({ left: (chNum - 1) * 420, behavior: 'smooth' });
+  };
   const msgs = ["You're here!", 'Hee hee!', 'That tickles!', 'Keep going!', "Let's learn!"];
   const gigiSays = msgs[taps % msgs.length];
 
@@ -242,23 +332,208 @@ export default function JourneyMapPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        {WORLDS.map((w) => (
-          <a
-            key={w.ch}
-            href={`#world-${w.ch}`}
-            style={{ backgroundColor: w.cardBg, color: w.ink }}
-            className="text-xs font-bold px-3.5 py-1.5 rounded-full hover:opacity-85 transition-opacity shadow-2xs"
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
+          {WORLDS.map((w) => (
+            <a
+              key={w.ch}
+              href={`#world-${w.ch}`}
+              onClick={(e) => {
+                if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+                  e.preventDefault();
+                  scrollToWorldHorizontal(w.ch);
+                }
+              }}
+              style={{ backgroundColor: w.cardBg, color: w.ink }}
+              className="text-xs font-bold px-3.5 py-1.5 rounded-full hover:opacity-85 transition-opacity"
+            >
+              {w.ch} · {w.name}
+            </a>
+          ))}
+        </div>
+
+        {/* Desktop Horizontal Scroll Controls */}
+        <div className="hidden lg:flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => scrollHorizontalBy(-420)}
+            aria-label="Scroll map left"
+            className="w-8 h-8 rounded-full border border-[#EDE2E9] bg-white hover:bg-[#FFFAF6] grid place-items-center text-[#3D2C4A] cursor-pointer"
           >
-            {w.ch} · {w.name}
-          </a>
-        ))}
+            <ChevronLeft size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollHorizontalBy(420)}
+            aria-label="Scroll map right"
+            className="w-8 h-8 rounded-full border border-[#EDE2E9] bg-white hover:bg-[#FFFAF6] grid place-items-center text-[#3D2C4A] cursor-pointer"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
       </div>
 
-      {/* Responsive Desktop Grid: Map (Left) + World Info & Selected Lesson Inspector (Right) */}
+      {/* Desktop Horizontal Scrollable Journey Map (Grab-to-pan, no scrollbar) */}
+      <div className="hidden lg:block">
+        <div
+          ref={hScrollRef}
+          onMouseDown={handleMapMouseDown}
+          onMouseMove={handleMapMouseMove}
+          onMouseUp={endMapDrag}
+          onMouseLeave={endMapDrag}
+          onClickCapture={handleMapClickCapture}
+          className={`w-full overflow-x-auto rounded-[28px] border border-[#EDE2E9] bg-[#FFFAF6] select-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${
+            isGrabbing ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+        >
+          <div className="relative w-[1680px] h-[340px]">
+            {/* Horizontal World Bands */}
+            <div className="absolute left-0 top-0 bottom-0 w-[420px] bg-[#E3F0FA]" />
+            <div className="absolute left-[420px] top-0 bottom-0 w-[420px] bg-[#E3F4EC]" />
+            <div className="absolute left-[840px] top-0 bottom-0 w-[420px] bg-[#FFEBDD]" />
+            <div className="absolute left-[1260px] top-0 bottom-0 w-[420px] bg-[#EDE6F8]" />
+
+            {/* Horizontal Curved Path SVG */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 1680 340"
+              className="absolute inset-0 w-full h-full pointer-events-none"
+            >
+              <path d={hPathD} stroke="#FFFFFF" strokeWidth="22" fill="none" strokeLinecap="round" opacity=".9" />
+              <path d={hPathD} stroke="#E9DCC9" strokeWidth="3" fill="none" strokeDasharray="2 12" strokeLinecap="round" />
+
+              {/* Chapter Gates */}
+              {[420, 840, 1260].map((gx, gi) => (
+                <g key={gx} transform={`translate(${gx - 13} 142)`}>
+                  <rect
+                    x="0"
+                    y="0"
+                    width="26"
+                    height="56"
+                    rx="6"
+                    fill={gi === 2 ? '#F6F1F4' : 'none'}
+                    stroke={gi === 2 ? '#C9B9C9' : '#7FB89A'}
+                    strokeWidth="3"
+                  />
+                  <path
+                    d="M0 14h26M0 28h26M0 42h26"
+                    stroke={gi === 2 ? '#C9B9C9' : '#7FB89A'}
+                    strokeWidth="2"
+                  />
+                </g>
+              ))}
+            </svg>
+
+            {/* Horizontal World Labels */}
+            {([
+              { ch: 1, label: '1 · Moon Meadow', left: 'left-4', cls: 'text-[#2F6494] bg-white/90', id: 'ch1', checkin: 'checkin-ch1' },
+              { ch: 2, label: '2 · Care Cove', left: 'left-[436px]', cls: 'text-[#24735A] bg-white/90', id: 'ch2', checkin: 'checkin-ch2' },
+              { ch: 3, label: '3 · Comfort Hills', left: 'left-[856px]', cls: 'text-[#9A4A16] bg-white/90', id: 'ch3', checkin: 'checkin-ch3' },
+              { ch: 4, label: '4 · Brave Heart Valley', left: 'left-[1276px]', cls: 'text-[#5A4385] bg-white/90', id: 'ch4', checkin: 'checkin-ch4' },
+            ] as const).map((wl) => {
+              const isPassed = passedCheckins.has(wl.checkin);
+              const isUnlockedWorld = unlockedChaptersSet.has(wl.id);
+              const suffix = isPassed ? ' ✓' : isUnlockedWorld ? ' · now' : '';
+              return (
+                <span
+                  key={wl.id}
+                  className={`absolute top-4 ${wl.left} ${wl.cls} font-['Baloo_2',sans-serif] font-bold text-base rounded-full px-3 py-0.5 border border-white`}
+                >
+                  {wl.label}{suffix}
+                </span>
+              );
+            })}
+
+            {/* Horizontal Stepping Stones */}
+            {flatLessons.map((l, i) => {
+              const c = chOf(i);
+              const lessonId = l[0];
+              const done = learnerState ? completedSet.has(lessonId) : i < currentIdx;
+              const isCur = learnerState
+                ? !done && !pendingCheckinId && unlockedSet.has(lessonId) && lessonId === learnerState.nextLessonId
+                : i === currentIdx;
+              const locked = learnerState ? !unlockedSet.has(lessonId) : (c === 3 && currentIdx < 10);
+              const col = WORLDS[c].col;
+              const isSelected = selectedIdx === i;
+
+              return (
+                <button
+                  key={`h-${l[0]}`}
+                  type="button"
+                  onClick={() => selectMilestone(i)}
+                  aria-label={`Lesson ${l[1]}: ${l[2]}`}
+                  style={{
+                    left: `${hPts[i].x - 29}px`,
+                    top: `${hPts[i].y - 29}px`,
+                    borderColor: isSelected ? '#C2456A' : isCur ? '#F0AF7E' : done ? col : locked ? '#C9B9C9' : col,
+                  }}
+                  className={`absolute w-[58px] h-[58px] rounded-full grid place-items-center p-0 cursor-pointer transition-transform hover:scale-108 ${
+                    done
+                      ? 'bg-white border-[3px]'
+                      : isCur
+                      ? 'bg-[#FFF4C7] border-4 jm-glow'
+                      : locked
+                      ? 'bg-[#F6F1F4] border-2 border-dashed'
+                      : 'bg-white border-[3px] border-dashed'
+                  } ${isSelected ? 'ring-4 ring-[#C2456A]/25 scale-110' : ''}`}
+                >
+                  {done ? (
+                    <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+                      <g transform="translate(20 20)">
+                        <ellipse rx="6" ry="10" cy="-8" fill={col} />
+                        <ellipse rx="6" ry="10" cy="-8" fill={col} transform="rotate(72)" />
+                        <ellipse rx="6" ry="10" cy="-8" fill={col} transform="rotate(144)" />
+                        <ellipse rx="6" ry="10" cy="-8" fill={col} transform="rotate(216)" />
+                        <ellipse rx="6" ry="10" cy="-8" fill={col} transform="rotate(288)" />
+                        <circle r="5" fill="#FFE08A" />
+                      </g>
+                    </svg>
+                  ) : locked ? (
+                    <Lock size={18} className="text-[#8A7896]" />
+                  ) : (
+                    <span className="font-['Baloo_2',sans-serif] font-bold text-[17px] text-[#3D2C4A]">
+                      {l[1]}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+
+            {/* Interactive Gigi Mascot (Horizontal) */}
+            <button
+              type="button"
+              onClick={handleTapGigi}
+              aria-label="Tap Gigi"
+              style={{ left: `${hCp.x + 26}px`, top: `${hCp.y - 68}px` }}
+              className="absolute jm-bob border-none bg-transparent p-0 cursor-pointer"
+            >
+              <svg width="56" height="64" viewBox="0 0 120 135" aria-hidden="true">
+                <circle cx="60" cy="50" r="33" fill="#3D2C4A" />
+                <circle cx="31" cy="26" r="11" fill="#3D2C4A" />
+                <circle cx="89" cy="26" r="11" fill="#3D2C4A" />
+                <circle cx="92" cy="20" r="5" fill="#F4A3B4" />
+                <circle cx="60" cy="56" r="25" fill="#D9A07E" />
+                <path d="M35 49 C 40 30, 80 30, 85 49 C 76 41, 46 41, 35 49z" fill="#3D2C4A" />
+                <circle cx="51" cy="58" r="3" fill="#3D2C4A" />
+                <circle cx="69" cy="58" r="3" fill="#3D2C4A" />
+                <path d="M53 67 Q60 74 67 67" stroke="#3D2C4A" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+                <path d="M30 135 C 32 98, 46 86, 60 86 C 74 86, 88 98, 90 135z" fill="#E3DAF5" />
+              </svg>
+            </button>
+            <div
+              style={{ left: `${hCp.x - 16}px`, top: `${hCp.y - 84}px` }}
+              className="absolute bg-white border border-[#EDE2E9] rounded-2xl px-2.5 py-1 text-xs font-bold text-[#3D2C4A] pointer-events-none whitespace-nowrap"
+            >
+              {gigiSays}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Vertical Map + Desktop Lesson Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Interactive Map Container (fluid width up to 540px on desktop) */}
-        <div className="lg:col-span-7 flex justify-center">
+        {/* Interactive Vertical Map Container (Mobile / Tablet only) */}
+        <div className="lg:hidden flex justify-center">
           <div className="relative w-full max-w-[540px] h-[1640px] rounded-[34px] overflow-hidden shadow-lg border-2 border-[#F1E4E8] bg-[#FFFAF6]">
             {/* World Bands (Top: Chapter 4, Bottom: Chapter 1) */}
             <div id="world-4" className="scroll-mt-24 absolute left-0 right-0 top-0 h-[410px] bg-[#EDE6F8]" />
@@ -369,7 +644,7 @@ export default function JourneyMapPage() {
                 <button
                   key={l[0]}
                   type="button"
-                  onClick={() => setSelectedIdx(i)}
+                  onClick={() => selectMilestone(i)}
                   aria-label={`Lesson ${l[1]}: ${l[2]}`}
                   style={{
                     left: `calc(${((pts[i].x / 390) * 100).toFixed(2)}% - 29px)`,
@@ -448,8 +723,8 @@ export default function JourneyMapPage() {
           </div>
         </div>
 
-        {/* Desktop Right Side Inspector + Chapter Summary */}
-        <div className="lg:col-span-5 flex flex-col gap-5 lg:sticky lg:top-28">
+        {/* Lesson Inspector + Chapter Summary */}
+        <div ref={inspectorRef} className="lg:col-span-12 flex flex-col gap-5">
           {/* Active Lesson Inspector Card (Desktop + Inline) */}
           {activeLesson ? (
             <div className="bg-white rounded-[28px] p-6 border-2 border-[#C2456A]/20 shadow-lg flex flex-col gap-4 animate-in fade-in duration-200">

@@ -34,7 +34,7 @@ export function HomeHeroSection() {
         setView((prev) => (prev === 'her' ? 'you' : 'her'));
         setFading(false);
       }, 520);
-    }, 5000);
+    }, 8000);
 
     return () => {
       clearInterval(interval);

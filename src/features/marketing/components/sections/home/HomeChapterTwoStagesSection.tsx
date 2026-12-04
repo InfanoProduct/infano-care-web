@@ -44,7 +44,7 @@ export function HomeChapterTwoStagesSection() {
           >
             <path
               className="hm-dash"
-              d="M40 70 C 180 0, 300 120, 500 60 S 820 0, 960 70"
+              d="M167 70 C 180 0, 300 120, 500 60 S 820 0, 833 70"
               fill="none"
               stroke="#E9DDE6"
               strokeWidth="5"

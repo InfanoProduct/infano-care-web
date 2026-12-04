@@ -13,6 +13,7 @@ import {
   getBundleItemsForCartItem,
   formatProductBadgeLabel,
 } from '@/store/cart-store';
+import { formatInvoiceId, formatProductId } from '@/lib/utils';
 import { ShopService, Product } from '@/services/shop.service';
 import { useRegion } from '@/hooks/use-region';
 import { parentOrdersSummaryQueryKey } from '@/hooks/use-parent-space-data';
@@ -143,6 +144,7 @@ function UnifiedCheckoutContent() {
   // Payment & Coupons
   const [paymentMethod, setPaymentMethod] = useState<'ONLINE' | 'COD'>('ONLINE');
   const [shippingInfoOpen, setShippingInfoOpen] = useState(false);
+  const [showCouponInput, setShowCouponInput] = useState(false);
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
   const [discountAmount, setDiscountAmount] = useState(0);
@@ -529,6 +531,7 @@ function UnifiedCheckoutContent() {
     setDiscountAmount(0);
     setCouponCode('');
     setCouponError(null);
+    setShowCouponInput(false);
   };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
@@ -544,8 +547,9 @@ function UnifiedCheckoutContent() {
       setError('Please enter your full name.');
       return;
     }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Please enter a valid email address for order & access details.');
+    const trimmedEmail = email.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address or leave it blank.');
       return;
     }
     const cleanPhone = phone.replace(/\D/g, '');
@@ -579,7 +583,7 @@ function UnifiedCheckoutContent() {
       const orderRes = await ShopService.createOrder({
         userId: user?.id,
         guestName: fullName.trim(),
-        guestEmail: email.trim(),
+        guestEmail: trimmedEmail || undefined,
         guestPhone: formattedPhone,
         ...(needsShipping
           ? {
@@ -596,7 +600,7 @@ function UnifiedCheckoutContent() {
           quantity: i.quantity,
         })),
         couponCode: appliedCoupon?.code || undefined,
-        comments: isGiftOrder
+        comments: needsShipping && isGiftOrder
           ? {
               isGift: true,
               giftWrap: true,
@@ -613,14 +617,72 @@ function UnifiedCheckoutContent() {
       const hasCourseInOrder = items.some(
         (i) => i.type === 'COURSE' || i.slug.includes('hernext') || i.slug.includes('starter-bundle')
       );
+      const finalOrderTotal = orderRes.totalAmount ?? totalAmount;
+
+      // Persist full order snapshot so /purchase-success displays exact items & totals
+      try {
+        const orderSnapshot = {
+          orderId: String(orderRes.id),
+          invoiceId: formatInvoiceId(orderRes.id, new Date(), orderRes.invoiceId),
+          items: items.map((i) => {
+            const unitPrice = getItemUnitPrice(i);
+            return {
+              productId: i.productId,
+              productCode: formatProductId(i.productId, i.type),
+              slug: i.slug,
+              title: i.title,
+              type: i.type,
+              format: i.format,
+              imageUrl: i.imageUrl,
+              quantity: i.quantity,
+              unitPrice,
+              lineTotal: unitPrice * i.quantity,
+            };
+          }),
+          subtotal,
+          discountAmount,
+          couponCode: appliedCoupon?.code || null,
+          shippingCharge,
+          codCharge,
+          totalAmount: finalOrderTotal,
+          currencyCode: orderRes.currency || currencyCode || 'INR',
+          needsShipping,
+          city: needsShipping ? city.trim() : '',
+          state: needsShipping ? state.trim() : '',
+          pincode: needsShipping ? pincode.trim() : '',
+          phone: formattedPhone,
+          paymentMethod: orderRes.paymentMethod || (needsShipping ? paymentMethod : 'ONLINE'),
+          isGift: needsShipping && isGiftOrder,
+          createdAt: new Date().toISOString(),
+        };
+        sessionStorage.setItem(
+          `infano_last_order_${orderRes.id}`,
+          JSON.stringify(orderSnapshot)
+        );
+        sessionStorage.setItem('infano_last_order_latest', JSON.stringify(orderSnapshot));
+      } catch {
+        // Ignore storage errors in restricted browsing modes
+      }
+
       const successParams = new URLSearchParams({
         orderId: String(orderRes.id),
-        value: String(orderRes.totalAmount ?? ''),
+        value: String(finalOrderTotal),
         item_name: items.map((i) => i.title).join(', ').slice(0, 120),
+        currency: orderRes.currency || currencyCode || 'INR',
+        phone: formattedPhone,
       });
+      if (orderRes.invoiceId) successParams.set('invoice_id', orderRes.invoiceId);
+      if (needsShipping) {
+        successParams.set('shipping', String(shippingCharge));
+        if (city.trim()) successParams.set('city', city.trim());
+        if (pincode.trim()) successParams.set('pincode', pincode.trim());
+      } else {
+        successParams.set('digital', 'true');
+      }
+      if (codCharge > 0) successParams.set('cod_fee', String(codCharge));
       if (hasEbookInOrder) successParams.set('ebook', 'true');
       if (hasCourseInOrder) successParams.set('course', 'true');
-      if (isGiftOrder) successParams.set('gift', 'true');
+      if (needsShipping && isGiftOrder) successParams.set('gift', 'true');
       if (orderRes.paymentMethod === 'COD') successParams.set('cod', 'true');
       const successUrl = getLocalizedLink(`/purchase-success?${successParams.toString()}`);
 
@@ -650,7 +712,7 @@ function UnifiedCheckoutContent() {
           order_id: orderRes.razorpayOrderId,
           prefill: {
             name: fullName.trim(),
-            email: email.trim(),
+            email: trimmedEmail || undefined,
             contact: formattedPhone,
           },
           theme: { color: '#C2456A' },
@@ -770,7 +832,7 @@ function UnifiedCheckoutContent() {
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-extrabold text-[#2D1E36]">1. Your Details</h2>
                   <span className="text-xs font-semibold text-[#8A7896]">
-                    For order updates &amp; digital access
+                    Phone required · email optional
                   </span>
                 </div>
 
@@ -791,11 +853,10 @@ function UnifiedCheckoutContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-[#5A4369] mb-1.5">
-                      Email Address *
+                      Email Address <span className="font-medium normal-case text-[#8A7896]">(optional)</span>
                     </label>
                     <input
                       type="email"
-                      required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
@@ -950,54 +1011,56 @@ function UnifiedCheckoutContent() {
                     </p>
                     <p className="text-xs text-[#2D755D] mt-0.5">
                       Everything in your cart is digital. Your course and eBook access will be
-                      unlocked immediately on your phone number and email after payment.
+                      unlocked on your phone after payment. Email updates are sent if you provide an address.
                     </p>
                   </div>
                 </div>
               )}
 
-              {/* Gift Note */}
-              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#EFE5DF] shadow-xs space-y-3">
-                <label className="flex items-center justify-between gap-3 cursor-pointer">
-                  <div>
-                    <span className="text-base font-extrabold text-[#2D1E36] block">
-                      🎁 Sending as a gift?
-                    </span>
-                    <span className="text-xs text-[#6B5B7B]">
-                      Includes gift wrap, a printed card with your message, and an invoice without prices.
-                    </span>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={isGiftOrder}
-                    onChange={(e) => setIsGiftOrder(e.target.checked)}
-                    className="h-5 w-5 rounded border-[#D9C6D2] accent-[#C2456A]"
-                  />
-                </label>
-
-                {isGiftOrder && (
-                  <div className="pt-2">
-                    <label
-                      htmlFor="checkout-gift-note"
-                      className="block text-xs font-extrabold text-[#3D2C4A] mb-1.5"
-                    >
-                      Special message for the gift card
-                    </label>
-                    <textarea
-                      id="checkout-gift-note"
-                      rows={3}
-                      maxLength={300}
-                      value={giftNote}
-                      onChange={(e) => setGiftNote(e.target.value)}
-                      placeholder="Write a warm note for her (e.g. Happy Birthday! Proud of the girl you're becoming 💜)"
-                      className="w-full rounded-2xl border border-[#E6DCE4] bg-[#FFFAF6] px-4 py-3 text-sm text-[#2D1E36] placeholder:text-[#9A8AA3] focus:border-[#C2456A] focus:outline-none"
-                    />
-                    <div className="mt-1 text-right text-[11px] font-semibold text-[#8A7896]">
-                      {giftNote.length}/300
+              {/* Gift Note (Physical orders only) */}
+              {needsShipping && (
+                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#EFE5DF] shadow-xs space-y-3">
+                  <label className="flex items-center justify-between gap-3 cursor-pointer">
+                    <div>
+                      <span className="text-base font-extrabold text-[#2D1E36] block">
+                        🎁 Sending as a gift?
+                      </span>
+                      <span className="text-xs text-[#6B5B7B]">
+                        Includes gift wrap, a printed card with your message, and an invoice without prices.
+                      </span>
                     </div>
-                  </div>
-                )}
-              </div>
+                    <input
+                      type="checkbox"
+                      checked={isGiftOrder}
+                      onChange={(e) => setIsGiftOrder(e.target.checked)}
+                      className="h-5 w-5 rounded border-[#D9C6D2] accent-[#C2456A]"
+                    />
+                  </label>
+
+                  {isGiftOrder && (
+                    <div className="pt-2">
+                      <label
+                        htmlFor="checkout-gift-note"
+                        className="block text-xs font-extrabold text-[#3D2C4A] mb-1.5"
+                      >
+                        Special message for the gift card
+                      </label>
+                      <textarea
+                        id="checkout-gift-note"
+                        rows={3}
+                        maxLength={300}
+                        value={giftNote}
+                        onChange={(e) => setGiftNote(e.target.value)}
+                        placeholder="Write a warm note for her (e.g. Happy Birthday! Proud of the girl you're becoming 💜)"
+                        className="w-full rounded-2xl border border-[#E6DCE4] bg-[#FFFAF6] px-4 py-3 text-sm text-[#2D1E36] placeholder:text-[#9A8AA3] focus:border-[#C2456A] focus:outline-none"
+                      />
+                      <div className="mt-1 text-right text-[11px] font-semibold text-[#8A7896]">
+                        {giftNote.length}/300
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Payment Method */}
               <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#EFE5DF] shadow-xs space-y-4">
@@ -1354,9 +1417,6 @@ function UnifiedCheckoutContent() {
 
                 {/* Coupon */}
                 <div className="pt-3 border-t border-[#EFE5DF]">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#5A4369] mb-2">
-                    Have a Promo Code?
-                  </label>
                   {appliedCoupon ? (
                     <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#EAF7F1] border border-[#C6E8D8] text-xs font-bold text-[#24735A]">
                       <span className="flex items-center gap-1.5">
@@ -1372,24 +1432,51 @@ function UnifiedCheckoutContent() {
                         Remove
                       </button>
                     </div>
+                  ) : !showCouponInput ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowCouponInput(true)}
+                      className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#C2456A] hover:underline bg-transparent border-none p-0 cursor-pointer"
+                    >
+                      <Tag className="w-3.5 h-3.5" />
+                      <span>Have a promo code?</span>
+                    </button>
                   ) : (
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={couponCode}
-                        onChange={(e) => setCouponCode(e.target.value)}
-                        placeholder="Enter coupon code"
-                        className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#E2D6DE] bg-[#FFFAF6] text-xs font-bold uppercase focus:outline-none focus:border-[#C2456A]"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleApplyCoupon}
-                        disabled={validatingCoupon || !couponCode.trim()}
-                        className="px-4 py-2.5 rounded-xl bg-[#3D2C4A] text-white text-xs font-bold disabled:opacity-50"
-                      >
-                        {validatingCoupon ? '...' : 'Apply'}
-                      </button>
-                    </div>
+                    <>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="block text-xs font-bold uppercase tracking-wider text-[#5A4369]">
+                          Have a Promo Code?
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowCouponInput(false);
+                            setCouponError(null);
+                          }}
+                          className="text-[11px] font-bold text-[#8A7896] hover:text-[#3D2C4A] bg-transparent border-none p-0 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          autoFocus
+                          value={couponCode}
+                          onChange={(e) => setCouponCode(e.target.value)}
+                          placeholder="Enter coupon code"
+                          className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#E2D6DE] bg-[#FFFAF6] text-xs font-bold uppercase focus:outline-none focus:border-[#C2456A]"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleApplyCoupon}
+                          disabled={validatingCoupon || !couponCode.trim()}
+                          className="px-4 py-2.5 rounded-xl bg-[#3D2C4A] text-white text-xs font-bold disabled:opacity-50"
+                        >
+                          {validatingCoupon ? '...' : 'Apply'}
+                        </button>
+                      </div>
+                    </>
                   )}
                   {couponError && <p className="mt-1.5 text-xs text-red-600">{couponError}</p>}
                 </div>
@@ -1412,10 +1499,10 @@ function UnifiedCheckoutContent() {
                       </span>
                     </div>
                   )}
-                  <div className="flex justify-between text-[#5A4369]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span>{needsShipping ? 'Shipping' : 'Digital Delivery'}</span>
-                      {needsShipping && (
+                  {needsShipping && (
+                    <div className="flex justify-between text-[#5A4369]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>Shipping</span>
                         <span className="relative inline-flex items-center group">
                           <button
                             type="button"
@@ -1438,12 +1525,12 @@ function UnifiedCheckoutContent() {
                             No shipping charges above ₹599 order
                           </span>
                         </span>
-                      )}
-                    </span>
-                    <span className="font-bold text-[#2F7F62]">
-                      {shippingCharge > 0 ? `${currencySymbol}${shippingCharge}` : 'FREE'}
-                    </span>
-                  </div>
+                      </span>
+                      <span className="font-bold text-[#2F7F62]">
+                        {shippingCharge > 0 ? `${currencySymbol}${shippingCharge}` : 'FREE'}
+                      </span>
+                    </div>
+                  )}
                   {codCharge > 0 && (
                     <div className="flex justify-between text-[#5A4369]">
                       <span>COD Charge</span>

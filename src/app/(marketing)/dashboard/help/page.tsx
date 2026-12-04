@@ -4,8 +4,9 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { ParentSpaceSubHeader } from "@/components/parent/ParentSpaceSubHeader";
 import { ParentSpaceService } from "@/services/parent-space.service";
+import { SupportService, type SupportTicket } from "@/services/support.service";
 import { useAuthStore } from "@/store/auth-store";
-import { Mail, MessageCircle, Search, Shield, X } from "lucide-react";
+import { Loader2, Mail, MessageCircle, Search, Send, Shield, Ticket, X } from "lucide-react";
 import { toast } from "react-hot-toast";
 
 const TOPICS: Record<string, string> = {
@@ -94,10 +95,33 @@ export default function ParentHelpPage() {
   const [concernMsg, setConcernMsg] = useState("");
   const [submittingConcern, setSubmittingConcern] = useState(false);
 
+  // My Support Tickets
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [loadingTickets, setLoadingTickets] = useState(true);
+  const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
+  const [replyDraft, setReplyDraft] = useState("");
+  const [sendingReply, setSendingReply] = useState(false);
+
+  const loadTickets = async () => {
+    try {
+      const list = await SupportService.listMyTickets();
+      setTickets(list);
+      if (list.length > 0 && !expandedTicketId) {
+        setExpandedTicketId(list[0].id);
+      }
+    } catch {
+      // ignore when unauthenticated
+    } finally {
+      setLoadingTickets(false);
+    }
+  };
+
   useEffect(() => {
     ParentSpaceService.getSettings()
       .then((s) => setWaitlistJoined(Boolean(s.communityWaitlist)))
       .catch(() => {});
+    loadTickets();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const filteredFaqs = FAQS.filter(
@@ -133,10 +157,26 @@ export default function ParentHelpPage() {
       setConcernMsg("");
       setConcernOpen(false);
       toast.success("Concern shared privately. Our team will reach out soon.");
+      loadTickets();
     } catch (err: any) {
       toast.error(err?.message || "Failed to send concern.");
     } finally {
       setSubmittingConcern(false);
+    }
+  };
+
+  const handleSendTicketReply = async (ticketId: string) => {
+    if (!replyDraft.trim()) return;
+    setSendingReply(true);
+    try {
+      await SupportService.replyToMyTicket(ticketId, replyDraft.trim());
+      setReplyDraft("");
+      toast.success("Reply sent to support team.");
+      await loadTickets();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to send reply.");
+    } finally {
+      setSendingReply(false);
     }
   };
 
@@ -256,6 +296,135 @@ export default function ParentHelpPage() {
               No answers match &ldquo;{query}&rdquo; yet. Our team can help directly on WhatsApp or email.
             </div>
           )}
+
+          {/* My Support Tickets */}
+          <div id="tickets" className="mt-4 pt-4 border-t border-[#EDE2E9] flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 className="m-0 text-lg font-extrabold text-[#3D2C4A] flex items-center gap-2">
+                <Ticket size={18} className="text-[#674B9B]" />
+                My Support Tickets
+              </h2>
+              <Link
+                href="/contact"
+                className="text-xs font-bold text-[#A8365A] hover:underline"
+              >
+                + New ticket
+              </Link>
+            </div>
+
+            {loadingTickets ? (
+              <div className="bg-white border border-[#EDE2E9] rounded-2xl p-4 text-sm text-[#6E5B7A] flex items-center gap-2">
+                <Loader2 size={15} className="animate-spin" />
+                Loading your tickets...
+              </div>
+            ) : tickets.length === 0 ? (
+              <div className="bg-white border border-[#EDE2E9] rounded-2xl p-4 text-sm text-[#6E5B7A]">
+                You don&apos;t have any support tickets yet. Need help with an order? Open{" "}
+                <Link href="/dashboard/orders" className="font-bold text-[#A8365A] hover:underline">
+                  Orders
+                </Link>{" "}
+                or use{" "}
+                <Link href="/contact" className="font-bold text-[#A8365A] hover:underline">
+                  Contact support
+                </Link>.
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                {tickets.map((t) => {
+                  const isExpanded = expandedTicketId === t.id;
+                  const statusColors: Record<string, string> = {
+                    OPEN: "bg-amber-50 text-amber-800 border-amber-200",
+                    IN_PROGRESS: "bg-indigo-50 text-indigo-800 border-indigo-200",
+                    WAITING_ON_CUSTOMER: "bg-rose-50 text-rose-800 border-rose-200",
+                    RESOLVED: "bg-emerald-50 text-emerald-800 border-emerald-200",
+                    CLOSED: "bg-slate-100 text-slate-600 border-slate-200",
+                  };
+                  return (
+                    <div
+                      key={t.id}
+                      className="bg-white border border-[#EDE2E9] rounded-2xl overflow-hidden"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setExpandedTicketId(isExpanded ? null : t.id)}
+                        className="w-full text-left px-4 py-3.5 flex items-center justify-between gap-3 cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#6E5B7A]">
+                            <span className="font-mono text-[#3D2C4A]">{t.ticketCode}</span>
+                            {t.orderCode && (
+                              <span className="font-mono bg-[#F6F0FC] text-[#674B9B] px-2 py-0.5 rounded">
+                                {t.orderCode}
+                              </span>
+                            )}
+                            {t.productCode && (
+                              <span className="font-mono bg-[#FFFAF6] border border-[#EDE2E9] px-2 py-0.5 rounded">
+                                {t.productCode}
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1 font-bold text-sm text-[#3D2C4A] truncate">
+                            {t.subject}
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+                            statusColors[t.status] || statusColors.OPEN
+                          }`}
+                        >
+                          {t.status.replace(/_/g, " ")}
+                        </span>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="px-4 pb-4 pt-2 border-t border-[#F4EAEE] flex flex-col gap-3">
+                          <div className="flex flex-col gap-2 max-h-64 overflow-y-auto">
+                            {(t.messages || []).map((m) => (
+                              <div
+                                key={m.id}
+                                className={`rounded-xl px-3.5 py-2.5 text-xs sm:text-sm ${
+                                  m.senderType === "ADMIN"
+                                    ? "bg-[#F6F0FC] text-[#3D2C4A] border border-[#E6DCF5]"
+                                    : "bg-[#FFFAF6] text-[#4A3A57] border border-[#EDE2E9]"
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#6E5B7A] mb-1">
+                                  <span>{m.senderType === "ADMIN" ? (m.senderName || "Infano Support") : "You"}</span>
+                                  <span>{new Date(m.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                                </div>
+                                <p className="m-0 whitespace-pre-wrap leading-relaxed">{m.body}</p>
+                              </div>
+                            ))}
+                          </div>
+
+                          {t.status !== "CLOSED" && (
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                value={replyDraft}
+                                onChange={(e) => setReplyDraft(e.target.value)}
+                                placeholder="Write a reply..."
+                                className="flex-1 rounded-xl border border-[#E9DDE6] px-3 py-2 text-sm focus:outline-none focus:border-[#674B9B]"
+                              />
+                              <button
+                                type="button"
+                                disabled={sendingReply || !replyDraft.trim()}
+                                onClick={() => handleSendTicketReply(t.id)}
+                                className="px-4 rounded-xl bg-[#3D2C4A] text-white font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+                              >
+                                {sendingReply ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                                Send
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </section>
 
         {/* Right Sidebar */}

@@ -6,19 +6,32 @@ import { DaughterShell } from './DaughterShell';
 import { useDaughterState } from './daughter-state';
 import { resolveResumeStepPath, useCourseCurriculum, useLearnerCourseState, useInvalidateCourse } from '@/hooks/use-course';
 import { useEbookLibrary } from '@/hooks/use-ebooks';
-import { BookProgressCard } from '@/features/awkward-age/components/BookProgressCard';
+import { useParentOrdersSummary } from '@/hooks/use-parent-space-data';
+import { hasCourseAccess, hasEbookAccess } from '@/services/parent-space.service';
+import { useAuthStore } from '@/store/auth-store';
 import { summarizeBook } from '@/features/awkward-age/summary';
 import { CourseService } from '@/services/course.service';
 import {
-  Play, Check, Lock, Sparkles, Heart, Award
+  Play, Check, Lock, Sparkles, Heart, Award, BookOpen, ArrowRight
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
+function getTimeGreeting(): string {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning,';
+  if (h < 17) return 'Good afternoon,';
+  return 'Good evening,';
+}
+
 export function HerBloomGarden() {
+  const { user } = useAuthStore();
   const { currentLearner, totalPetals: localPetals, doneCount: localDoneCount } = useDaughterState();
   const { data: curriculum } = useCourseCurriculum();
   const { data: learnerState } = useLearnerCourseState();
   const { data: ebookLibrary } = useEbookLibrary();
+  const { data: ordersSummary } = useParentOrdersSummary(user?.id);
+  const hasCourse = hasCourseAccess(ordersSummary) || learnerState?.isEnrolled === true;
+  const hasEbook = hasEbookAccess(ordersSummary);
   const invalidateCourse = useInvalidateCourse();
   const awkwardAgeBook = ebookLibrary?.ebooks?.find((b) => b.bookSlug === 'awkward-age');
 
@@ -190,21 +203,49 @@ export function HerBloomGarden() {
           {/* Header */}
           <header>
             <div className="text-xl sm:text-2xl font-bold text-[#A8365A] leading-tight font-['Baloo_2',sans-serif]">
-              Good evening,
+              {getTimeGreeting()}
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-[#3D2C4A] leading-tight font-['Baloo_2',sans-serif]">
               {currentLearner.name}
             </h1>
           </header>
 
-          {/* Continue Learning Hero Card */}
+          {/* Primary Hero: eBook-only learners see their Reading Space hero instead of locked Video Course */}
+          {!hasCourse && hasEbook ? (
+            <section className="rounded-[24px] bg-[#F6F0FC] border border-[#E3D3EE] p-5 sm:p-6 flex flex-wrap gap-5 items-center justify-between">
+              <div className="flex items-start gap-4 min-w-[240px] flex-1">
+                <div className="w-14 h-14 rounded-2xl bg-white border border-[#E3D3EE] grid place-items-center shrink-0 text-[#674B9B]">
+                  <BookOpen size={28} />
+                </div>
+                <div>
+                  <span className="text-xs font-extrabold tracking-wider uppercase text-[#674B9B]">
+                    YOUR INTERACTIVE EBOOK
+                  </span>
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#3D2C4A] font-['Baloo_2',sans-serif] leading-tight m-0 mt-0.5">
+                    The Awkward Age Reading Space
+                  </h2>
+                  <p className="text-sm text-[#5E4B6B] mt-1 mb-0">
+                    Read Gigi&apos;s illustrated story and unlock badges with tap-to-do activities after every chapter.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/dashboard/reading-space"
+                className="inline-flex items-center gap-2 min-h-[46px] px-6 rounded-full bg-[#674B9B] hover:bg-[#5A4089] text-white font-bold text-sm transition-colors"
+              >
+                Open Reading Space
+                <ArrowRight size={16} />
+              </Link>
+            </section>
+          ) : (
+          /* Continue Learning Hero Card (Video Course) */
           <section
             aria-label="Continue learning"
             style={{ backgroundColor: nextLesson.chapterColor }}
-            className="rounded-[30px] p-5 sm:p-6 flex flex-wrap gap-5 items-center relative overflow-hidden shadow-sm"
+            className="rounded-[24px] border border-[#EDE2E9] p-5 sm:p-6 flex flex-wrap gap-5 items-center relative overflow-hidden"
           >
             {/* Thumbnail */}
-            <div className="w-full sm:w-[220px] aspect-16/10 rounded-2xl bg-white flex items-center justify-center relative shrink-0 shadow-xs">
+            <div className="w-full sm:w-[220px] aspect-16/10 rounded-2xl bg-white border border-[#EDE2E9] flex items-center justify-center relative shrink-0">
               <Heart size={64} style={{ color: nextLesson.chapterInk }} className="stroke-[1.4]" />
               <span className="absolute left-2.5 bottom-2.5 bg-[#3D2C4A] text-white rounded-full px-2.5 py-0.5 text-xs font-semibold">
                 {nextLesson.durationMins} min video + 3 steps
@@ -237,7 +278,7 @@ export function HerBloomGarden() {
                 {pendingCheckinId && pendingChapter ? (
                   <Link
                     href={`/dashboard/courses/checkin/${pendingCheckinId}`}
-                    className="pulse-btn inline-flex items-center gap-2 min-h-[48px] px-6 rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold text-sm shadow-md transition-all"
+                    className="inline-flex items-center gap-2 min-h-[46px] px-6 rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold text-sm transition-colors"
                   >
                     <Award size={16} />
                     Take Chapter {pendingChapter.number} Check-in
@@ -245,7 +286,7 @@ export function HerBloomGarden() {
                 ) : (
                   <Link
                     href={nextResume.href}
-                    className="pulse-btn inline-flex items-center gap-2 min-h-[48px] px-6 rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold text-sm shadow-md transition-all"
+                    className="inline-flex items-center gap-2 min-h-[46px] px-6 rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold text-sm transition-colors"
                   >
                     <Play size={16} fill="currentColor" />
                     {nextResume.hasStarted ? nextResume.label : 'Start lesson'}
@@ -253,15 +294,17 @@ export function HerBloomGarden() {
                 )}
                 <Link
                   href="/dashboard/courses"
-                  className="inline-flex items-center gap-2 min-h-[48px] px-5 rounded-full bg-white/85 hover:bg-white text-[#3D2C4A] font-bold text-sm shadow-2xs transition-all"
+                  className="inline-flex items-center gap-2 min-h-[46px] px-5 rounded-full bg-white/85 hover:bg-white text-[#3D2C4A] font-bold text-sm transition-colors"
                 >
                   All worlds
                 </Link>
               </div>
             </div>
           </section>
+          )}
 
-          {/* Garden & Certificate Row */}
+          {/* Garden & Certificate Row (Course learners only) */}
+          {hasCourse && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Garden Plots (8 cols) */}
             <section
@@ -349,9 +392,11 @@ export function HerBloomGarden() {
               <div className="text-xs text-[#5E4B6B]">Each chapter check-in fills one seal.</div>
             </section>
           </div>
+          )}
 
-          {/* Journey Section */}
-          <section aria-labelledby="journey-h" className="bg-white border border-[#F1E4E8] rounded-[30px] p-5 sm:p-6 shadow-sm">
+          {/* Journey Section (Course learners only) */}
+          {hasCourse && (
+          <section aria-labelledby="journey-h" className="bg-white border border-[#EDE2E9] rounded-[24px] p-5 sm:p-6">
             <h2 id="journey-h" className="text-xl sm:text-2xl font-bold text-[#3D2C4A] font-['Baloo_2',sans-serif] mb-3">
               My journey
             </h2>
@@ -389,6 +434,7 @@ export function HerBloomGarden() {
               ))}
             </div>
           </section>
+          )}
 
           {/* Today's Sparks (Myth of Day, Mood Tracker, Gigi Quote) */}
           <section aria-label="Today's sparks" className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -501,25 +547,89 @@ export function HerBloomGarden() {
             </div>
           </section>
 
-          {awkwardAgeBook && (
-            <section aria-labelledby="reading-space-heading" className="flex flex-col gap-3">
-              <div className="flex items-baseline justify-between">
-                <h2
-                  id="reading-space-heading"
-                  className="text-xl sm:text-2xl font-bold text-[#3D2C4A] font-['Baloo_2',sans-serif] m-0"
-                >
-                  My Reading Space
-                </h2>
-                <Link href="/dashboard/reading-space" className="text-xs font-bold text-[#674B9B] hover:underline">
-                  Open bookshelf →
-                </Link>
-              </div>
-              <BookProgressCard
-                summary={summarizeBook(awkwardAgeBook.state, currentLearner?.name)}
-                profileHref="/dashboard/badges?tab=ebook"
-              />
-            </section>
-          )}
+          {awkwardAgeBook && (() => {
+            const bookSum = summarizeBook(awkwardAgeBook.state, currentLearner?.name);
+            return (
+              <section
+                aria-labelledby="reading-space-heading"
+                className="bg-white border border-[#EDE2E9] rounded-[24px] p-5 sm:p-6 flex flex-col gap-4"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#674B9B]">
+                      EBOOK PROGRESS
+                    </span>
+                    <h2
+                      id="reading-space-heading"
+                      className="text-xl sm:text-2xl font-bold text-[#3D2C4A] font-['Baloo_2',sans-serif] m-0 mt-0.5"
+                    >
+                      The Awkward Age
+                    </h2>
+                  </div>
+                  <span className="text-sm font-extrabold text-[#674B9B] bg-[#F6F0FC] border border-[#E3D3EE] rounded-full px-3 py-1">
+                    {bookSum.percent}% complete
+                  </span>
+                </div>
+
+                {/* Progress Bar */}
+                <div className="h-2.5 w-full rounded-full bg-[#F3ECF9] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#674B9B] transition-all duration-500"
+                    style={{ width: `${bookSum.percent}%` }}
+                  />
+                </div>
+
+                {/* Reading Stats */}
+                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 m-0">
+                  <div className="bg-[#FFFAF6] border border-[#F1E4E8] rounded-2xl p-3">
+                    <dt className="text-xs font-semibold text-[#6E5B7A]">Pages read</dt>
+                    <dd className="m-0 text-lg font-bold text-[#3D2C4A]">
+                      {bookSum.pagesRead} / {bookSum.totalPages}
+                    </dd>
+                  </div>
+                  <div className="bg-[#FFFAF6] border border-[#F1E4E8] rounded-2xl p-3">
+                    <dt className="text-xs font-semibold text-[#6E5B7A]">Chapters</dt>
+                    <dd className="m-0 text-lg font-bold text-[#3D2C4A]">
+                      {bookSum.chaptersFinished} / {bookSum.totalChapters}
+                    </dd>
+                  </div>
+                  <div className="bg-[#FFFAF6] border border-[#F1E4E8] rounded-2xl p-3">
+                    <dt className="text-xs font-semibold text-[#6E5B7A]">Activities</dt>
+                    <dd className="m-0 text-lg font-bold text-[#3D2C4A]">
+                      {bookSum.activitiesDone} / {bookSum.totalActivities}
+                    </dd>
+                  </div>
+                  <div className="bg-[#FFFAF6] border border-[#F1E4E8] rounded-2xl p-3">
+                    <dt className="text-xs font-semibold text-[#6E5B7A]">Book badges</dt>
+                    <dd className="m-0 text-lg font-bold text-[#3D2C4A]">
+                      {bookSum.badgesEarned} / {bookSum.totalBadges}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      href={bookSum.continueHref}
+                      className="inline-flex items-center gap-2 min-h-[42px] px-5 rounded-full bg-[#674B9B] hover:bg-[#5A4089] text-white font-bold text-xs sm:text-sm transition-colors"
+                    >
+                      {bookSum.started ? 'Continue reading' : 'Start reading'}
+                      <ArrowRight size={15} />
+                    </Link>
+                    <Link
+                      href="/dashboard/reading-space/awkward-age/progress"
+                      className="inline-flex items-center min-h-[42px] px-4 rounded-full border border-[#DFD2F2] bg-white hover:bg-[#F6F0FC] text-[#4F3680] font-bold text-xs sm:text-sm transition-colors"
+                    >
+                      View full progress
+                    </Link>
+                  </div>
+                  <Link href="/dashboard/reading-space" className="text-xs font-bold text-[#674B9B] hover:underline">
+                    Open Reading Space →
+                  </Link>
+                </div>
+              </section>
+            );
+          })()}
     </DaughterShell>
   );
 }

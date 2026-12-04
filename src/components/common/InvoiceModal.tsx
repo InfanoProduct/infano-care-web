@@ -2,7 +2,13 @@
 
 import React from 'react';
 import { FileText } from 'lucide-react';
-import { getCurrencySymbol, getOrderCountry } from '@/lib/utils';
+import {
+  formatInvoiceId,
+  formatOrderId,
+  formatProductId,
+  getCurrencySymbol,
+  getOrderCountry,
+} from '@/lib/utils';
 
 interface InvoiceModalProps {
   isOpen: boolean;
@@ -18,9 +24,8 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
   const isInternational = type === 'BOOK' && (orderCountry !== 'IN' || (data.currency && data.currency !== 'INR'));
   const currencySymbol = type === 'PROGRAM' ? '₹' : getCurrencySymbol(data);
 
-  const invoiceNo = type === 'PROGRAM' 
-    ? `INF-PRG-${data.id.slice(-6).toUpperCase()}` 
-    : `INF-BOK-${data.id.slice(-6).toUpperCase()}`;
+  const orderCode = formatOrderId(data.id);
+  const invoiceNo = formatInvoiceId(data.id, data.createdAt, data.invoiceId);
 
   const invoiceDate = new Date(data.createdAt).toLocaleDateString('en-IN', {
     day: 'numeric',
@@ -69,6 +74,7 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
   // Indian tax invoice line items
   let domesticLineItems: Array<{
     name: string;
+    productCode?: string;
     hsn: string;
     qty: number;
     rate: number;
@@ -83,6 +89,7 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
   // International invoice line items
   let internationalLineItems: Array<{
     name: string;
+    productCode?: string;
     qty: number;
     unitPrice: number;
     total: number;
@@ -107,6 +114,7 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
 
       internationalLineItems.push({
         name: item.book?.title || item.bookTitle || 'The Awkward Age',
+        productCode: item.productCode || formatProductId(item.productId || item.bookId || item.product?.id || item.book?.id || data.id, item.product?.type || item.book?.type),
         qty,
         unitPrice: itemPrice,
         total: itemTotal,
@@ -117,6 +125,7 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
       itemsSubtotal = Number(data.totalAmount);
       internationalLineItems.push({
         name: 'The Awkward Age',
+        productCode: formatProductId(data.id, 'BOOK'),
         qty: 1,
         unitPrice: itemsSubtotal,
         total: itemsSubtotal,
@@ -138,6 +147,7 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
 
     domesticLineItems.push({
       name: `${data.program?.title || 'Infano Mentoring'} Program Enrollment`,
+      productCode: formatProductId(data.program?.id || data.programId || data.id, 'PROGRAM'),
       hsn: '999299',
       qty: 1,
       rate: taxableVal,
@@ -174,6 +184,7 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
 
       domesticLineItems.push({
         name: item.book?.title || item.bookTitle || 'The Awkward Age Book',
+        productCode: item.productCode || formatProductId(item.productId || item.bookId || item.product?.id || item.book?.id || data.id, item.product?.type || item.book?.type || (isProg ? 'PROGRAM' : 'BOOK')),
         hsn: isProg ? '999299' : '4901',
         qty: item.quantity,
         rate: Math.round((itemPrice / (1 + taxRate)) * 100) / 100,
@@ -361,6 +372,8 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
               </span>
               <p className="text-slate-400 font-bold text-[9px] uppercase tracking-wider mt-3">Invoice Number</p>
               <p className="text-slate-900 font-black text-xs font-mono tracking-tight">{invoiceNo}</p>
+              <p className="text-slate-400 font-bold text-[9px] uppercase tracking-wider mt-1.5">Order ID</p>
+              <p className="text-slate-800 font-bold text-[10px] font-mono">{orderCode}</p>
               <p className="text-slate-400 font-bold text-[9px] uppercase tracking-wider mt-1.5">Invoice Date</p>
               <p className="text-slate-700 font-bold text-[10px]">{invoiceDate}</p>
             </div>
@@ -411,6 +424,9 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
                     <tr key={idx} className="border-b border-slate-100 font-medium text-slate-700 hover:bg-slate-50/30">
                       <td className="py-3 px-3">
                         <span className="font-extrabold text-slate-900 block">{item.name}</span>
+                        {item.productCode && (
+                          <span className="text-[10px] font-mono text-slate-500 mt-0.5 block">Product ID: {item.productCode}</span>
+                        )}
                       </td>
                       <td className="py-3 px-3 text-center font-bold text-slate-900">{item.qty}</td>
                       <td className="py-3 px-3 text-right font-mono">{currencySymbol}{item.unitPrice.toFixed(2)}</td>
@@ -440,6 +456,9 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
                     <tr key={idx} className="border-b border-slate-100 font-medium text-slate-700 hover:bg-slate-50/30">
                       <td className="py-3 px-3">
                         <span className="font-extrabold text-slate-900 block">{item.name}</span>
+                        {item.productCode && (
+                          <span className="text-[10px] font-mono text-slate-500 mt-0.5 block">Product ID: {item.productCode}</span>
+                        )}
                       </td>
                       <td className="py-3 px-2 text-center text-slate-500 font-semibold font-mono">{item.hsn}</td>
                       <td className="py-3 px-2 text-center font-bold text-slate-900">{item.qty}</td>

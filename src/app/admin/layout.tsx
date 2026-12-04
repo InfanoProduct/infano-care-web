@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { 
   LayoutDashboard, Users, Calendar, Settings, ShieldCheck, LogOut, 
   BookOpen, FileText, ShoppingBag, ChevronDown, Zap, Globe, 
-  UserCheck, Ticket, MapPin, FileQuestion, Image, Award, CreditCard, CalendarDays, MonitorPlay
+  UserCheck, Ticket, MapPin, FileQuestion, Image, Award, CreditCard, CalendarDays, MonitorPlay, Headphones, Mail
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth-store';
 import { AuthService } from '@/services/auth.service';
@@ -114,7 +114,9 @@ export default function AdminLayout({
       },
       { name: user?.role === 'EXPERT' ? 'Consultations' : 'Experts & Consultations', icon: Calendar, href: '/admin/expert-consultations' },
       { name: 'My Calendar', icon: CalendarDays, href: '/admin/calendar' },
+      { name: 'Support Desk', icon: Headphones, href: '/admin/support' },
       { name: 'Enquiries', icon: FileQuestion, href: '/admin/enquiries' },
+      { name: 'Newsletter Subscribers', icon: Mail, href: '/admin/newsletter' },
       { name: 'Settings', icon: Settings, href: '/admin/settings' },
     ];
 

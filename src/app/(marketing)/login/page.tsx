@@ -6,7 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { AuthService } from '@/services/auth.service';
 import { useAuthStore } from '@/store/auth-store';
-import { hasActiveCourseEnrollment, ParentSpaceService } from '@/services/parent-space.service';
+import { hasCourseAccess, ParentSpaceService } from '@/services/parent-space.service';
 import { Loader2, ArrowLeft, Shield, Sparkles } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
@@ -67,7 +67,7 @@ function LoginFormContent() {
         )
       );
 
-      if (!hasActiveCourseEnrollment(summary) && !hasDigitalOrder) {
+      if (!hasCourseAccess(summary) && !hasDigitalOrder) {
         router.replace('/dashboard');
         return;
       }

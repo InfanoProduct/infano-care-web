@@ -29,7 +29,7 @@ import { DaughterShell } from '@/features/daughter/DaughterShell';
 import { BookProgressCard } from '@/features/awkward-age/components/BookProgressCard';
 import { summarizeBook } from '@/features/awkward-age/summary';
 import { useEbookLibrary } from '@/hooks/use-ebooks';
-import { hasEbookAccess } from '@/services/parent-space.service';
+import { hasCourseAccess, hasEbookAccess } from '@/services/parent-space.service';
 import { WelcomeNoPurchaseSpace } from '@/components/course/WelcomeNoPurchaseSpace';
 import { DashboardPageSkeleton } from '@/components/common/DashboardSkeletons';
 
@@ -149,7 +149,7 @@ export default function CustomerDashboardOverview() {
   const loading = !enrollmentChecked;
 
   const hasCourseEnrollment = Boolean(
-    (ordersSummary?.courseEnrollments || []).some(isCourseActive) ||
+    hasCourseAccess(ordersSummary) ||
     (enrollments || []).some(isCourseActive)
   );
   const hasEbookOrder = hasEbookAccess(ordersSummary);

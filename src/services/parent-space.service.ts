@@ -9,10 +9,73 @@ export interface ParentOrdersSummaryResponse {
   learners: Array<{ id: string; name: string; age: string }>;
 }
 
+interface ParentCourseProduct {
+  type?: string | null;
+  slug?: string | null;
+  bundleItems?: Array<Pick<ParentCourseProduct, "type" | "slug"> | null> | null;
+}
+
+interface ParentCourseOrderItem {
+  type?: string | null;
+  product?: ParentCourseProduct | null;
+  book?: ParentCourseProduct | null;
+}
+
+interface ParentCourseOrder {
+  isActive?: boolean;
+  orderStatus?: string | null;
+  paymentStatus?: string | null;
+  items?: ParentCourseOrderItem[] | null;
+}
+
 export function hasActiveCourseEnrollment(
   summary: ParentOrdersSummaryResponse | null | undefined
 ): boolean {
   return Boolean(summary?.courseEnrollments?.some((enrollment) => enrollment?.status === "ACTIVE"));
+}
+
+function orderContainsCourse(order: ParentCourseOrder): boolean {
+  return Array.isArray(order.items) && order.items.some((item) => {
+    const product = item?.product || item?.book;
+    const type = String(product?.type || item?.type || "").toUpperCase();
+    const slug = String(product?.slug || "").toLowerCase();
+    if (type === "COURSE" || slug.includes("hernext")) return true;
+    return type === "COMBO" && Array.isArray(product?.bundleItems) &&
+      product.bundleItems.some((bundleItem) =>
+        String(bundleItem?.type || "").toUpperCase() === "COURSE" ||
+        String(bundleItem?.slug || "").toLowerCase().includes("hernext")
+      );
+  });
+}
+
+export function hasCourseOrderAccess(
+  summary: ParentOrdersSummaryResponse | null | undefined
+): boolean {
+  return Boolean(summary?.orders?.some((order: ParentCourseOrder) =>
+    order &&
+    order.isActive !== false &&
+    order.orderStatus !== "CANCELLED" &&
+    order.paymentStatus === "COMPLETED" &&
+    orderContainsCourse(order)
+  ));
+}
+
+export function hasCourseAccess(
+  summary: ParentOrdersSummaryResponse | null | undefined
+): boolean {
+  return hasActiveCourseEnrollment(summary) || hasCourseOrderAccess(summary);
+}
+
+export const PARENT_PIN_VERIFICATION_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export function hasRecentParentPinVerification(
+  verifiedAt: number | null | undefined,
+  now = Date.now()
+): boolean {
+  return typeof verifiedAt === "number" &&
+    Number.isFinite(verifiedAt) &&
+    verifiedAt <= now &&
+    now - verifiedAt < PARENT_PIN_VERIFICATION_WINDOW_MS;
 }
 
 export function hasEbookAccess(

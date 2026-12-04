@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CoursePlayerShell } from "@/components/course/CoursePlayerShell";
-import { LessonLockedCard } from "@/components/course/LessonLockedCard";
+import { LessonQueryError } from "@/components/course/LessonQueryError";
 import { resolveResumeStepPath, useLessonDetail } from "@/hooks/use-course";
 import { LessonStepSkeleton } from "@/components/course/LessonStepSkeleton";
 import { Gamepad2, Heart, Lightbulb, Lock, Play } from "lucide-react";
@@ -16,13 +16,13 @@ const formatSec = (sec: number) => {
 
 export default function LessonHubPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
-  const { data, isLoading, isError } = useLessonDetail(lessonId);
+  const { data, isLoading, isError, error, refetch } = useLessonDetail(lessonId);
   const [sound, setSound] = useState(true);
 
   if (isError) {
     return (
       <CoursePlayerShell backHref="/dashboard/journey" backLabel="Journey">
-        <LessonLockedCard />
+        <LessonQueryError error={error} onRetry={() => void refetch()} />
       </CoursePlayerShell>
     );
   }

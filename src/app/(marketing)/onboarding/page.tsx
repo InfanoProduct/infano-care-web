@@ -7,9 +7,15 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useAuthStore } from '@/store/auth-store';
 import { OnboardingService } from '@/services/onboarding.service';
-import { hasActiveCourseEnrollment, hasEbookAccess, ParentSpaceService } from '@/services/parent-space.service';
+import { hasCourseAccess, hasEbookAccess, ParentSpaceService } from '@/services/parent-space.service';
+import { apiClient } from '@/lib/api-client';
+import { getImageUrl } from '@/lib/utils';
 import {
-  ArrowLeft, Shield, Check, Play, Lock, ChevronRight,
+  HlsCourseVideoPlayer,
+  type HlsCourseVideoPlayerHandle,
+} from '@/components/course/HlsCourseVideoPlayer';
+import {
+  ArrowLeft, Shield, Check, Lock, ChevronRight,
   Loader2, Bell, Heart, Sparkles, FileText, Download, CheckCircle2,
   ShieldCheck, HelpCircle, Eye, EyeOff
 } from 'lucide-react';
@@ -59,11 +65,52 @@ function OnboardingWizard() {
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // Step 1: Consent
+  // Step 1: Consent & Welcome Video
   const parentName = user?.profile?.displayName || 'Priya';
   const [consentGuardian, setConsentGuardian] = useState(false);
   const [consentChildData, setConsentChildData] = useState(false);
   const [consentAnalytics, setConsentAnalytics] = useState(false);
+
+  const videoPlayerRef = useRef<HlsCourseVideoPlayerHandle | null>(null);
+  const [welcomeVideoSrc, setWelcomeVideoSrc] = useState<string | null>(null);
+  const [welcomePoster, setWelcomePoster] = useState<string>('/course_hero_girls.png');
+  const [welcomeDurationSec, setWelcomeDurationSec] = useState<number>(40);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const [videoTime, setVideoTime] = useState(0);
+  const [videoSpeed, setVideoSpeed] = useState(1);
+  const [videoCc, setVideoCc] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get<any>('/course/public/courses/girlhood-hernext')
+      .then((res) => {
+        if (!active) return;
+        const courseData = res?.course || res;
+        const allLessons = (courseData?.chapters || []).flatMap((ch: any) => ch.lessons || []);
+        const previewLesson =
+          allLessons.find((l: any) => l?.freePreview && l?.video?.url) ||
+          allLessons.find((l: any) => l?.video?.url) ||
+          null;
+        const rawUrl = previewLesson?.video?.url?.trim() || '';
+        if (rawUrl) {
+          setWelcomeVideoSrc(rawUrl.startsWith('/uploads') ? getImageUrl(rawUrl) : rawUrl);
+        }
+        const rawPoster = previewLesson?.video?.poster_image?.trim() || '';
+        if (rawPoster && (rawPoster.startsWith('http') || rawPoster.startsWith('/'))) {
+          setWelcomePoster(rawPoster.startsWith('/uploads') ? getImageUrl(rawPoster) : rawPoster);
+        }
+        if (previewLesson?.video?.duration_seconds) {
+          setWelcomeDurationSec(Math.min(Number(previewLesson.video.duration_seconds), 60));
+        }
+      })
+      .catch(() => {
+        // Keep default poster if course fetch fails
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Step 2: Daughter profile
   const [daughterName, setDaughterName] = useState('Aanya');
@@ -118,7 +165,7 @@ function OnboardingWizard() {
         return;
       }
 
-      if (!hasActiveCourseEnrollment(ordersSummary) && !hasEbookAccess(ordersSummary)) {
+      if (!hasCourseAccess(ordersSummary) && !hasEbookAccess(ordersSummary)) {
         router.replace('/dashboard');
         return;
       }
@@ -351,7 +398,7 @@ function OnboardingWizard() {
         className={`w-full transition-all duration-300 z-10 ${
           step === 4
             ? 'max-w-[440px] md:max-w-[880px]'
-            : 'max-w-[440px] md:max-w-[900px] lg:max-w-[1040px] bg-white rounded-[32px] md:rounded-[40px] border border-[#F1E4E8] shadow-xl md:shadow-2xl overflow-hidden flex flex-col p-5 sm:p-8 md:p-10'
+            : 'max-w-[440px] md:max-w-[900px] lg:max-w-[1040px] bg-white rounded-2xl border border-[#EDE2E9] overflow-hidden flex flex-col p-5 sm:p-8 md:p-10'
         }`}
       >
         {/* Top Navigation Row (Steps 1, 2, 3) */}
@@ -361,12 +408,12 @@ function OnboardingWizard() {
               type="button"
               onClick={() => setStep((s) => (s > 1 ? ((s - 1) as any) : s))}
               disabled={step === 1}
-              className="w-10 h-10 rounded-full border border-[#F1E4E8] bg-white flex items-center justify-center text-[#3D2C4A] disabled:opacity-0 hover:bg-[#FFFAF6] transition-all cursor-pointer shadow-2xs"
+              className="w-10 h-10 rounded-lg border border-[#EDE2E9] bg-white flex items-center justify-center text-[#3D2C4A] disabled:opacity-0 hover:bg-[#FFFAF6] transition-all cursor-pointer"
             >
               <ArrowLeft size={18} />
             </button>
 
-            {/* Perfect Circular Step Indicators with Labels */}
+            {/* Step Indicators with Labels */}
             <div className="flex items-center gap-2 sm:gap-3 md:gap-4" aria-label={`Step ${step} of 3`}>
               {[1, 2, 3].map((s) => {
                 const isDone = s < step;
@@ -376,9 +423,9 @@ function OnboardingWizard() {
                     <div
                       className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm shrink-0 transition-all duration-300 ${
                         isDone
-                          ? 'bg-[#2F7F62] text-white shadow-xs'
+                          ? 'bg-[#2F7F62] text-white'
                           : isCur
-                          ? 'bg-[#C2456A] text-white shadow-sm ring-4 ring-[#C2456A]/15 scale-105'
+                          ? 'bg-[#C2456A] text-white ring-4 ring-[#C2456A]/15'
                           : 'bg-white border-2 border-[#E9DDE6] text-[#8A7896]'
                       }`}
                     >
@@ -411,13 +458,13 @@ function OnboardingWizard() {
             {/* Real Infano Logo */}
             <Link
               href="/"
-              className="relative h-8 sm:h-9 w-28 sm:w-36 block shrink-0 hover:opacity-90 transition-opacity"
+              className="relative h-12 sm:h-14 w-40 sm:w-48 block shrink-0 hover:opacity-90 transition-opacity"
             >
               <Image
                 src="/logo/infano-logo-for-light-bg.png"
                 alt="Infano"
                 fill
-                sizes="(max-width: 640px) 112px, 144px"
+                sizes="(max-width: 640px) 160px, 192px"
                 className="object-contain object-right"
                 priority
               />
@@ -441,32 +488,30 @@ function OnboardingWizard() {
                 </h1>
               </div>
 
-              {/* Video preview card */}
-              <div className="bg-white border border-[#F1E4E8] rounded-2xl overflow-hidden shadow-sm">
-                <div className="relative aspect-video bg-[#D8ECF8] flex items-center justify-center">
-                  <svg width="100" height="100" viewBox="0 0 104 104" aria-hidden="true">
-                    <path d="M52 4c26 0 48 18 48 46s-20 50-48 50S4 80 4 52 26 4 52 4z" fill="#FFFFFF" />
-                    <circle cx="34" cy="38" r="10" fill="#3D2C4A" />
-                    <circle cx="70" cy="38" r="10" fill="#3D2C4A" />
-                    <circle cx="52" cy="30" r="12" fill="#3D2C4A" />
-                    <circle cx="52" cy="46" r="17" fill="#B9785A" />
-                    <path d="M22 96c4-18 16-26 30-26s26 8 30 26z" fill="#E8738A" />
-                  </svg>
-                  <button
-                    type="button"
-                    aria-label="Play welcome video"
-                    onClick={() => toast.success('Playing 0:40 welcome message for parents...')}
-                    className="absolute right-4 bottom-4 w-12 h-12 rounded-full bg-[#C2456A] text-white flex items-center justify-center hover:bg-[#A8365A] transition-transform hover:scale-105 cursor-pointer shadow-md"
-                  >
-                    <Play size={20} className="fill-white ml-0.5" />
-                  </button>
-                  <span className="absolute left-3.5 top-3.5 bg-white/95 rounded-full px-3 py-1 text-xs font-bold text-[#3D2C4A] shadow-xs">
-                    0:40 · A hello for parents
-                  </span>
-                </div>
-                <div className="p-4 text-xs sm:text-sm">
-                  <strong className="text-[#3D2C4A] text-sm">Riya Kapoor</strong>{' '}
-                  <span className="text-[#6E5B7A]">· Adolescent Health Educator</span>
+              {/* Real Course Video Player Card */}
+              <div className="bg-white border border-[#EDE2E9] rounded-xl overflow-hidden">
+                <HlsCourseVideoPlayer
+                  ref={videoPlayerRef}
+                  src={welcomeVideoSrc}
+                  poster={welcomePoster}
+                  totalDurationSec={welcomeDurationSec}
+                  borderColor="#F1E4E8"
+                  ccEnabled={videoCc}
+                  onToggleCc={() => setVideoCc((c) => !c)}
+                  speed={videoSpeed}
+                  onSpeedChange={setVideoSpeed}
+                  isPlaying={videoPlaying}
+                  onPlayingChange={setVideoPlaying}
+                  currentTime={videoTime}
+                  onTimeUpdate={setVideoTime}
+                  onUserSeek={(sec) => {
+                    videoPlayerRef.current?.seekTo(sec);
+                    setVideoTime(sec);
+                  }}
+                />
+                <div className="p-4 text-xs sm:text-sm border-t border-[#F1E4E8]">
+                  <strong className="text-[#3D2C4A] text-sm">GirlHood: HerNext</strong>{' '}
+                  <span className="text-[#6E5B7A]">· Preview for parents</span>
                   <p className="text-xs text-[#5E4B6B] mt-0.5 m-0 leading-relaxed">
                     How to make the most of HerNext as a family.
                   </p>
@@ -474,7 +519,7 @@ function OnboardingWizard() {
               </div>
 
               {/* Trust signals */}
-              <div className="hidden md:flex flex-col gap-2 bg-[#FFFAF6] p-4 rounded-2xl border border-[#F1E4E8]">
+              <div className="hidden md:flex flex-col gap-2 bg-[#FFFAF6] p-4 rounded-xl border border-[#EDE2E9]">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#24735A]">
                   <ShieldCheck size={16} />
                   <span>Curated with leading pediatricians & gynaecologists</span>
@@ -488,13 +533,13 @@ function OnboardingWizard() {
 
             {/* Right Column: Consent Card & CTA */}
             <div className="flex flex-col gap-4">
-              <section aria-labelledby="consent-h" className="bg-[#EAF7F1] rounded-3xl p-5 sm:p-6 flex flex-col gap-3.5 shadow-sm">
+              <section aria-labelledby="consent-h" className="bg-[#EAF7F1] rounded-xl p-5 sm:p-6 flex flex-col gap-3.5 border border-[#C6E8D8]">
                 <h2 id="consent-h" className="text-base sm:text-lg font-bold text-[#24533F] flex items-center gap-2 m-0">
                   <Shield size={20} className="text-[#2F7F62]" />
                   <span>Your consent, for her safety</span>
                 </h2>
 
-                <label className="flex gap-3.5 items-start bg-white rounded-2xl p-3.5 sm:p-4 text-xs sm:text-sm text-[#3D2C4A] cursor-pointer shadow-2xs hover:border-[#2F7F62]/40 border border-transparent transition-colors">
+                <label className="flex gap-3.5 items-start bg-white rounded-lg p-3.5 sm:p-4 text-xs sm:text-sm text-[#3D2C4A] cursor-pointer hover:border-[#2F7F62]/40 border border-[#D8ECE2] transition-colors">
                   <input
                     type="checkbox"
                     checked={consentGuardian}
@@ -507,7 +552,7 @@ function OnboardingWizard() {
                   </span>
                 </label>
 
-                <label className="flex gap-3.5 items-start bg-white rounded-2xl p-3.5 sm:p-4 text-xs sm:text-sm text-[#3D2C4A] cursor-pointer shadow-2xs hover:border-[#2F7F62]/40 border border-transparent transition-colors">
+                <label className="flex gap-3.5 items-start bg-white rounded-lg p-3.5 sm:p-4 text-xs sm:text-sm text-[#3D2C4A] cursor-pointer hover:border-[#2F7F62]/40 border border-[#D8ECE2] transition-colors">
                   <input
                     type="checkbox"
                     checked={consentChildData}
@@ -520,7 +565,7 @@ function OnboardingWizard() {
                   </span>
                 </label>
 
-                <label className="flex gap-3.5 items-start bg-white rounded-2xl p-3.5 sm:p-4 text-xs sm:text-sm text-[#3D2C4A] cursor-pointer shadow-2xs hover:border-[#2F7F62]/40 border border-transparent transition-colors">
+                <label className="flex gap-3.5 items-start bg-white rounded-lg p-3.5 sm:p-4 text-xs sm:text-sm text-[#3D2C4A] cursor-pointer hover:border-[#2F7F62]/40 border border-[#D8ECE2] transition-colors">
                   <input
                     type="checkbox"
                     checked={consentAnalytics}
@@ -544,7 +589,7 @@ function OnboardingWizard() {
                   type="button"
                   disabled={!consentGuardian || !consentChildData || submitting}
                   onClick={handleConsentSubmit}
-                  className="w-full min-h-[56px] rounded-full bg-[#C2456A] hover:bg-[#A8365A] active:scale-[0.99] text-white font-bold text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer transition-all disabled:bg-[#EADDE4] disabled:text-[#6E5B7A] disabled:cursor-not-allowed shadow-md"
+                  className="w-full min-h-[52px] rounded-lg bg-[#C2456A] hover:bg-[#A8365A] active:scale-[0.99] text-white font-bold text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer transition-all disabled:bg-[#EADDE4] disabled:text-[#6E5B7A] disabled:cursor-not-allowed"
                 >
                   {submitting ? <Loader2 size={20} className="animate-spin" /> : 'Continue'}
                 </button>

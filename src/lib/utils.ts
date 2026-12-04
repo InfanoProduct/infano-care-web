@@ -106,7 +106,58 @@ export function formatIndianDate(dateString: string | Date | null | undefined): 
 
 export function formatOrderId(id: string | undefined | null): string {
   if (!id) return '';
-  return `ORD-${id.slice(0, 8).toUpperCase()}`;
+  if (id.startsWith('INF-')) return id;
+  const clean = String(id).replace(/-/g, '');
+  return `INF-${clean.slice(-8).toUpperCase()}`;
+}
+
+export function formatProductId(
+  id: string | undefined | null,
+  type?: string | null
+): string {
+  if (!id) return '';
+  if (id.startsWith('PRD-')) return id;
+  const t = String(type || '').toUpperCase();
+  const typeCode =
+    t === 'COURSE' || t === 'VIDEO_COURSE' || t === 'VIDEO COURSE'
+      ? 'VDC'
+      : t === 'EBOOK' || t === 'E-BOOK'
+      ? 'EBK'
+      : t === 'WORKBOOK'
+      ? 'WBK'
+      : t === 'COMBO'
+      ? 'CMB'
+      : t === 'PROGRAM'
+      ? 'PRG'
+      : 'BK';
+  const clean = String(id).replace(/-/g, '');
+  let hex4: string;
+  if (/^[0-9a-f]{16,}$/i.test(clean)) {
+    hex4 = clean.slice(-4).toUpperCase();
+  } else {
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < id.length; i++) {
+      hash ^= id.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193);
+    }
+    hex4 = ((hash >>> 0) & 0xffff).toString(16).padStart(4, '0').toUpperCase();
+  }
+  return `PRD-${typeCode}${hex4}`;
+}
+
+export function formatInvoiceId(
+  id: string | undefined | null,
+  createdAt?: string | Date | null,
+  existingInvoiceId?: string | null
+): string {
+  if (existingInvoiceId && existingInvoiceId.trim()) return existingInvoiceId.trim();
+  if (!id) return '';
+  const d = createdAt ? new Date(createdAt) : new Date();
+  const yyyymmdd = Number.isNaN(d.getTime())
+    ? new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    : d.toISOString().slice(0, 10).replace(/-/g, '');
+  const clean = String(id).replace(/-/g, '');
+  return `INV-${yyyymmdd}-${clean.slice(-6).toUpperCase()}`;
 }
 
 export function getOrderCountry(order: any): string {

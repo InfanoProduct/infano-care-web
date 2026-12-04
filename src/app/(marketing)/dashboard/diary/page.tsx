@@ -28,7 +28,26 @@ const BODY_NOTES = ['Cramps', 'Headache', 'Bloating', 'Acne', 'Tender chest', 'B
 const PRODUCTS = ['Pads', 'Cloth pads', 'Cup', 'Period underwear', 'Tampons'];
 
 export default function DiaryPage() {
-  const { currentLearner, data, updateData } = useDaughterState();
+  const state = useDaughterState();
+  if (!state.hydrated) {
+    return (
+      <DaughterShell gigiTip="Only you can see your diary and cycle calendar. Logging takes just 20 seconds!">
+        <div className="rounded-3xl border border-[#EDE2E9] bg-white p-8 text-center text-sm font-semibold text-[#6E5B7A]">
+          Loading your diary…
+        </div>
+      </DaughterShell>
+    );
+  }
+
+  return <DiaryPageContent key={state.currentLearner.id} state={state} />;
+}
+
+function DiaryPageContent({
+  state,
+}: {
+  state: ReturnType<typeof useDaughterState>;
+}) {
+  const { currentLearner, data, updateData } = state;
   const [view, setView] = useState<'today' | 'month'>('today');
 
   // Today key formatted cleanly
@@ -67,7 +86,10 @@ export default function DiaryPage() {
   const [selectedProducts, setSelectedProducts] = useState<string[]>(['Pads']);
 
   // DI2 Calendar State
-  const [calMonth, setCalMonth] = useState<'oct' | 'nov'>('nov');
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
   const toggleBodyNote = (item: string) => {
@@ -113,10 +135,15 @@ export default function DiaryPage() {
   const showSupport = mood === 'worried' || mood === 'grumpy';
 
   // Calendar generation
-  const calConfig =
-    calMonth === 'oct'
-      ? { name: 'October 2026', year: 2026, monthNum: 10, offset: 4, days: 31 }
-      : { name: 'November 2026', year: 2026, monthNum: 11, offset: 0, days: 30 };
+  const calendarYear = calendarMonth.getFullYear();
+  const calendarMonthIndex = calendarMonth.getMonth();
+  const calConfig = {
+    name: calendarMonth.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }),
+    year: calendarYear,
+    monthNum: calendarMonthIndex + 1,
+    offset: new Date(calendarYear, calendarMonthIndex, 1).getDay(),
+    days: new Date(calendarYear, calendarMonthIndex + 1, 0).getDate(),
+  };
 
   const moodColors: Record<string, string> = {
     happy: '#FFE08A',
@@ -404,7 +431,9 @@ export default function DiaryPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setCalMonth('oct');
+                  setCalendarMonth((current) =>
+                    new Date(current.getFullYear(), current.getMonth() - 1, 1)
+                  );
                   setSelectedDay(null);
                 }}
                 aria-label="Previous month"
@@ -418,7 +447,9 @@ export default function DiaryPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setCalMonth('nov');
+                  setCalendarMonth((current) =>
+                    new Date(current.getFullYear(), current.getMonth() + 1, 1)
+                  );
                   setSelectedDay(null);
                 }}
                 aria-label="Next month"

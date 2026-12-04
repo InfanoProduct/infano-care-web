@@ -85,6 +85,7 @@ export interface CreateOrderRequest {
 
 export interface OrderResponse {
   id: string;
+  invoiceId?: string | null;
   totalAmount: number;
   currency?: string;
   razorpayOrderId?: string;

@@ -6,9 +6,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useAuthStore, LearnerProfile } from '@/store/auth-store';
 import { OnboardingService } from '@/services/onboarding.service';
-import { hasActiveCourseEnrollment, hasEbookAccess, ParentSpaceService } from '@/services/parent-space.service';
+import {
+  hasCourseAccess,
+  hasEbookAccess,
+  hasRecentParentPinVerification,
+  ParentSpaceService,
+} from '@/services/parent-space.service';
 import { useDashboardLearners, dashboardLearnersQueryKey } from '@/hooks/use-dashboard-data';
-import { parentOrdersSummaryQueryKey } from '@/hooks/use-parent-space-data';
+import { parentOrdersSummaryQueryKey, parentSettingsQueryKey } from '@/hooks/use-parent-space-data';
 import { Lock, X, Plus, Loader2, Sparkles, KeyRound, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { ProfilePickerSkeleton } from '@/components/common/DashboardSkeletons';
@@ -22,7 +27,9 @@ export default function ProfilePickerPage() {
     learners: storedLearners,
     setLearners,
     setActiveProfile,
-    setParentPinUnlocked,
+    parentPinVerifiedAt,
+    authorizeParentPinEntry,
+    recordParentPinVerification,
     clearAuth
   } = useAuthStore();
 
@@ -35,6 +42,7 @@ export default function ProfilePickerPage() {
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState('');
   const [pinVerifying, setPinVerifying] = useState(false);
+  const [pinAccessChecking, setPinAccessChecking] = useState(false);
 
   // PIN Reset state — 'idle' | 'sending' | 'otp' | 'newpin' | 'done'
   const [resetStage, setResetStage] = useState<'idle' | 'sending' | 'otp' | 'newpin' | 'done'>('idle');
@@ -68,7 +76,7 @@ export default function ProfilePickerPage() {
           queryFn: () => ParentSpaceService.getOrdersSummary(),
         });
         router.replace(
-          hasActiveCourseEnrollment(summary) || hasEbookAccess(summary) ? '/onboarding' : '/dashboard'
+          hasCourseAccess(summary) || hasEbookAccess(summary) ? '/onboarding' : '/dashboard'
         );
       } catch {
         toast.error('We couldn’t verify course access. Please continue from your dashboard.');
@@ -122,7 +130,8 @@ export default function ProfilePickerPage() {
     try {
       const res = await OnboardingService.verifyParentPin(code);
       if (res.verified) {
-        setParentPinUnlocked(true);
+        recordParentPinVerification();
+        authorizeParentPinEntry();
         setActiveProfile({ type: 'PARENT' });
         router.push('/dashboard/parent');
       } else {
@@ -135,6 +144,37 @@ export default function ProfilePickerPage() {
     } finally {
       setPinVerifying(false);
     }
+  };
+
+  const handleEnterParentSpace = async () => {
+    if (pinAccessChecking || pinVerifying) return;
+    setPinAccessChecking(true);
+    setPinError('');
+
+    try {
+      const settings = await queryClient.fetchQuery({
+        queryKey: parentSettingsQueryKey(user?.id),
+        queryFn: () => ParentSpaceService.getSettings(),
+      });
+
+      if (
+        settings.pinAskMode === 'every_24h' &&
+        hasRecentParentPinVerification(parentPinVerifiedAt)
+      ) {
+        authorizeParentPinEntry();
+        setActiveProfile({ type: 'PARENT' });
+        router.push('/dashboard/parent');
+        return;
+      }
+    } catch {
+      toast.error('We couldn’t check your PIN preference. Your PIN is required.');
+    } finally {
+      setPinAccessChecking(false);
+    }
+
+    setPinOpen(true);
+    setPin('');
+    setPinError('');
   };
 
   const handleSelectLearner = (learner: LearnerProfile) => {
@@ -284,11 +324,8 @@ export default function ProfilePickerPage() {
           {/* Parent Space Card */}
           <button
             type="button"
-            onClick={() => {
-              setPinOpen(true);
-              setPin('');
-              setPinError('');
-            }}
+            onClick={() => void handleEnterParentSpace()}
+            disabled={pinAccessChecking}
             className="bg-white border-2 border-[#F1E4E8] hover:border-[#5A4385] rounded-[32px] p-6 sm:p-7 flex flex-col items-center justify-between gap-3 transition-all duration-300 shadow-sm hover:shadow-xl hover:-translate-y-1.5 cursor-pointer group text-center min-h-[240px] md:min-h-[260px]"
           >
             <div className="relative w-[100px] h-[100px] rounded-full bg-[#E3DAF5] flex items-center justify-center group-hover:scale-108 transition-transform duration-300">

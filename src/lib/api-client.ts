@@ -180,7 +180,10 @@ class ApiClient {
       }
 
       const error = new Error(resolvedMessage || `Request failed with status ${response.status}`);
-      (error as any).details = errorData.details || errorData.errors;
+      Object.assign(error, {
+        status: response.status,
+        details: errorData.details || errorData.errors,
+      });
       throw error;
     }
 
@@ -225,3 +228,8 @@ class ApiClient {
 }
 
 export const apiClient = new ApiClient();
+
+export function getApiErrorStatus(error: unknown): number | undefined {
+  if (!(error instanceof Error) || !("status" in error)) return undefined;
+  return typeof error.status === "number" ? error.status : undefined;
+}

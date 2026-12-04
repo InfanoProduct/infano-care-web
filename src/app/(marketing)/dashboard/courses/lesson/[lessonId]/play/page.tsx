@@ -3,7 +3,7 @@
 import React from "react";
 import { useParams } from "next/navigation";
 import { CoursePlayerShell } from "@/components/course/CoursePlayerShell";
-import { LessonLockedCard } from "@/components/course/LessonLockedCard";
+import { LessonQueryError } from "@/components/course/LessonQueryError";
 import { useActiveLearnerId, useInvalidateCourse, useLessonDetail } from "@/hooks/use-course";
 import { CourseService } from "@/services/course.service";
 import { ActivityRenderer } from "@/components/course/activities/ActivityRenderer";
@@ -14,12 +14,12 @@ export default function LessonPlayPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
   const learnerId = useActiveLearnerId();
   const invalidateCourse = useInvalidateCourse();
-  const { data, isLoading, isError } = useLessonDetail(lessonId);
+  const { data, isLoading, isError, error, refetch } = useLessonDetail(lessonId);
 
   if (isError) {
     return (
       <CoursePlayerShell backHref="/dashboard/journey" backLabel="Journey">
-        <LessonLockedCard />
+        <LessonQueryError error={error} onRetry={() => void refetch()} />
       </CoursePlayerShell>
     );
   }

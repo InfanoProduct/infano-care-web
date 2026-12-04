@@ -18,7 +18,6 @@ const STAGE_CARDS = [
   { ages: '6–8', name: 'Little Me', bg: '#FFE3CC', color: '#9A4A16', href: '/parents#age' },
   { ages: '8–10', name: 'Getting Ready', bg: '#D4EFE4', color: '#24735A', href: '/parents#age' },
   { ages: '10–14', name: 'The Awkward Age', bg: '#E3DAF5', color: '#5A4385', href: '/parents#age' },
-  { ages: '15–18', name: 'My Pace', bg: '#D8ECF8', color: '#2F6494', href: '/parents#age' },
 ];
 
 export function HomeFinalCtaSection() {

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import { apiClient } from '@/lib/api-client';
 import { BLOG_PREVIEWS } from './home-data';
 
 const AGE_OPTIONS = ['6–8', '8–10', '10–14', '15–18'];
@@ -11,16 +12,25 @@ export function HomeChapterNineCommunitySection() {
   const [selectedAge, setSelectedAge] = useState(1);
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = email.trim();
     if (!trimmed || !trimmed.includes('@')) {
       toast.error('Please enter a valid email address.');
       return;
     }
-    setSubscribed(true);
-    toast.success(`Subscribed for ages ${AGE_OPTIONS[selectedAge]}!`);
+    setIsSubmitting(true);
+    try {
+      await apiClient.post('/enquiry/subscribe', { email: trimmed });
+      setSubscribed(true);
+      toast.success(`Subscribed for ages ${AGE_OPTIONS[selectedAge]}!`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not subscribe. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -136,15 +146,17 @@ export function HomeChapterNineCommunitySection() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    disabled={isSubmitting}
                     aria-label="Your email"
                     placeholder="Your email"
                     className="flex-1 min-w-0 min-h-[46px] px-4 rounded-full border-none bg-transparent text-[#3D2C4A] text-[15px] placeholder:text-[#9A8AA3] focus:outline-none"
                   />
                   <button
                     type="submit"
-                    className="shrink-0 min-h-[46px] px-5 rounded-full border-none bg-[#C2456A] text-white font-extrabold cursor-pointer hover:bg-[#a8365a] transition-colors"
+                    disabled={isSubmitting}
+                    className="shrink-0 min-h-[46px] px-5 rounded-full border-none bg-[#C2456A] text-white font-extrabold cursor-pointer hover:bg-[#a8365a] transition-colors disabled:opacity-70"
                   >
-                    Subscribe
+                    {isSubmitting ? 'Subscribing…' : 'Subscribe'}
                   </button>
                 </form>
               </>

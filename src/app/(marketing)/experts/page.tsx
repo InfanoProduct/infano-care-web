@@ -6,7 +6,7 @@ export const metadata: Metadata = {
     absolute: 'Our Expert Council | Medical & Psychology Reviewers | Infano Care',
   },
   description:
-    'Meet the five specialists — gynaecologist, psychologists, clinical nutritionist and soft-skills coach — who review Infano’s books and HerNext lessons.',
+    'Meet the four specialists — gynaecologist, counselling psychologist, clinical nutritionist and soft-skills coach — who review Infano’s books and HerNext lessons.',
 };
 
 export default function ExpertsPage() {

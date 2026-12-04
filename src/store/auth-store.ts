@@ -52,13 +52,20 @@ interface AuthState {
   } | null;
   activeProfile: ActiveProfileMode | null;
   learners: LearnerProfile[];
-  isParentPinUnlocked: boolean;
+  parentPinEntryAuthorized: boolean;
+  parentPinVerifiedAt: number | null;
   setAuth: (token: string, refreshToken: string, user: AuthState['user']) => void;
   clearAuth: () => void;
   setActiveProfile: (profile: ActiveProfileMode) => void;
   setLearners: (learners: LearnerProfile[]) => void;
-  setParentPinUnlocked: (unlocked: boolean) => void;
+  authorizeParentPinEntry: () => void;
+  consumeParentPinEntryAuthorization: () => boolean;
+  recordParentPinVerification: () => void;
   isAuthenticated: boolean;
+}
+
+function isStoredAuthState(value: unknown): value is Partial<AuthState> {
+  return typeof value === 'object' && value !== null;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -70,7 +77,8 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       activeProfile: null,
       learners: [],
-      isParentPinUnlocked: false,
+      parentPinEntryAuthorized: false,
+      parentPinVerifiedAt: null,
       isAuthenticated: false,
       setAuth: (token, refreshToken, user) => set({
         token,
@@ -81,6 +89,8 @@ export const useAuthStore = create<AuthState>()(
         activeProfile: (user?.learners && user.learners.length > 0)
           ? { type: 'DAUGHTER', learner: user.learners[0] }
           : { type: 'PARENT' },
+        parentPinEntryAuthorized: false,
+        parentPinVerifiedAt: null,
         isAuthenticated: true
       }),
       clearAuth: () => set({
@@ -90,7 +100,8 @@ export const useAuthStore = create<AuthState>()(
         user: null,
         activeProfile: null,
         learners: [],
-        isParentPinUnlocked: false,
+        parentPinEntryAuthorized: false,
+        parentPinVerifiedAt: null,
         isAuthenticated: false
       }),
       setActiveProfile: (profile) => set({ activeProfile: profile }),
@@ -112,11 +123,26 @@ export const useAuthStore = create<AuthState>()(
             : { type: 'PARENT' },
         };
       }),
-      setParentPinUnlocked: (isParentPinUnlocked) => set({ isParentPinUnlocked }),
+      authorizeParentPinEntry: () => set({ parentPinEntryAuthorized: true }),
+      consumeParentPinEntryAuthorization: () => {
+        let authorized = false;
+        set((state) => {
+          authorized = state.parentPinEntryAuthorized;
+          return { parentPinEntryAuthorized: false };
+        });
+        return authorized;
+      },
+      recordParentPinVerification: () => set({ parentPinVerifiedAt: Date.now() }),
     }),
     {
       name: 'auth-storage',
       storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({ ...state, parentPinEntryAuthorized: false }),
+      merge: (persistedState, currentState) => ({
+        ...currentState,
+        ...(isStoredAuthState(persistedState) ? persistedState : {}),
+        parentPinEntryAuthorized: false,
+      }),
     }
   )
 );

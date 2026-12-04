@@ -266,7 +266,7 @@ const KB: KBEntry[] = [
   {
     id: 'where',
     keys: ['where are you', 'based', 'office', 'address', 'location', 'raipur', 'bangalore', 'bengaluru', 'city'],
-    a: ['Our global head office is in Naya Raipur, Chhattisgarh, and we have an office in Sarjapur, Bangalore, Karnataka.'],
+    a: ['We have an office in Sarjapur, Bangalore, Karnataka, and our global head office is in Naya Raipur, Chhattisgarh.'],
     cta: ['Contact us', '/contact'],
     chips: ['Talk to the team', 'Your story'],
   },

@@ -67,15 +67,6 @@ const FOUNDING_PILLARS = [
 
 const OFFICES = [
   {
-    city: 'Naya Raipur, Chhattisgarh',
-    tag: 'REGISTERED OFFICE',
-    company: 'BerryBird Technologies Private Limited',
-    desc: 'Editorial, school partnerships and operations.',
-    bg: '#FFF8F9',
-    rot: '-1deg',
-    accent: '#C2456A',
-  },
-  {
     city: 'Sarjapur, Bangalore, Karnataka',
     tag: 'PRODUCT STUDIO',
     company: 'BerryBird Technologies Private Limited',
@@ -83,6 +74,15 @@ const OFFICES = [
     bg: '#F9F6FD',
     rot: '1.2deg',
     accent: '#684AA8',
+  },
+  {
+    city: 'Naya Raipur, Chhattisgarh',
+    tag: 'REGISTERED OFFICE',
+    company: 'BerryBird Technologies Private Limited',
+    desc: 'Editorial, school partnerships and operations.',
+    bg: '#FFF8F9',
+    rot: '-1deg',
+    accent: '#C2456A',
   },
 ];
 
@@ -384,7 +384,7 @@ export function TrustAboutPage() {
                 className="mt-1 text-[22px] font-bold text-[#2E2240]"
                 style={{ fontFamily: 'Fraunces, Georgia, serif' }}
               >
-                Five specialists who review our words
+                Four specialists who review our words
               </h3>
             </div>
             <Link
@@ -395,17 +395,22 @@ export function TrustAboutPage() {
             </Link>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {EXPERTS.map((ex) => (
               <div
                 key={ex.name}
                 className="rounded-[18px] border border-[#EFE9E1] bg-[#FFFAF6] p-4"
               >
                 <span
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[13px] font-extrabold"
-                  style={{ background: ex.bg, color: ex.ink }}
+                  className="inline-block h-12 w-12 overflow-hidden rounded-full border-2 border-white shadow-[0_6px_16px_rgba(46,34,64,0.10)]"
+                  style={{ background: ex.bg }}
                 >
-                  {ex.initials}
+                  <img
+                    src={ex.imageSrc}
+                    alt={ex.name}
+                    style={{ objectPosition: ex.objectPosition }}
+                    className="h-full w-full object-cover"
+                  />
                 </span>
                 <div className="mt-3 text-[15px] font-bold text-[#2E2240]">{ex.name}</div>
                 <div className="text-[12px] font-semibold text-[#C2456A]">{ex.role}</div>

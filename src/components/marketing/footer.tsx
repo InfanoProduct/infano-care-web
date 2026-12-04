@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import { apiClient } from '@/lib/api-client';
 import { useRegion } from '@/hooks/use-region';
 import { InfanoLogo } from './InfanoLogo';
 
@@ -112,17 +113,26 @@ const LEGAL_LINKS = [
 export function MarketingFooter() {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { getLocalizedLink } = useRegion();
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = email.trim();
     if (!trimmed || !trimmed.includes('@')) {
       toast.error('Please enter a valid email address.');
       return;
     }
-    setSubscribed(true);
-    toast.success("You're subscribed to Gigi's monthly growing-up letter!");
+    setIsSubmitting(true);
+    try {
+      await apiClient.post('/enquiry/subscribe', { email: trimmed });
+      setSubscribed(true);
+      toast.success("You're subscribed to Gigi's monthly growing-up letter!");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not subscribe. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -190,15 +200,15 @@ export function MarketingFooter() {
                 onChange={(e) => setEmail(e.target.value)}
                 aria-label="Your email for the monthly letter"
                 placeholder="Your email"
-                disabled={subscribed}
+                disabled={subscribed || isSubmitting}
                 className="flex-1 min-w-0 min-h-[48px] px-4 rounded-full border-none bg-transparent text-[#3D2C4A] text-[15px] placeholder:text-[#9A8AA3] focus:outline-none"
               />
               <button
                 type="submit"
-                disabled={subscribed}
+                disabled={subscribed || isSubmitting}
                 className="shrink-0 min-h-[48px] px-[22px] rounded-full border-none bg-[#C2456A] text-white font-extrabold text-[15px] cursor-pointer hover:bg-[#a8365a] transition-colors disabled:opacity-90"
               >
-                {subscribed ? 'Subscribed ✓' : 'Subscribe'}
+                {subscribed ? 'Subscribed ✓' : isSubmitting ? 'Subscribing…' : 'Subscribe'}
               </button>
             </form>
             <span className="text-[13px] text-[#CBBBD3]">
@@ -309,9 +319,10 @@ export function MarketingFooter() {
 
         {/* Copyright & Legal Bar */}
         <div className="flex flex-wrap gap-4 items-center justify-between mt-[30px] py-[18px] border-t border-white/14 text-[13px] text-[#CBBBD3]">
-          <span>
-            © 2026 BerryBird Technologies Private Limited · Naya Raipur, Chhattisgarh · Bangalore,
-            Karnataka
+          <span className="flex flex-col gap-1">
+            <span>© 2026 BerryBird Technologies Private Limited</span>
+            <span>Sarjapur, Bangalore, Karnataka</span>
+            <span>Naya Raipur, Chhattisgarh</span>
           </span>
           <span className="flex flex-wrap items-center gap-1.5">
             {LEGAL_LINKS.map((item, idx) => (

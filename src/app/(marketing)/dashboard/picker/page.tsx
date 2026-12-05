@@ -178,11 +178,21 @@ export default function ProfilePickerPage() {
   };
 
   const handleSelectLearner = (learner: LearnerProfile) => {
+    try {
+      sessionStorage.removeItem('infano_parent_pin_session');
+    } catch {
+      // ignore
+    }
     setActiveProfile({ type: 'DAUGHTER', learner });
     router.push('/dashboard');
   };
 
   const handleLogout = () => {
+    try {
+      sessionStorage.removeItem('infano_parent_pin_session');
+    } catch {
+      // ignore
+    }
     clearAuth();
     router.push('/login');
   };

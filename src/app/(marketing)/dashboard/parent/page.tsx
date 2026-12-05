@@ -208,7 +208,17 @@ export default function ParentDashboardPage() {
     setMounted(true);
     if (!consumedPinEntryAuthorization.current) {
       consumedPinEntryAuthorization.current = true;
-      setPinUnlockedForPage(consumeParentPinEntryAuthorization());
+      const authorized = consumeParentPinEntryAuthorization();
+      let hasSessionUnlock = false;
+      try {
+        hasSessionUnlock = Boolean(user?.id && sessionStorage.getItem('infano_parent_pin_session') === user.id);
+        if (authorized && user?.id) {
+          sessionStorage.setItem('infano_parent_pin_session', user.id);
+        }
+      } catch {
+        // ignore storage errors
+      }
+      setPinUnlockedForPage(authorized || hasSessionUnlock);
     }
     try {
       const savedKtt = localStorage.getItem('infano_parent_ktt_done');
@@ -218,7 +228,7 @@ export default function ParentDashboardPage() {
     } catch {
       // ignore storage errors
     }
-  }, [consumeParentPinEntryAuthorization]);
+  }, [consumeParentPinEntryAuthorization, user?.id]);
 
   useEffect(() => {
     if (
@@ -279,6 +289,11 @@ export default function ParentDashboardPage() {
         recordParentPinVerification();
         setPinPolicyNow(Date.now());
         setPinUnlockedForPage(true);
+        try {
+          if (user?.id) sessionStorage.setItem('infano_parent_pin_session', user.id);
+        } catch {
+          // ignore
+        }
         setActiveProfile({ type: 'PARENT' });
         setPin('');
       } else {
@@ -964,7 +979,7 @@ export default function ParentDashboardPage() {
               </div>
               <h2 className="text-xl font-bold text-[#3D2C4A]">Parent Space is Locked</h2>
               <p className="text-xs text-[#6E5B7A]">
-                Enter your 4-digit PIN below to access parent tools and settings.
+                Type your 4-digit PIN using the keyboard to access parent tools and settings.
               </p>
             </div>
 
@@ -980,57 +995,15 @@ export default function ParentDashboardPage() {
               </div>
             )}
 
-            <div className="flex justify-center gap-4 py-1">
+            <div className="flex justify-center gap-4 py-3">
               {[0, 1, 2, 3].map((i) => (
                 <span
                   key={i}
-                  className={`w-[16px] h-[16px] rounded-full transition-all ${
+                  className={`w-[18px] h-[18px] rounded-full transition-all ${
                     i < pin.length ? 'bg-[#3D2C4A] scale-110' : 'bg-white border-2 border-[#C9B9C9]'
                   }`}
                 />
               ))}
-            </div>
-
-            {/* Tap-able 0-9 Keypad for mobile & desktop */}
-            <div className="grid grid-cols-3 gap-2 pt-1">
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
-                <button
-                  key={digit}
-                  type="button"
-                  disabled={pinVerifying}
-                  onClick={() => handlePinPress(digit)}
-                  className="h-12 rounded-xl border border-[#EDE2E9] bg-[#FFFAF6] hover:bg-[#F6F0FC] text-lg font-bold text-[#3D2C4A] cursor-pointer transition-colors disabled:opacity-50"
-                >
-                  {digit}
-                </button>
-              ))}
-              <button
-                type="button"
-                disabled={pinVerifying}
-                onClick={() => {
-                  setPin('');
-                  setPinError('');
-                }}
-                className="h-12 rounded-xl border border-[#EDE2E9] bg-white hover:bg-[#FFFAF6] text-xs font-bold text-[#6E5B7A] cursor-pointer transition-colors"
-              >
-                Clear
-              </button>
-              <button
-                type="button"
-                disabled={pinVerifying}
-                onClick={() => handlePinPress('0')}
-                className="h-12 rounded-xl border border-[#EDE2E9] bg-[#FFFAF6] hover:bg-[#F6F0FC] text-lg font-bold text-[#3D2C4A] cursor-pointer transition-colors disabled:opacity-50"
-              >
-                0
-              </button>
-              <button
-                type="button"
-                disabled={pinVerifying}
-                onClick={handlePinDelete}
-                className="h-12 rounded-xl border border-[#EDE2E9] bg-white hover:bg-[#FFFAF6] text-sm font-bold text-[#3D2C4A] cursor-pointer transition-colors"
-              >
-                ⌫
-              </button>
             </div>
 
             <div className="flex justify-between items-center pt-2">

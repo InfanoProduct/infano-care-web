@@ -26,9 +26,6 @@ import { isAnalyticsEnabled } from '@/components/common/Analytics';
 import { getCurrencySymbol } from '@/lib/utils';
 import { HerBloomGarden } from '@/features/daughter/HerBloomGarden';
 import { DaughterShell } from '@/features/daughter/DaughterShell';
-import { BookProgressCard } from '@/features/awkward-age/components/BookProgressCard';
-import { summarizeBook } from '@/features/awkward-age/summary';
-import { useEbookLibrary } from '@/hooks/use-ebooks';
 import { hasCourseAccess, hasEbookAccess } from '@/services/parent-space.service';
 import { WelcomeNoPurchaseSpace } from '@/components/course/WelcomeNoPurchaseSpace';
 import { DashboardPageSkeleton } from '@/components/common/DashboardSkeletons';
@@ -153,8 +150,6 @@ export default function CustomerDashboardOverview() {
     (enrollments || []).some(isCourseActive)
   );
   const hasEbookOrder = hasEbookAccess(ordersSummary);
-  const { data: ebookLibrary } = useEbookLibrary(Boolean(user && hasEbookOrder));
-  const awkwardAgeBook = ebookLibrary?.ebooks?.find((b) => b.bookSlug === 'awkward-age');
   const bookOrders = [...(ordersSummary?.orders || []), ...orders].filter((order: any) =>
     order?.isActive !== false &&
     order?.orderStatus !== 'CANCELLED' &&
@@ -418,71 +413,11 @@ export default function CustomerDashboardOverview() {
       return <DashboardPageSkeleton />;
     }
 
-    if (hasCourseEnrollment) {
+    if (hasCourseEnrollment || hasEbookOrder) {
       if (activeProfile?.type === 'PARENT') {
         return <DashboardPageSkeleton />;
       }
       return <HerBloomGarden />;
-    }
-
-    if (hasEbookOrder && activeProfile?.type === 'PARENT') {
-      return <DashboardPageSkeleton />;
-    }
-
-    if (hasEbookOrder && activeProfile?.type === 'DAUGHTER') {
-      return (
-        <DaughterShell gigiTip="Tap Continue reading to jump right back into your story and activities!">
-          <header className="rounded-[28px] border border-[#E6D6FA] bg-gradient-to-br from-[#FDF0F5] via-white to-[#EFE4FB] p-6 shadow-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#674B9B]">
-              <Sparkles size={13} />
-              Your Reading Space
-            </span>
-            <h1 className="mt-3 font-['Baloo_2',sans-serif] text-2xl font-bold text-[#3D2C4A] sm:text-3xl">
-              Welcome, {activeProfile.learner.name}!
-            </h1>
-            <p className="mt-1 text-sm text-[#5F5470]">
-              Your interactive eBook is ready. Read along with Gigi, listen to narration, and earn badges!
-            </p>
-          </header>
-
-          {awkwardAgeBook ? (
-            <BookProgressCard
-              summary={summarizeBook(awkwardAgeBook.state, activeProfile.learner.name)}
-              profileHref="/dashboard/badges?tab=ebook"
-            />
-          ) : (
-            <div className="rounded-[26px] border border-[#F1E4E8] bg-white p-6 shadow-xs">
-              <h2 className="font-['Baloo_2',sans-serif] text-xl font-bold text-[#3D2C4A]">
-                Open your Reading Space
-              </h2>
-              <p className="mt-1 text-sm text-[#5F5470]">
-                All your purchased interactive eBooks live in your Reading Space.
-              </p>
-              <Link
-                href="/dashboard/reading-space"
-                className="mt-4 inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#674B9B] px-6 font-bold text-white hover:bg-[#5A4089]"
-              >
-                <BookOpen size={16} />
-                Go to Reading Space
-              </Link>
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[#B7D8EF] bg-[#EEF6FC] p-5">
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#2F6494]">Bonus free preview</p>
-              <p className="mt-0.5 font-bold text-[#3D2C4A]">Try Lesson 1.1 from the HerNext course</p>
-            </div>
-            <Link
-              href="/dashboard/courses/lesson/l1-1"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#C2456A] px-5 text-sm font-bold text-white hover:bg-[#A8365A]"
-            >
-              <Play size={15} fill="currentColor" />
-              Start Lesson 1.1
-            </Link>
-          </div>
-        </DaughterShell>
-      );
     }
 
     if (activeProfile?.type === 'DAUGHTER') {

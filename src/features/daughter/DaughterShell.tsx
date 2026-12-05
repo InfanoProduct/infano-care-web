@@ -46,9 +46,7 @@ export function DaughterShell({
     ...(hasEbook || !hasCourse
       ? [{ href: '/dashboard/reading-space', label: 'Reading Space', icon: BookMarked }]
       : []),
-    ...(hasCourse || !hasEbook
-      ? [{ href: '/dashboard/journey', label: 'Journey', icon: Compass }]
-      : []),
+    { href: '/dashboard/journey', label: 'Journey', icon: Compass },
     { href: '/dashboard/badges', label: 'Badges', icon: Star },
     { href: '/dashboard/diary', label: 'Diary', icon: Calendar },
     { href: '/dashboard/journal', label: 'Journal', icon: BookOpen },

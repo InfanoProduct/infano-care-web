@@ -208,19 +208,20 @@ export function DashboardShell({ children, collapsed, setCollapsed }: {
                   <Icon d={ICONS.lock} size={18} className="flex-none" />
                   {!collapsed && <span className="flex-1">Privacy &amp; consent</span>}
                 </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  title={collapsed ? 'Log out' : undefined}
-                  className={`flex min-h-[44px] items-center gap-3 rounded-2xl px-3 font-semibold text-muted2 transition hover:bg-mist hover:text-ink ${
-                    collapsed ? 'justify-center' : ''
-                  }`}
-                >
-                  <Icon d={ICONS.out} size={18} className="flex-none" />
-                  {!collapsed && <span className="flex-1 text-left">Log out</span>}
-                </button>
               </>
             )}
+            {her && <div className="my-1 border-t border-line" />}
+            <button
+              type="button"
+              onClick={handleLogout}
+              title={collapsed ? 'Log out' : undefined}
+              className={`flex min-h-[44px] items-center gap-3 rounded-2xl px-3 font-semibold text-muted2 transition hover:bg-mist hover:text-ink ${
+                collapsed ? 'justify-center' : ''
+              }`}
+            >
+              <Icon d={ICONS.out} size={18} className="flex-none" />
+              {!collapsed && <span className="flex-1 text-left">Log out</span>}
+            </button>
           </nav>
           <div className="mt-auto flex flex-col gap-2">
             {!collapsed && (
@@ -239,9 +240,9 @@ export function DashboardShell({ children, collapsed, setCollapsed }: {
                 type="button"
                 onClick={switchView}
                 title={collapsed ? (her ? 'Grown-up? Parent space' : `Open ${f.kid.name}’s garden`) : undefined}
-                className={`flex min-h-[46px] items-center gap-2 rounded-full px-4 text-left text-[13px] font-bold leading-tight text-white transition hover:opacity-95 ${
-                  her ? 'bg-ink' : 'justify-center bg-rose shadow-rose'
-                } ${collapsed ? 'justify-center px-0' : ''}`}
+                className={`flex min-h-[46px] items-center justify-center gap-2 rounded-full px-4 text-left text-[13px] font-bold leading-tight text-white transition hover:opacity-95 ${
+                  her ? 'bg-ink' : 'bg-rose shadow-rose'
+                } ${collapsed ? 'px-0' : ''}`}
               >
                 {her ? (
                   <Icon d={ICONS.lock} size={16} className="flex-none" />
@@ -253,19 +254,6 @@ export function DashboardShell({ children, collapsed, setCollapsed }: {
                     {her ? 'Grown-up? Parent space' : `Open ${f.kid.name}’s garden`}
                   </span>
                 )}
-              </button>
-            )}
-            {her && (
-              <button
-                type="button"
-                onClick={handleLogout}
-                title={collapsed ? 'Log out' : undefined}
-                className={`flex min-h-[44px] items-center gap-2.5 rounded-2xl border border-line px-3.5 text-left text-[13px] font-bold text-muted2 transition hover:bg-mist hover:text-ink ${
-                  collapsed ? 'justify-center' : ''
-                }`}
-              >
-                <Icon d={ICONS.out} size={17} className="flex-none" />
-                {!collapsed && <span>Log out</span>}
               </button>
             )}
           </div>

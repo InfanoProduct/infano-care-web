@@ -211,8 +211,8 @@ export function AwkwardAgeReader({
       setIsMobile(w < 760);
       const padX = w <= 760 ? 20 : Math.max(128, w * 0.08);
       const avail = Math.max(240, w - padX - 8);
-      const hFit = ((h - 170) * PW) / PH;
-      setBookPageWidth(Math.floor(Math.min(avail, Math.max(Math.min(hFit, 680), Math.min(560, avail)))));
+      const hFit = Math.max(240, ((h - 170) * PW) / PH);
+      setBookPageWidth(Math.floor(Math.min(avail, hFit, 640)));
     };
     measure();
     window.addEventListener('resize', measure);

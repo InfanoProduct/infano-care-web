@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { getDashboardRedirect } from './lib/dashboard-routes';
 
 const US_COUNTRIES = new Set(['US', 'CA', 'UM', 'PR', 'VI', 'GU', 'AS']);
 const UK_COUNTRIES = new Set(['GB', 'UK', 'IM', 'JE', 'GG']);
@@ -42,6 +43,13 @@ export function proxy(request: NextRequest) {
 
   // 2. Identify regional prefixes /en-us, /en-uk, /en-fr, and /fr
   const prefixMatch = pathname.match(/^\/(en-us|en-uk|en-fr|fr)(\/|$)(.*)/i);
+  const dashboardPath = prefixMatch ? `/${prefixMatch[3]}` : pathname;
+  const dashboardRedirect = getDashboardRedirect(dashboardPath, request.nextUrl.searchParams);
+  if (dashboardRedirect) {
+    const prefix = prefixMatch ? `/${prefixMatch[1].toLowerCase()}` : '';
+    return NextResponse.redirect(new URL(`${prefix}${dashboardRedirect}`, request.url), 307);
+  }
+
   if (prefixMatch) {
     const matchedLocale = prefixMatch[1].toLowerCase();
     const rest = prefixMatch[3] || '';

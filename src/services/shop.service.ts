@@ -212,6 +212,28 @@ export const ShopService = {
     return apiClient.post('/shop/orders/paypal-capture', data);
   },
 
+  async getReceipt(orderId: string) {
+    return apiClient.get<{
+      id: string;
+      invoiceId: string | null;
+      totalAmount: number;
+      subtotal: number;
+      deliveryCharge: number;
+      currency: string;
+      paymentMethod: string;
+      hasPhysicalItems: boolean;
+      createdAt: string;
+      discountAmount: number;
+      coupon: { code: string } | null;
+      items: Array<{
+        productId: string;
+        price: number;
+        quantity: number;
+        product: { slug: string; title: string; type: string; format: string; imageUrl: string | null } | null;
+      }>;
+    }>(`/shop/orders/${encodeURIComponent(orderId)}/receipt`);
+  },
+
   async getUserOrders(): Promise<any[]> {
     return apiClient.get<any[]>('/shop/orders/me');
   },

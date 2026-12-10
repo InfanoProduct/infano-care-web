@@ -1,11 +1,15 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCourseCurriculum } from "@/hooks/use-course";
 import { useAuthStore } from "@/store/auth-store";
-import { ArrowLeft, Play, Shield, Loader2 } from "lucide-react";
+import { useFamily } from "@/providers/family-context";
+import { ModuleHeader, Page } from "@/components/shell/ModuleHeader";
+import { GigiFace } from "@/components/ui/primitives";
+import { SectionSkeleton } from "@/components/common/SectionSkeleton";
+import { Play, Shield } from "lucide-react";
 
 const CHAPTER_PARENT_NOTES: Record<string, { note: string; starter: string }> = {
   ch1: {
@@ -27,94 +31,106 @@ const CHAPTER_PARENT_NOTES: Record<string, { note: string; starter: string }> = 
 };
 
 function ParentPreviewContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const { learners } = useAuthStore();
-  const { data: curriculum, isLoading } = useCourseCurriculum();
+  const { learners, selectedLearnerId } = useAuthStore();
+  const family = useFamily();
+  const { data: curriculum, isLoading, isError, refetch } = useCourseCurriculum();
 
   const chapters = curriculum?.course?.chapters || [];
-  const initialChapter = searchParams.get("chapter") || "ch1";
-  const [selectedChapterId, setSelectedChapterId] = useState(initialChapter);
+  const selectedChapterId = searchParams.get("chapter");
+  const previewLessonId = curriculum?.course?.chapters.flatMap((chapter) => chapter.lessons)
+    .find((lesson) => lesson.freePreview)?.id;
 
   useEffect(() => {
-    const chParam = searchParams.get("chapter");
-    if (chParam) setSelectedChapterId(chParam);
-  }, [searchParams]);
+    if (searchParams.get('view') === 'watch' && previewLessonId) {
+      router.replace(`/dashboard/parent/preview/${encodeURIComponent(previewLessonId)}`);
+    }
+  }, [searchParams, previewLessonId, router]);
 
-  const learnerName = learners?.[0]?.name || "your daughter";
+  const learnerName =
+    (family.kid.name && family.kid.name !== "Learner" ? family.kid.name : null) ||
+    learners.find((learner) => learner.id === selectedLearnerId)?.name ||
+    "your daughter";
   const totalSeconds = chapters.reduce(
-    (sum, ch) => sum + ch.lessons.reduce((ls, l) => ls + (l.video?.duration_seconds || 900), 0),
+    (sum, ch) => sum + ch.lessons.reduce((ls, l) => ls + (l.video?.duration_seconds ?? 0), 0),
     0
   );
   const totalHours = Math.floor(totalSeconds / 3600);
   const totalRemMins = Math.round((totalSeconds % 3600) / 60);
-  const totalTimeLabel = `${totalHours}h ${totalRemMins}m`;
+  const totalTimeLabel = totalSeconds ? `${totalHours}h ${totalRemMins}m` : "Unavailable";
 
   const activeChapter = chapters.find((c) => c.id === selectedChapterId) || chapters[0];
   const chapterMeta = activeChapter ? CHAPTER_PARENT_NOTES[activeChapter.id] : null;
   const chapterBadge = curriculum?.badges?.find((b) => b.id === activeChapter?.badgeId);
   const chapterMins = activeChapter
     ? Math.round(
-        activeChapter.lessons.reduce((s, l) => s + (l.video?.duration_seconds || 900), 0) / 60
+        activeChapter.lessons.reduce((s, l) => s + (l.video?.duration_seconds ?? 0), 0) / 60
       )
     : 45;
 
-  return (
-    <div className="min-h-screen bg-[#FBF8F6] text-[#3D2C4A] font-['Noto_Sans',sans-serif]">
-      {/* Header */}
-      <header className="bg-white border-b border-[#F1E4E8] sticky top-0 z-20">
-        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
-          <Link
-            href="/dashboard/parent"
-            aria-label="Back to parent space"
-            className="w-11 h-11 rounded-full border border-[#F1E4E8] hover:border-[#3D2C4A] grid place-items-center text-[#3D2C4A] shrink-0 transition-colors"
-          >
-            <ArrowLeft size={20} />
-          </Link>
-          <svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true" className="shrink-0">
-            <g transform="translate(20 20)">
-              <ellipse rx="6" ry="11" cy="-8" fill="#F4A3B4" />
-              <ellipse rx="6" ry="11" cy="-8" fill="#E3DAF5" transform="rotate(72)" />
-              <ellipse rx="6" ry="11" cy="-8" fill="#D4EFE4" transform="rotate(144)" />
-              <ellipse rx="6" ry="11" cy="-8" fill="#FFE3CC" transform="rotate(216)" />
-              <ellipse rx="6" ry="11" cy="-8" fill="#D8ECF8" transform="rotate(288)" />
-              <circle r="5" fill="#E8738A" />
-            </g>
-          </svg>
-          <span className="font-bold text-lg sm:text-xl text-[#3D2C4A]">Preview the course</span>
-        </div>
-      </header>
+  const previewHref = previewLessonId
+    ? `/dashboard/parent/preview/${encodeURIComponent(previewLessonId)}`
+    : "/dashboard/parent/preview";
 
-      <main className="max-w-[1180px] mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6">
-        {isLoading || !activeChapter ? (
-          <div className="flex items-center justify-center py-24">
-            <Loader2 size={32} className="animate-spin text-[#C2456A]" />
+  const tabs = [
+    { href: "/dashboard/parent/preview", label: "PV1 · Course preview", current: true },
+    { href: previewHref, label: "PV2 · Lesson preview", current: false },
+  ];
+
+  return (
+    <>
+      <ModuleHeader code="PV1 · PV2" title="Course preview" tabs={tabs} />
+      <Page>
+        {previewLessonId && (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-plum px-5 py-3.5 text-white">
+            <div className="flex items-center gap-3">
+              <GigiFace size={38} className="border-2" />
+              <span className="text-sm font-bold sm:text-base">
+                Lesson 1.1 is free to watch. The other 14 unlock with the course.
+              </span>
+            </div>
+            <Link
+              href={previewHref}
+              className="inline-flex min-h-[42px] items-center rounded-full bg-white px-5 text-sm font-extrabold text-plum transition hover:bg-rose-blush"
+            >
+              Watch the free preview
+            </Link>
           </div>
+        )}
+
+        {isError ? (
+          <div role="alert" className="card">The course preview could not load. <button type="button" className="btn" onClick={() => void refetch()}>Try again</button></div>
+        ) : isLoading ? (
+          <SectionSkeleton variant="hero" />
+        ) : !activeChapter ? (
+          <p className="card">There are no lessons available to preview yet.</p>
         ) : (
-          <>
+          <div className="flex flex-col gap-5 rounded-[28px] border border-line bg-paper p-5 font-noto sm:p-6">
             {/* Intro Hero */}
-            <section className="bg-white border border-[#F1E4E8] rounded-[26px] p-5 sm:p-7 flex flex-wrap gap-5 items-center shadow-2xs">
-              <div className="flex-1 min-w-[260px]">
-                <h1 className="m-0 font-['Baloo_2',sans-serif] text-2xl sm:text-4xl font-bold text-[#3D2C4A] leading-tight">
+            <section className="flex flex-wrap items-center gap-5 rounded-[26px] border border-[#F1E4E8] bg-white p-5 sm:p-6">
+              <div className="min-w-[260px] flex-1">
+                <h2 className="m-0 font-noto text-2xl font-bold leading-tight text-[#3D2C4A] sm:text-[32px]">
                   See everything {learnerName} will see
-                </h1>
-                <p className="mt-2 mb-0 text-sm sm:text-base text-[#4A3A57]">
+                </h2>
+                <p className="mb-0 mt-2 text-sm text-[#4A3A57] sm:text-base">
                   Watch any video and open any activity, in any order. Nothing you open here changes her progress, petals or badges.
                 </p>
               </div>
-              <div className="grid grid-cols-3 gap-2.5 text-center w-full sm:w-[300px] shrink-0">
-                <div className="bg-[#FBF8F6] rounded-2xl p-3">
+              <div className="grid w-full shrink-0 grid-cols-3 gap-2 text-center sm:w-[300px]">
+                <div className="rounded-[16px] bg-[#FBF8F6] px-2 py-2.5">
                   <div className="text-2xl font-bold text-[#3D2C4A]">
-                    {curriculum?.course?.lessonCount || 15}
+                    {chapters.reduce((count, chapter) => count + chapter.lessons.length, 0)}
                   </div>
                   <div className="text-xs font-semibold text-[#6E5B7A]">lessons</div>
                 </div>
-                <div className="bg-[#FBF8F6] rounded-2xl p-3">
+                <div className="rounded-[16px] bg-[#FBF8F6] px-2 py-2.5">
                   <div className="text-2xl font-bold text-[#3D2C4A]">{totalTimeLabel}</div>
                   <div className="text-xs font-semibold text-[#6E5B7A]">of video</div>
                 </div>
-                <div className="bg-[#FBF8F6] rounded-2xl p-3">
+                <div className="rounded-[16px] bg-[#FBF8F6] px-2 py-2.5">
                   <div className="text-2xl font-bold text-[#3D2C4A]">
-                    {chapters.length}
+                    {chapters.filter((chapter) => chapter.badgeId).length}
                   </div>
                   <div className="text-xs font-semibold text-[#6E5B7A]">badges</div>
                 </div>
@@ -122,65 +138,77 @@ function ParentPreviewContent() {
             </section>
 
             {/* Chapter Tabs */}
-            <div role="tablist" aria-label="Chapters" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <nav aria-label="Chapters" className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
               {chapters.map((ch) => {
                 const selected = ch.id === activeChapter.id;
+                const chPalettes = [
+                  { bg: '#D8ECF8', ink: '#2F6494' },
+                  { bg: '#D4EFE4', ink: '#24735A' },
+                  { bg: '#FFE3CC', ink: '#9A4A16' },
+                  { bg: '#E3DAF5', ink: '#5A4385' },
+                ];
+                const pal = chPalettes[(ch.number - 1) % chPalettes.length];
+                const bg = pal.bg;
+                const ink = pal.ink;
                 return (
-                  <button
+                  <Link
                     key={ch.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setSelectedChapterId(ch.id)}
+                    aria-current={selected ? 'page' : undefined}
+                    href={'/dashboard/parent/preview?chapter=' + encodeURIComponent(ch.id)}
+                    scroll={false}
                     style={
                       selected
-                        ? { backgroundColor: ch.colors.background, borderColor: ch.colors.ink }
-                        : { backgroundColor: "#FFFFFF", borderColor: "#F1E4E8" }
+                        ? { backgroundColor: bg, borderColor: ink }
+                        : { backgroundColor: '#FFFFFF', borderColor: '#F1E4E8' }
                     }
-                    className="text-left min-h-[68px] rounded-[20px] px-4 py-3 border-2 font-bold text-[#3D2C4A] cursor-pointer transition-all hover:scale-[1.01]"
+                    className="min-h-[64px] rounded-[20px] border-2 px-4 py-3 text-left font-bold text-[#3D2C4A] transition-all"
                   >
                     <span
-                      style={{ color: ch.colors.ink }}
-                      className="block text-[11px] font-extrabold tracking-wider uppercase"
+                      style={{ color: ink }}
+                      className="block text-xs font-extrabold uppercase tracking-wider"
                     >
                       CHAPTER {ch.number}
                     </span>
                     <span className="text-sm sm:text-base">{ch.worldName}</span>
-                  </button>
+                  </Link>
                 );
               })}
-            </div>
+            </nav>
 
             {/* Chapter Details + Lessons */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
               {/* Left: Chapter Info */}
-              <div className="lg:col-span-5 flex flex-col gap-4">
+              <div className="flex flex-col gap-3">
                 <div
-                  style={{ backgroundColor: activeChapter.colors.background }}
-                  className="rounded-[24px] p-5 sm:p-6"
+                  style={{
+                    backgroundColor: ['#D8ECF8', '#D4EFE4', '#FFE3CC', '#E3DAF5'][(activeChapter.number - 1) % 4],
+                  }}
+                  className="rounded-[24px] p-5"
                 >
                   <div
-                    style={{ color: activeChapter.colors.ink }}
-                    className="text-xs font-extrabold uppercase tracking-wider"
+                    style={{
+                      color: ['#2F6494', '#24735A', '#9A4A16', '#5A4385'][(activeChapter.number - 1) % 4],
+                    }}
+                    className="text-[13px] font-bold uppercase tracking-[.08em]"
                   >
                     CHAPTER {activeChapter.number} · {activeChapter.lessons.length} LESSONS · ABOUT {chapterMins} MIN
                   </div>
-                  <h2 className="mt-1 mb-2 font-['Baloo_2',sans-serif] text-2xl sm:text-3xl font-bold text-[#3D2C4A] leading-tight">
+                  <h3 className="mb-1.5 mt-1 font-noto text-[26px] font-bold leading-tight text-[#3D2C4A]">
                     {activeChapter.worldName}: {activeChapter.theme}
-                  </h2>
-                  <p className="m-0 text-sm sm:text-base text-[#3D2C4A]">
+                  </h3>
+                  <p className="m-0 text-base text-[#3D2C4A]">
                     {chapterMeta?.note}
                   </p>
-                  <div className="mt-3 text-xs sm:text-sm font-semibold text-[#3D2C4A]">
-                    Expert: {(activeChapter.expert?.name || "").replace(" [placeholder]", "")} ({activeChapter.expert?.role}) · Badge: {chapterBadge?.name}
+                  <div className="mt-2.5 text-sm font-semibold text-[#3D2C4A]">
+                    Expert: {(activeChapter.expert?.name || '').replace(' [placeholder]', '')} ({activeChapter.expert?.role}) · Badge: {chapterBadge?.name}
                   </div>
                 </div>
 
                 {activeChapter.calmMode && (
-                  <div className="bg-white border-2 border-[#A992D6] rounded-[20px] p-4 flex gap-3 items-start">
-                    <Shield size={22} className="text-[#5A4385] shrink-0 mt-0.5" />
-                    <div className="text-sm text-[#4A3A57]">
-                      <strong className="block text-[#3D2C4A] mb-0.5">
+                  <div className="flex items-start gap-3 rounded-[20px] border-2 border-[#A992D6] bg-white p-4">
+                    <Shield size={24} className="mt-0.5 shrink-0 text-[#5A4385]" />
+                    <div className="text-[15px] text-[#4A3A57]">
+                      <strong className="block text-[#3D2C4A]">
                         Watch this chapter before she reaches it
                       </strong>
                       It&apos;s about {chapterMins} minutes. Knowing what she&apos;s learned makes it easier for her to come to you.
@@ -189,65 +217,68 @@ function ParentPreviewContent() {
                 )}
 
                 {chapterMeta?.starter && (
-                  <div className="bg-[#FFF4C7] rounded-[20px] p-4">
-                    <strong className="block text-xs font-extrabold tracking-wider text-[#7A5A0C] uppercase mb-1">
+                  <div className="rounded-[20px] bg-[#FFF4C7] p-4">
+                    <strong className="mb-0.5 block text-[13px] font-bold uppercase tracking-[.06em] text-[#7A5A0C]">
                       TALK ABOUT IT
                     </strong>
-                    <span className="text-sm text-[#3D2C4A]">{chapterMeta.starter}</span>
+                    <span className="text-[15px] text-[#3D2C4A]">{chapterMeta.starter}</span>
                   </div>
                 )}
               </div>
 
               {/* Right: Lessons List */}
-              <ol className="lg:col-span-7 list-none m-0 p-0 flex flex-col gap-3">
-                {activeChapter.lessons.map((l) => (
-                  <li
-                    key={l.id}
-                    className="bg-white border border-[#F1E4E8] rounded-[22px] p-4 sm:p-5 flex flex-col gap-2.5 shadow-2xs"
-                  >
-                    <div className="flex gap-3 items-start">
-                      <span
-                        style={{
-                          backgroundColor: activeChapter.colors.background,
-                          color: activeChapter.colors.ink,
-                        }}
-                        className="shrink-0 w-11 h-11 rounded-2xl grid place-items-center font-bold text-sm"
-                      >
-                        {l.code}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="m-0 text-base sm:text-lg font-bold text-[#3D2C4A]">
-                          {l.title}
-                        </h3>
-                        <div className="text-xs sm:text-sm text-[#5E4B6B]">
-                          {Math.round((l.video?.duration_seconds || 900) / 60)} min video · Play: {l.activity?.name}
+              <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
+                {activeChapter.lessons.map((l) => {
+                  const badgeBg = ['#D8ECF8', '#D4EFE4', '#FFE3CC', '#E3DAF5'][(activeChapter.number - 1) % 4];
+                  const badgeInk = ['#2F6494', '#24735A', '#9A4A16', '#5A4385'][(activeChapter.number - 1) % 4];
+                  return (
+                    <li
+                      key={l.id}
+                      className="flex flex-col gap-2 rounded-[22px] border border-[#F1E4E8] bg-white p-4"
+                    >
+                      <div className="flex items-start gap-3">
+                        <span
+                          style={{ backgroundColor: badgeBg, color: badgeInk }}
+                          className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-[14px] text-sm font-bold"
+                        >
+                          {l.code}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <h4 className="m-0 font-noto text-[17px] font-bold text-[#3D2C4A]">
+                            {l.title}
+                          </h4>
+                          <div className="text-sm text-[#5E4B6B]">
+                            {[l.video?.duration_label, l.activity?.name ? `Play: ${l.activity.name}` : null].filter(Boolean).join(' · ')}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <p className="m-0 text-xs sm:text-sm text-[#4A3A57]">
-                      {(l.topics || []).map((tp) => tp.title).join(" · ")}
-                    </p>
+                      <p className="m-0 text-sm text-[#4A3A57]">
+                        {(l.topics || []).map((tp) => tp.title).join(' · ')}
+                      </p>
 
-                    <Link
-                      href={`/dashboard/parent/preview/${l.id}`}
-                      className="self-start min-h-[42px] px-4 rounded-full border-2 border-[#3D2C4A] hover:bg-[#3D2C4A] text-[#3D2C4A] hover:text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition-colors"
-                    >
-                      <Play size={14} fill="currentColor" />
-                      <span>Preview lesson</span>
-                    </Link>
-                  </li>
-                ))}
+                      {(l.freePreview || family.has('course')) && (
+                        <Link
+                          href={`/dashboard/parent/preview/${encodeURIComponent(l.id)}`}
+                          className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-full border-2 border-[#3D2C4A] px-4 text-sm font-bold text-[#3D2C4A] transition-colors hover:bg-[#3D2C4A] hover:text-white"
+                        >
+                          <Play size={14} fill="currentColor" />
+                          <span>{l.freePreview ? 'Watch free preview' : 'Preview lesson'}</span>
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             </section>
 
-            <p className="m-0 text-xs sm:text-sm text-[#6E5B7A] text-center">
+            <p className="m-0 text-center text-sm text-[#6E5B7A]">
               Her journal, diary and Worry Jar are never part of the preview. Those stay private to her.
             </p>
-          </>
+          </div>
         )}
-      </main>
-    </div>
+      </Page>
+    </>
   );
 }
 
@@ -255,9 +286,9 @@ export default function ParentPreviewPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#FBF8F6] flex items-center justify-center">
-          <Loader2 size={32} className="animate-spin text-[#C2456A]" />
-        </div>
+        <Page>
+          <SectionSkeleton variant="hero" />
+        </Page>
       }
     >
       <ParentPreviewContent />

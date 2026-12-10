@@ -14,6 +14,7 @@ import {
   formatProductBadgeLabel,
 } from '@/store/cart-store';
 import { formatInvoiceId, formatProductId } from '@/lib/utils';
+import { openRazorpayCheckout } from '@/lib/razorpay-checkout';
 import { ShopService, Product } from '@/services/shop.service';
 import { useRegion } from '@/hooks/use-region';
 import { parentOrdersSummaryQueryKey } from '@/hooks/use-parent-space-data';
@@ -121,6 +122,7 @@ function UnifiedCheckoutContent() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [editingDetails, setEditingDetails] = useState(false);
 
   // Shipping Address (only required when needsShipping === true)
   const [pincode, setPincode] = useState('');
@@ -171,7 +173,8 @@ function UnifiedCheckoutContent() {
   // Pre-fill user profile
   useEffect(() => {
     if (!user) return;
-    if (user?.profile?.displayName && !fullName) setFullName(user.profile.displayName);
+    const resolvedName = user?.profile?.displayName || user?.username || '';
+    if (resolvedName && !fullName) setFullName(resolvedName);
     if (user?.email && !email) setEmail(user.email);
     if (user?.phone && !phone) {
       const cleaned = user.phone.replace(/[\s\-()]/g, '');
@@ -698,52 +701,27 @@ function UnifiedCheckoutContent() {
 
       // Online Razorpay payment
       if (orderRes.razorpayOrderId) {
-        const RazorpaySDK = (window as any).Razorpay;
-        if (!RazorpaySDK) {
-          throw new Error('Payment gateway is still loading. Please try again in a moment.');
-        }
-
-        const rzp = new RazorpaySDK({
-          key: orderRes.razorpayKeyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-          amount: Math.round(orderRes.totalAmount * 100),
-          currency: orderRes.currency || currencyCode,
-          name: 'Infano Care',
-          description: items.map((i) => i.title).join(', ').slice(0, 120),
-          order_id: orderRes.razorpayOrderId,
+        await openRazorpayCheckout({
+          orderRes,
+          description: items.map((i) => i.title).join(', '),
           prefill: {
             name: fullName.trim(),
             email: trimmedEmail || undefined,
             contact: formattedPhone,
           },
-          theme: { color: '#C2456A' },
-          handler: async (response: any) => {
-            try {
-              await ShopService.verifyPayment({
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature,
-              });
-              clearCart();
-              queryClient.invalidateQueries({ queryKey: parentOrdersSummaryQueryKey(user?.id) });
-              queryClient.invalidateQueries({ queryKey: dashboardOverviewQueryKey(user?.id) });
-              queryClient.invalidateQueries({ queryKey: ['ebooks-library'] });
-              router.push(successUrl);
-            } catch (verifyErr: any) {
-              setError(verifyErr?.message || 'Payment verification failed.');
-              setProcessing(false);
-            }
+          onSuccess: () => {
+            clearCart();
+            queryClient.invalidateQueries({ queryKey: parentOrdersSummaryQueryKey(user?.id) });
+            queryClient.invalidateQueries({ queryKey: dashboardOverviewQueryKey(user?.id) });
+            queryClient.invalidateQueries({ queryKey: ['ebooks-library'] });
+            router.push(successUrl);
           },
-          modal: {
-            ondismiss: () => setProcessing(false),
+          onError: (message) => {
+            setError(message);
+            setProcessing(false);
           },
+          onDismiss: () => setProcessing(false),
         });
-
-        rzp.on('payment.failed', (resp: any) => {
-          setError(resp?.error?.description || 'Payment failed. Please try again.');
-          setProcessing(false);
-        });
-
-        rzp.open();
         return;
       }
 
@@ -827,62 +805,105 @@ function UnifiedCheckoutContent() {
           <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             {/* Left Column: Buyer Details + Conditional Shipping + Payment */}
             <div className="lg:col-span-7 space-y-6">
-              {/* Contact Details */}
-              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#EFE5DF] shadow-xs space-y-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-extrabold text-[#2D1E36]">1. Your Details</h2>
-                  <span className="text-xs font-semibold text-[#8A7896]">
-                    Phone required · email optional
-                  </span>
-                </div>
+              {/* Contact Details — collapsed summary when logged in with complete details */}
+              {(() => {
+                const hasAccountContact = Boolean(
+                  user && fullName.trim().length >= 2 && phone.replace(/\D/g, '').length >= 10
+                );
+                if (hasAccountContact && !editingDetails) {
+                  return (
+                    <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#EFE5DF] shadow-xs flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF7F1] px-2.5 py-0.5 text-[11px] font-extrabold text-[#24735A]">
+                            Signed in
+                          </span>
+                          <h2 className="text-base font-extrabold text-[#2D1E36]">1. Your Details</h2>
+                        </div>
+                        <p className="text-sm font-bold text-[#2D1E36] truncate">
+                          {fullName} · {dialCode} {phone}
+                          {email ? ` · ${email}` : ''}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setEditingDetails(true)}
+                        className="shrink-0 rounded-full border border-[#E2D6DE] px-4 py-2 text-xs font-extrabold text-[#5A4369] hover:bg-[#FFFAF6]"
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  );
+                }
 
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#5A4369] mb-1.5">
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Parent / Buyer full name"
-                    className="w-full px-4 py-3 rounded-xl border border-[#E2D6DE] bg-[#FFFAF6] text-sm font-medium focus:outline-none focus:border-[#C2456A]"
-                  />
-                </div>
+                return (
+                  <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#EFE5DF] shadow-xs space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-lg font-extrabold text-[#2D1E36]">1. Your Details</h2>
+                      {hasAccountContact ? (
+                        <button
+                          type="button"
+                          onClick={() => setEditingDetails(false)}
+                          className="text-xs font-extrabold text-[#C2456A] hover:underline"
+                        >
+                          Done
+                        </button>
+                      ) : (
+                        <span className="text-xs font-semibold text-[#8A7896]">
+                          Phone required · email optional
+                        </span>
+                      )}
+                    </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#5A4369] mb-1.5">
-                      Email Address <span className="font-medium normal-case text-[#8A7896]">(optional)</span>
-                    </label>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full px-4 py-3 rounded-xl border border-[#E2D6DE] bg-[#FFFAF6] text-sm font-medium focus:outline-none focus:border-[#C2456A]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#5A4369] mb-1.5">
-                      Phone / WhatsApp *
-                    </label>
-                    <div className="flex">
-                      <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-[#E2D6DE] bg-[#F5EDF2] text-xs font-bold text-[#5A4369]">
-                        {dialCode}
-                      </span>
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-[#5A4369] mb-1.5">
+                        Full Name *
+                      </label>
                       <input
-                        type="tel"
+                        type="text"
                         required
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="9876543210"
-                        className="w-full px-4 py-3 rounded-r-xl border border-[#E2D6DE] bg-[#FFFAF6] text-sm font-medium focus:outline-none focus:border-[#C2456A]"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Parent / Buyer full name"
+                        className="w-full px-4 py-3 rounded-xl border border-[#E2D6DE] bg-[#FFFAF6] text-sm font-medium focus:outline-none focus:border-[#C2456A]"
                       />
                     </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-[#5A4369] mb-1.5">
+                          Email Address <span className="font-medium normal-case text-[#8A7896]">(optional)</span>
+                        </label>
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="you@example.com"
+                          className="w-full px-4 py-3 rounded-xl border border-[#E2D6DE] bg-[#FFFAF6] text-sm font-medium focus:outline-none focus:border-[#C2456A]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-[#5A4369] mb-1.5">
+                          Phone / WhatsApp *
+                        </label>
+                        <div className="flex">
+                          <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-[#E2D6DE] bg-[#F5EDF2] text-xs font-bold text-[#5A4369]">
+                            {dialCode}
+                          </span>
+                          <input
+                            type="tel"
+                            required
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="9876543210"
+                            className="w-full px-4 py-3 rounded-r-xl border border-[#E2D6DE] bg-[#FFFAF6] text-sm font-medium focus:outline-none focus:border-[#C2456A]"
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                );
+              })()}
 
               {/* Conditional Shipping Address */}
               {needsShipping ? (

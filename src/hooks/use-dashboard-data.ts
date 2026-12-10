@@ -103,7 +103,7 @@ export function useDashboardOverview(
           success: true,
           data: [] as DemoSession[],
         })),
-        ShopService.getUserOrders().catch(() => []),
+        role === 'PEER' ? ShopService.getUserOrders().catch(() => []) : Promise.resolve([]),
         isTeen ? ParentService.getTeenParentBookmarks().catch(() => []) : Promise.resolve([]),
         role === "PEER"
           ? apiClient.get<DashboardPeerStats>("/peerline/mentor/stats").catch(() => null)

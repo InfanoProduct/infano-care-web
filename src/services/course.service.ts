@@ -250,7 +250,7 @@ export interface LearnerCourseState {
   readyCheckins?: string[];
   pendingCheckinId?: string | null;
   pendingCheckinChapterId?: string | null;
-  nextLessonId: string;
+  nextLessonId: string | null;
   bloomChallengeUnlocked: boolean;
   certificateUnlocked: boolean;
 }
@@ -260,8 +260,8 @@ export const CourseService = {
     return apiClient.get<CourseCurriculum>("/course/curriculum");
   },
 
-  getLearnerState(learnerId: string): Promise<LearnerCourseState> {
-    return apiClient.get<LearnerCourseState>(`/course/learner/${learnerId}/state`);
+  getLearnerState(learnerId: string, signal?: AbortSignal): Promise<LearnerCourseState> {
+    return apiClient.get<LearnerCourseState>(`/course/learner/${encodeURIComponent(learnerId)}/state`, { signal });
   },
 
   getLessonDetail(lessonId: string, learnerId?: string): Promise<{
@@ -354,8 +354,20 @@ export const CourseService = {
     return apiClient.post<{ petalsAwarded: number }>(`/course/learner/${learnerId}/myth-answered`, {});
   },
 
-  getParentOverview(learnerId: string) {
-    return apiClient.get<any>(`/course/parent/overview/${learnerId}`);
+  getParentOverview(learnerId: string, signal?: AbortSignal) {
+    return apiClient.get<{
+      metrics: { completedLessons: number; totalLessons: number; percentComplete: number; estimatedMinutesLearned: number | null };
+      chapters: Array<{ id: string; worldName: string; completedLessons: number; totalLessons: number; percent: number }>;
+    }>(`/course/parent/overview/${encodeURIComponent(learnerId)}`, { signal });
+  },
+
+  getParentLessonPreview(lessonId: string, signal?: AbortSignal) {
+    type LessonPointer = Pick<CourseLesson, 'id' | 'code' | 'title' | 'chapterId'>;
+    return apiClient.get<{
+      lesson: CourseLesson;
+      prevLesson: LessonPointer | null;
+      nextLesson: LessonPointer | null;
+    }>(`/course/parent/preview/${encodeURIComponent(lessonId)}`, { signal });
   },
 };
 

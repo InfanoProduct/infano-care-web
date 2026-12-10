@@ -5,14 +5,7 @@ import { CourseService } from "@/services/course.service";
 import { useAuthStore } from "@/store/auth-store";
 
 export function useActiveLearnerId(): string | null {
-  const { activeProfile, learners } = useAuthStore();
-  if (activeProfile?.type === "DAUGHTER" && activeProfile.learner?.id) {
-    return activeProfile.learner.id;
-  }
-  if (learners && learners.length > 0 && learners[0]?.id) {
-    return learners[0].id;
-  }
-  return null;
+  return useAuthStore((state) => state.selectedLearnerId);
 }
 
 export function useCourseCurriculum() {
@@ -23,16 +16,36 @@ export function useCourseCurriculum() {
   });
 }
 
+export function useParentCourseProgress(enabled = true) {
+  const learnerId = useActiveLearnerId();
+  const userId = useAuthStore((state) => state.user?.id);
+  return useQuery({
+    queryKey: ['parent-course-progress', userId, learnerId],
+    queryFn: ({ signal }) => CourseService.getParentOverview(learnerId!, signal),
+    enabled: Boolean(enabled && userId && learnerId),
+  });
+}
+
 export function useLearnerCourseState(explicitLearnerId?: string | null) {
   const activeLearnerId = useActiveLearnerId();
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
   const learnerId = explicitLearnerId ?? activeLearnerId;
 
   return useQuery({
-    queryKey: ["course-learner-state", learnerId],
-    queryFn: () => CourseService.getLearnerState(learnerId!),
+    queryKey: ["course-learner-state", learnerId, user?.id],
+    queryFn: ({ signal }) => CourseService.getLearnerState(learnerId!, signal),
     enabled: Boolean(isAuthenticated && learnerId && learnerId !== "default"),
     staleTime: 1000 * 30,
+  });
+}
+
+export function useParentLessonPreview(lessonId: string) {
+  const userId = useAuthStore((state) => state.user?.id);
+  return useQuery({
+    queryKey: ['parent-lesson-preview', userId, lessonId],
+    queryFn: ({ signal }) => CourseService.getParentLessonPreview(lessonId, signal),
+    enabled: Boolean(userId && lessonId),
+    retry: false,
   });
 }
 
@@ -70,6 +83,7 @@ export function useInvalidateCourse() {
       queryClient.invalidateQueries({ queryKey: ["course-lesson"] }),
       queryClient.invalidateQueries({ queryKey: ["course-checkin"] }),
       queryClient.invalidateQueries({ queryKey: ["parent-course-overview"] }),
+      queryClient.invalidateQueries({ queryKey: ["parent-course-progress"] }),
     ]);
   };
 }

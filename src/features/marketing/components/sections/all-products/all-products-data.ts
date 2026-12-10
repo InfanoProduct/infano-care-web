@@ -142,7 +142,7 @@ export const PRODUCTS: ProductItem[] = [
     id: 'bb-ebook',
     slug: 'my-body-my-bubble-ebook',
     img: `${IMG_BASE}/cover-bb.webp`,
-    detail: '/products/my-body-my-bubble-ebook',
+    detail: '/my-body-my-bubble',
     fmt: 'ebook',
     kind: 'ebook',
     age: '6–8',

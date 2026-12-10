@@ -105,20 +105,18 @@ export function removeLegacyDemoData(data: DaughterLocalData): {
 }
 
 export function useDaughterState() {
-  const { activeProfile, learners } = useAuthStore();
+  const { selectedLearnerId, learners } = useAuthStore();
 
   const currentLearner: LearnerProfile =
-    (activeProfile && activeProfile.type === 'DAUGHTER' ? activeProfile.learner : null) ||
-    (learners && learners.length > 0
-      ? learners[0]
-      : {
-          id: 'default',
-          name: 'Aanya',
-          age: '11',
-          flowersCount: 7,
-          petalsCount: 340,
-          streakDays: 3,
-        });
+    learners.find((learner) => learner.id === selectedLearnerId) ||
+    learners[0] || {
+      id: 'default',
+      name: 'Learner',
+      age: '',
+      flowersCount: 0,
+      petalsCount: 0,
+      streakDays: 0,
+    };
 
   const storageKey = `infano_daughter_state_${currentLearner.id || 'default'}`;
 

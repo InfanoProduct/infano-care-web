@@ -118,7 +118,7 @@ export const JOURNEY_STAGES: JourneyStage[] = [
       {
         title: 'My Body, My Bubble eBook',
         subtitle: '₹199 · with activities',
-        href: '/all-products',
+        href: '/my-body-my-bubble',
       },
       {
         title: 'Picture book + workbook',

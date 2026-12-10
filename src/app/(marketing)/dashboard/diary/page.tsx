@@ -2,8 +2,10 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { DaughterShell } from '@/features/daughter/DaughterShell';
 import { useDaughterState, DiaryEntry } from '@/features/daughter/daughter-state';
+import { useFamily } from '@/components/shell/family-context';
 import { Calendar, Lock, X, ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
@@ -47,8 +49,12 @@ function DiaryPageContent({
 }: {
   state: ReturnType<typeof useDaughterState>;
 }) {
+  const path = usePathname();
+  const router = useRouter();
   const { currentLearner, data, updateData } = state;
-  const [view, setView] = useState<'today' | 'month'>('today');
+  const { recordEvent } = useFamily();
+  const view = path.endsWith('/month') ? 'month' : 'today';
+  const setView = (next: 'today' | 'month') => router.push(next === 'month' ? '/dashboard/diary/month' : '/dashboard/diary');
 
   // Today key formatted cleanly
   const todayObj = useMemo(() => new Date(), []);
@@ -117,6 +123,7 @@ function DiaryPageContent({
       },
     }));
     setSavedToday(true);
+    void recordEvent('diary.checkin', { mood: mood || 'calm' }, `diary_${currentLearner.id}_${todayKey}`).catch(() => {});
     toast.success(alreadySavedBefore ? 'Diary updated!' : 'Saved today! +5 petals 🌸');
   };
 

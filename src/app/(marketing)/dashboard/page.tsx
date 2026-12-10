@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { useQueryClient } from '@tanstack/react-query';
-import { useParentOrdersSummary } from '@/hooks/use-parent-space-data';
+import { useDashboardAccess } from '@/hooks/use-parent-space-data';
 import {
   dashboardOverviewQueryKey,
   useDashboardOverview,
@@ -26,8 +26,6 @@ import { isAnalyticsEnabled } from '@/components/common/Analytics';
 import { getCurrencySymbol } from '@/lib/utils';
 import { HerBloomGarden } from '@/features/daughter/HerBloomGarden';
 import { DaughterShell } from '@/features/daughter/DaughterShell';
-import { hasCourseAccess, hasEbookAccess } from '@/services/parent-space.service';
-import { WelcomeNoPurchaseSpace } from '@/components/course/WelcomeNoPurchaseSpace';
 import { DashboardPageSkeleton } from '@/components/common/DashboardSkeletons';
 
 // Same STYLES_MAP as ParentsPrograms.tsx for exact match
@@ -80,12 +78,7 @@ const ENROLLED_THEMES: Record<string, { accent: string; gradient: string; border
 };
 const DEFAULT_ENROLLED_THEME = { accent: 'text-primary', gradient: 'from-primary to-accent', border: 'border-primary/20', badge: 'bg-primary/10 border-primary/20 text-primary' };
 
-const looksLikeBookItem = (item: any) => {
-  if (!item) return false;
-  if (item.book || item.productType === 'BOOK' || item.type === 'BOOK' || item.category === 'BOOK') return true;
-  const name = String(item.productName || item.name || item.book?.title || item.book?.name || '').toLowerCase();
-  return name.includes('book') || name.includes('workbook') || name.includes('gigi');
-};
+
 
 const isCourseActive = (entry: any) => {
   const status = String(entry?.status || '').toUpperCase();
@@ -128,9 +121,9 @@ export default function CustomerDashboardOverview() {
   const dashboardQuery = useDashboardOverview(user?.id, user?.role, Boolean(isTeen));
   const shouldLoadOrdersSummary = user?.role !== 'EXPERT' && user?.role !== 'ADMIN';
   const {
-    data: ordersSummary = null,
+    data: access = null,
     isPending: ordersSummaryLoading,
-  } = useParentOrdersSummary(user?.id, shouldLoadOrdersSummary);
+  } = useDashboardAccess(user?.id, shouldLoadOrdersSummary);
   const dashboardData = dashboardQuery.data;
   const enrollments = dashboardData?.enrollments || [];
   const allPrograms = dashboardData?.programs || [];
@@ -145,30 +138,11 @@ export default function CustomerDashboardOverview() {
     (!dashboardQuery.isPending && (!shouldLoadOrdersSummary || !ordersSummaryLoading));
   const loading = !enrollmentChecked;
 
-  const hasCourseEnrollment = Boolean(
-    hasCourseAccess(ordersSummary) ||
-    (enrollments || []).some(isCourseActive)
-  );
-  const hasEbookOrder = hasEbookAccess(ordersSummary);
-  const bookOrders = [...(ordersSummary?.orders || []), ...orders].filter((order: any) =>
-    order?.isActive !== false &&
-    order?.orderStatus !== 'CANCELLED' &&
-    order?.paymentStatus !== 'FAILED' &&
-    Array.isArray(order?.items) &&
-    order.items.some((item: any) => looksLikeBookItem(item))
-  );
-  const hasBookOrder = bookOrders.length > 0;
-  const bookReaderPriceAvailable = bookOrders.some((order: any) =>
-    order.paymentStatus === 'COMPLETED' || order.paymentMethod === 'COD'
-  );
+  const hasCourseEnrollment = Boolean(access?.hasCourse || enrollments.some(isCourseActive));
+  const hasEbookOrder = Boolean(access?.hasEbook);
+  const hasBookOrder = Boolean(access?.hasBook);
+  const bookReaderPriceAvailable = hasBookOrder;
 
-  useEffect(() => {
-    if (user && enrollmentChecked && (hasCourseEnrollment || hasEbookOrder)) {
-      if (activeProfile?.type === 'PARENT') {
-        router.push('/dashboard/parent');
-      }
-    }
-  }, [user, enrollmentChecked, hasCourseEnrollment, hasEbookOrder, activeProfile, router]);
 
   // Demo booking modal state
   const [demoModalProg, setDemoModalProg] = useState<Program | null>(null);
@@ -403,69 +377,30 @@ export default function CustomerDashboardOverview() {
 
   // Render the correct shell for each real ownership state instead of assuming a single "enrolled" dashboard.
   const hasLearners = Boolean((user?.learners && user.learners.length > 0) || (learners && learners.length > 0));
-  if (
+  const isParentOrUnassignedCustomer = Boolean(
     user &&
     user.role !== 'EXPERT' &&
     user.role !== 'ADMIN' &&
     (user.role !== 'PEER' || activeProfile?.type === 'DAUGHTER' || activeProfile?.type === 'PARENT' || hasLearners)
-  ) {
+  );
+  const shouldShowHerSpace = Boolean(hasCourseEnrollment || hasEbookOrder || hasLearners || activeProfile?.type === 'DAUGHTER');
+
+  useEffect(() => {
+    if (isParentOrUnassignedCustomer && enrollmentChecked && !shouldShowHerSpace) {
+      router.replace('/dashboard/parent');
+    }
+  }, [enrollmentChecked, isParentOrUnassignedCustomer, router, shouldShowHerSpace]);
+
+  if (isParentOrUnassignedCustomer) {
     if (!enrollmentChecked) {
       return <DashboardPageSkeleton />;
     }
 
-    if (hasCourseEnrollment || hasEbookOrder) {
-      if (activeProfile?.type === 'PARENT') {
-        return <DashboardPageSkeleton />;
-      }
+    if (shouldShowHerSpace) {
       return <HerBloomGarden />;
     }
 
-    if (activeProfile?.type === 'DAUGHTER') {
-      return (
-        <div className="min-h-screen bg-[#FBF8F6] px-5 py-10 text-[#3D2C4A]">
-          <main className="mx-auto flex min-h-[70vh] max-w-3xl flex-col items-center justify-center text-center">
-            <div className="w-full rounded-[28px] border border-[#B7D8EF] bg-gradient-to-br from-[#D8ECF8] to-[#B7D8EF] p-7 shadow-sm sm:p-10">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#2F6494]">
-                <Sparkles size={14} />
-                Your free preview
-              </span>
-              <h1 className="mt-4 font-['Baloo_2',sans-serif] text-3xl font-bold sm:text-4xl">
-                Welcome, {activeProfile.learner.name}!
-              </h1>
-              <p className="mx-auto mt-3 max-w-xl text-base text-[#3E4F63] sm:text-lg">
-                Your first lesson is ready. Let’s learn about the menstrual cycle with Gigi.
-              </p>
-              <Link
-                href="/dashboard/courses/lesson/l1-1"
-                className="mt-7 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-[#C2456A] px-6 font-bold text-white shadow-md transition-colors hover:bg-[#A8365A]"
-              >
-                <Play size={16} fill="currentColor" />
-                Start Lesson 1.1
-                <ArrowRight size={16} />
-              </Link>
-              <div className="mt-5">
-                <Link
-                  href="/dashboard/picker"
-                  className="text-sm font-bold text-[#3D2C4A] underline decoration-[#8A7896] underline-offset-4 hover:text-[#A8365A]"
-                >
-                  Switch profile
-                </Link>
-              </div>
-            </div>
-          </main>
-        </div>
-      );
-    }
-
-    return (
-      <WelcomeNoPurchaseSpace
-        user={user}
-        learners={learners}
-        ordersSummary={ordersSummary}
-        ownsBook={hasBookOrder}
-        bookReaderPriceAvailable={bookReaderPriceAvailable}
-      />
-    );
+    return <DashboardPageSkeleton />;
   }
 
   if (loading) {

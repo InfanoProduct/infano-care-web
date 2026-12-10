@@ -12,7 +12,7 @@ export interface PurchasedEbook {
   ageRange: string | null;
   totalPages: number | null;
   hasInteractiveReader: boolean;
-  purchasedAt: string;
+  purchasedAt: string | null;
   state: BookState | null;
   badgesEarned: Array<{ badgeId: string; earnedAt: string }>;
 }
@@ -37,9 +37,10 @@ export interface EbookStateResponse {
 }
 
 export const EbooksService = {
-  getLibrary(learnerId?: string) {
-    const query = learnerId ? `?learnerId=${encodeURIComponent(learnerId)}` : "";
-    return apiClient.get<EbookLibraryResponse>(`/ebooks/library${query}`);
+  getLibrary(learnerId?: string, parentView = false, signal?: AbortSignal) {
+    return apiClient.get<EbookLibraryResponse>(parentView ? '/ebooks/parent-library' : '/ebooks/library', {
+      params: { learnerId }, signal,
+    });
   },
 
   getState(bookSlug: string, learnerId: string) {

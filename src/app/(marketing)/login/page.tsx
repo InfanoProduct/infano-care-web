@@ -6,7 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { AuthService } from '@/services/auth.service';
 import { useAuthStore } from '@/store/auth-store';
-import { hasCourseAccess, ParentSpaceService } from '@/services/parent-space.service';
+import { ParentSpaceService } from '@/services/parent-space.service';
 import { Loader2, ArrowLeft, Shield, Sparkles } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
@@ -54,20 +54,8 @@ function LoginFormContent() {
     }
 
     try {
-      const summary = await ParentSpaceService.getOrdersSummary();
-      const hasDigitalOrder = Boolean(
-        summary?.orders?.some(
-          (o: any) =>
-            o.paymentStatus === 'COMPLETED' &&
-            (o.hasPhysicalItems === false ||
-              o.items?.some((it: any) => {
-                const fmt = it.product?.format;
-                return fmt === 'DIGITAL' || fmt === 'HYBRID';
-              }))
-        )
-      );
-
-      if (!hasCourseAccess(summary) && !hasDigitalOrder) {
+      const access = await ParentSpaceService.getDashboardAccess();
+      if (!access.hasCourse && !access.hasDigital) {
         router.replace('/dashboard');
         return;
       }

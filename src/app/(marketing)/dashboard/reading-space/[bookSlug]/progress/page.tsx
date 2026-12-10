@@ -21,10 +21,16 @@ export default function ReadingSpaceProgressPage() {
   const { data, isPending } = useEbookReaderState(bookSlug, Boolean(activeLearner?.id));
 
   useEffect(() => {
+    if (bookSlug === 'my-body-my-bubble') {
+      router.replace('/dashboard/reading-space/my-body-my-bubble');
+      return;
+    }
     if (!isAuthenticated || !user?.id) {
       router.replace('/login');
     }
-  }, [isAuthenticated, user?.id, router]);
+  }, [bookSlug, isAuthenticated, user?.id, router]);
+
+  if (bookSlug === 'my-body-my-bubble') return null;
 
   if (!isAuthenticated || !user?.id || !activeLearner || isPending) {
     return (

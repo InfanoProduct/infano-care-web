@@ -47,7 +47,7 @@ const FOOTER_COLUMNS = [
       { label: 'GirlHood: HerNext', href: '/course/girlhood-hernext' },
       { label: 'The Awkward Age eBook', href: '/gigi-the-awkward-age-ebook' },
       { label: 'Meet Gigi', href: '/gigi-the-awkward-age-book' },
-      { label: 'My Body, My Bubble', href: '/all-products' },
+      { label: 'My Body, My Bubble', href: '/my-body-my-bubble' },
     ],
   },
   {

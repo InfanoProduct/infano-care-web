@@ -284,21 +284,19 @@ function PurchaseSuccessContent() {
     }
 
     if (isAuthenticated && rawTxId) {
-      ShopService.getUserOrders()
-        .then((orders) => {
-          const match = (orders || []).find((o: any) => String(o.id) === String(rawTxId));
-          if (!match) return;
+      ShopService.getReceipt(rawTxId)
+        .then((match) => {
           const mappedItems: OrderSnapshotItem[] = Array.isArray(match.items)
-            ? match.items.map((it: any) => {
-                const unitPrice = Number(it.price ?? it.unitPrice ?? it.book?.price ?? 0);
+            ? match.items.map((it) => {
+                const unitPrice = Number(it.price ?? 0);
                 const qty = Number(it.quantity ?? 1);
                 return {
-                  productId: it.productId || it.bookId,
-                  slug: it.book?.slug || it.slug,
-                  title: it.title || it.book?.title || 'Infano Product',
-                  type: it.book?.type || it.type,
-                  format: it.book?.format || it.format,
-                  imageUrl: it.book?.imageUrl || it.imageUrl,
+                  productId: it.productId,
+                  slug: it.product?.slug,
+                  title: it.product?.title || 'Infano Product',
+                  type: it.product?.type,
+                  format: it.product?.format,
+                  imageUrl: it.product?.imageUrl ?? undefined,
                   quantity: qty,
                   unitPrice,
                   lineTotal: unitPrice * qty,
@@ -315,18 +313,18 @@ function PurchaseSuccessContent() {
             items: mappedItems,
             subtotal: Number(match.subtotal ?? computedSubtotal),
             discountAmount: Number(match.discountAmount ?? 0),
-            couponCode: match.couponCode || null,
-            shippingCharge: Number(match.shippingCharge ?? 0),
-            codCharge: Number(match.codCharge ?? 0),
+            couponCode: match.coupon?.code ?? null,
+            shippingCharge: Number(match.deliveryCharge ?? 0),
+            codCharge: 0,
             totalAmount: Number(match.totalAmount ?? computedSubtotal),
             currencyCode: match.currency || paramCurrency || 'INR',
-            needsShipping: Boolean(match.shippingAddress || hasPhysical),
-            city: match.city || '',
-            state: match.state || '',
-            pincode: match.pincode || '',
-            phone: match.guestPhone || '',
+            needsShipping: match.hasPhysicalItems || hasPhysical,
+            city: '',
+            state: '',
+            pincode: '',
+            phone: '',
             paymentMethod: match.paymentMethod || 'ONLINE',
-            isGift: Boolean(match.comments?.isGift),
+            isGift: false,
             createdAt: match.createdAt,
           });
         })

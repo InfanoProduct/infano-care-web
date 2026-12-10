@@ -11,8 +11,6 @@ import {
   useLearnerCourseState,
 } from '@/hooks/use-course';
 import { useEbookLibrary } from '@/hooks/use-ebooks';
-import { useParentOrdersSummary } from '@/hooks/use-parent-space-data';
-import { hasCourseAccess, hasEbookAccess } from '@/services/parent-space.service';
 import { CourseService } from '@/services/course.service';
 import { useAuthStore } from '@/store/auth-store';
 import { summarizeBook } from '@/features/awkward-age/summary';
@@ -31,13 +29,12 @@ export function DaughterHome() {
   const { data: curriculum } = useCourseCurriculum();
   const { data: learnerState } = useLearnerCourseState();
   const { data: ebookLibrary } = useEbookLibrary();
-  const { data: ordersSummary } = useParentOrdersSummary(user?.id);
   const invalidateCourse = useInvalidateCourse();
 
   const [mythOpen, setMythOpen] = useState(false);
 
-  const hasCourse = hasCourseAccess(ordersSummary) || learnerState?.isEnrolled === true;
-  const hasEbook = hasEbookAccess(ordersSummary);
+  const hasCourse = learnerState?.isEnrolled === true;
+  const hasEbook = Boolean(ebookLibrary?.ebooks.length);
   const awkwardAgeBook = ebookLibrary?.ebooks?.find((b) => b.bookSlug === 'awkward-age');
   const bookSummary = awkwardAgeBook
     ? summarizeBook(awkwardAgeBook.state, currentLearner?.name)

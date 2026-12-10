@@ -1,11 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useLessonDetail } from "@/hooks/use-course";
+import { useParentLessonPreview } from "@/hooks/use-course";
+import { getApiErrorStatus } from "@/lib/api-client";
+import { HlsCourseVideoPlayer } from "@/components/course/HlsCourseVideoPlayer";
+import { getImageUrl } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
-import { ArrowLeft, Eye, Lock, Play, Loader2 } from "lucide-react";
+import { ArrowLeft, Eye, Lock, Loader2 } from "lucide-react";
 
 const CHAPTER_STARTERS: Record<string, string> = {
   ch1: "Ask: “What surprised you most about the cycle?” If you’re comfortable, share your own first-period story.",
@@ -14,14 +17,34 @@ const CHAPTER_STARTERS: Record<string, string> = {
   ch4: "Agree on a family code word she can text or say if she ever feels unsafe and wants you to come and get her.",
 };
 
+function ParentPreviewVideo({ src, poster, duration }: { src: string; poster?: string; duration: number }) {
+  const [speed, setSpeed] = useState(1);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+
+  return <HlsCourseVideoPlayer
+    src={getImageUrl(src)}
+    poster={poster ? getImageUrl(poster) : undefined}
+    totalDurationSec={duration}
+    speed={speed}
+    onSpeedChange={setSpeed}
+    isPlaying={playing}
+    onPlayingChange={setPlaying}
+    currentTime={time}
+    onTimeUpdate={setTime}
+    onUserSeek={setTime}
+  />;
+}
+
 export default function ParentLessonPreviewPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
-  const { learners } = useAuthStore();
-  const { data, isLoading } = useLessonDetail(lessonId);
+  const { learners, selectedLearnerId } = useAuthStore();
+  const preview = useParentLessonPreview(lessonId);
+  const { data } = preview;
 
-  const learnerName = learners?.[0]?.name || "your daughter";
+  const learnerName = learners.find((learner) => learner.id === selectedLearnerId)?.name || "your daughter";
 
-  if (isLoading || !data?.lesson) {
+  if (preview.isPending) {
     return (
       <div className="min-h-screen bg-[#FBF8F6] flex items-center justify-center">
         <Loader2 size={32} className="animate-spin text-[#C2456A]" />
@@ -29,18 +52,34 @@ export default function ParentLessonPreviewPage() {
     );
   }
 
+  if (!data) {
+    const status = getApiErrorStatus(preview.error);
+    return (
+      <section className="card m-5" role="alert">
+        <h1 className="h-display text-2xl">Lesson preview</h1>
+        <p>{status === 403 ? "This lesson opens with HerNext course access." : status === 404 ? "This lesson could not be found." : "The preview could not load."}</p>
+        <div className="mt-4 flex gap-2">
+          <Link className="btn-ghost" href="/dashboard/parent/preview">Back to course</Link>
+          {status !== 403 && status !== 404 && <button className="btn" type="button" onClick={() => void preview.refetch()}>Try again</button>}
+        </div>
+      </section>
+    );
+  }
+
   const { lesson, prevLesson, nextLesson } = data;
   const chapter = lesson.chapter;
   const bg = chapter?.colors?.background || "#D8ECF8";
   const ink = chapter?.colors?.ink || "#2F6494";
-  const totalSec = lesson.video?.duration_seconds || 900;
+  const totalSec = lesson.video?.duration_seconds ?? 0;
+  const expert = lesson.video?.expert ?? chapter?.expert;
+  const verifiedExpert = expert && !/\[placeholder\]|\[sample\]/i.test(expert.name) ? expert : null;
 
   return (
     <div className="min-h-screen bg-[#FBF8F6] text-[#3D2C4A] font-['Noto_Sans',sans-serif]">
       <header className="bg-white border-b border-[#F1E4E8] sticky top-0 z-20">
         <div className="max-w-[1180px] mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
           <Link
-            href={`/dashboard/parent/preview?chapter=${chapter?.id || "ch1"}`}
+            href={chapter ? "/dashboard/parent/preview?chapter=" + encodeURIComponent(chapter.id) : "/dashboard/parent/preview"}
             aria-label="Back to course preview"
             className="w-11 h-11 rounded-full border border-[#F1E4E8] hover:border-[#3D2C4A] grid place-items-center text-[#3D2C4A] shrink-0"
           >
@@ -75,21 +114,14 @@ export default function ParentLessonPreviewPage() {
             <div style={{ borderColor: bg }} className="rounded-[22px] overflow-hidden bg-[#3D2C4A] border-[5px] shadow-md">
               <div className="relative aspect-video bg-[#23182D] grid place-items-center">
                 {lesson.video?.url ? (
-                  <video src={lesson.video.url} controls className="w-full h-full object-cover" />
+                  <ParentPreviewVideo key={lesson.id} src={lesson.video.url} poster={lesson.video.poster_image} duration={totalSec} />
                 ) : (
-                  <>
-                    <span className="absolute left-3 top-3 bg-white/15 text-white rounded-full px-3 py-1 text-xs font-semibold">
-                      Expert video · {lesson.video?.duration_label || "15:00"}
-                    </span>
-                    <div className="w-16 h-16 rounded-full bg-white/90 grid place-items-center text-[#3D2C4A]">
-                      <Play size={26} fill="currentColor" className="ml-0.5" />
-                    </div>
-                  </>
+                  <p className="p-4 text-center text-white">Video preview is unavailable for this lesson.</p>
                 )}
               </div>
               <div className="relative h-5 mx-3 my-2">
                 <div className="absolute left-0 right-0 top-2 h-1.5 rounded-full bg-white/20" />
-                {(lesson.pauseAndThink || []).map((pq) => (
+                {totalSec > 0 && (lesson.pauseAndThink || []).map((pq) => (
                   <span
                     key={pq.id}
                     title={`Pause & think at ${pq.at_label || ""}`}
@@ -100,9 +132,9 @@ export default function ParentLessonPreviewPage() {
               </div>
             </div>
 
-            <div className="text-xs sm:text-sm text-[#5E4B6B]">
-              {(lesson.video?.expert?.name || chapter?.expert?.name || "").replace(" [placeholder]", "")} ({lesson.video?.expert?.role || chapter?.expert?.role}) · Hinglish with English captions
-            </div>
+            {verifiedExpert && (
+              <p className="text-xs sm:text-sm text-[#5E4B6B]">{verifiedExpert.name} · {verifiedExpert.role}</p>
+            )}
 
             <ol className="list-none m-0 px-4 py-1.5 bg-white border border-[#F1E4E8] rounded-[20px]">
               {(lesson.topics || []).map((tp) => (
@@ -137,7 +169,7 @@ export default function ParentLessonPreviewPage() {
 
             <div className="bg-white border border-[#F1E4E8] rounded-[20px] p-4 sm:p-5">
               <div className="font-bold text-base">
-                <span className="text-[#2F6494]">1 · Watch</span> with {lesson.pauseAndThink?.length || 3} Pause &amp; think questions
+                <span className="text-[#2F6494]">1 · Watch</span> with {lesson.pauseAndThink?.length ?? 0} Pause &amp; think questions
               </div>
               <ul className="mt-2.5 mb-0 p-0 list-none flex flex-col gap-2 text-sm">
                 {(lesson.pauseAndThink || []).map((pq) => {
@@ -154,7 +186,7 @@ export default function ParentLessonPreviewPage() {
 
             <div className="bg-white border border-[#F1E4E8] rounded-[20px] p-4 sm:p-5">
               <div className="font-bold text-base">
-                <span className="text-[#24735A]">2 · Play</span> {lesson.activity?.name} · about {lesson.activity?.estMinutes || 3} min
+                <span className="text-[#24735A]">2 · Play</span> {lesson.activity?.name}{lesson.activity?.estMinutes ? " · about " + lesson.activity.estMinutes + " min" : ""}
               </div>
               <p className="mt-1.5 mb-0 text-sm text-[#4A3A57]">{lesson.activity?.instructions}</p>
             </div>

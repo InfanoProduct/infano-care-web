@@ -1,12 +1,15 @@
 'use client';
 
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Lock, Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth-store';
 import { useEbookReaderState } from '@/hooks/use-ebooks';
+import { EbooksService } from '@/services/ebooks.service';
+import { useFamily } from '@/components/shell/family-context';
 import { AwkwardAgeReader } from '@/features/awkward-age/components/AwkwardAgeReader';
+import MyBodyMyBubble from '@/features/my-body-my-bubble';
 import { sanitizeAt } from '@/features/awkward-age/summary';
 
 function ReaderContent() {
@@ -21,6 +24,44 @@ function ReaderContent() {
     (activeProfile?.type === 'DAUGHTER' ? activeProfile.learner : null) || learners?.[0] || null;
 
   const { data, isPending, isError, refetch } = useEbookReaderState(bookSlug, Boolean(activeLearner?.id));
+  const { recordEvent } = useFamily();
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncedStoriesRef = useRef<Set<number>>(new Set());
+  const syncedActivitiesRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, []);
+
+  const handleBubbleStateChange = useCallback(
+    (nextState: Record<string, unknown>) => {
+      if (!activeLearner?.id) return;
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(() => {
+        void EbooksService.saveState('my-body-my-bubble', activeLearner.id, nextState as any).catch(() => {});
+      }, 1000);
+
+      const stars = (nextState.stars as Record<string, unknown> | undefined) ?? {};
+      for (const [lvl, earned] of Object.entries(stars)) {
+        const storyNum = Number(lvl);
+        if (earned && Number.isFinite(storyNum) && !syncedStoriesRef.current.has(storyNum)) {
+          syncedStoriesRef.current.add(storyNum);
+          void recordEvent('bubble.story_read', { story: storyNum }, `bubble-story-${storyNum}`).catch(() => {});
+        }
+      }
+
+      const stickers = (nextState.stickers as Record<string, unknown> | undefined) ?? {};
+      for (const [id, earned] of Object.entries(stickers)) {
+        if (earned && !syncedActivitiesRef.current.has(id)) {
+          syncedActivitiesRef.current.add(id);
+          void recordEvent('bubble.activity_completed', { activityId: id }, `bubble-act-${id}`).catch(() => {});
+        }
+      }
+    },
+    [activeLearner?.id, recordEvent]
+  );
 
   useEffect(() => {
     if (!isAuthenticated || !user?.id) {
@@ -81,7 +122,9 @@ function ReaderContent() {
           </div>
           <h1 className="mt-4 text-2xl font-bold text-[#3D2C4A]">This eBook isn’t unlocked yet</h1>
           <p className="mt-2 text-sm text-[#5F5470]">
-            Purchase The Awkward Age eBook to read all 232 pages, listen to narration, and unlock activities.
+            {bookSlug === 'my-body-my-bubble'
+              ? 'Purchase My Body, My Bubble eBook to read all 61 interactive pages with voices, games, and stickers.'
+              : 'Purchase The Awkward Age eBook to read all 232 pages, listen to narration, and unlock activities.'}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
@@ -100,6 +143,18 @@ function ReaderContent() {
           </div>
         </div>
       </div>
+    );
+  }
+
+  if (bookSlug === 'my-body-my-bubble') {
+    return (
+      <MyBodyMyBubble
+        assetBase="/my-body-my-bubble/"
+        storageKey={`mbmb-${activeLearner.id}`}
+        exitHref="/dashboard/reading-space"
+        initialState={(data.state as Record<string, unknown>) ?? undefined}
+        onStateChange={handleBubbleStateChange}
+      />
     );
   }
 

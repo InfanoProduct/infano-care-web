@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { clearParentGrant } from '@/lib/parent-access';
 
 export interface LearnerProfile {
   id: string;
@@ -52,15 +53,13 @@ interface AuthState {
   } | null;
   activeProfile: ActiveProfileMode | null;
   learners: LearnerProfile[];
-  parentPinEntryAuthorized: boolean;
-  parentPinVerifiedAt: number | null;
+  selectedLearnerId: string | null;
+  selectLearner: (learnerId: string) => void;
+  setParentProfile: () => void;
   setAuth: (token: string, refreshToken: string, user: AuthState['user']) => void;
   clearAuth: () => void;
   setActiveProfile: (profile: ActiveProfileMode) => void;
   setLearners: (learners: LearnerProfile[]) => void;
-  authorizeParentPinEntry: () => void;
-  consumeParentPinEntryAuthorization: () => boolean;
-  recordParentPinVerification: () => void;
   isAuthenticated: boolean;
 }
 
@@ -77,72 +76,81 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       activeProfile: null,
       learners: [],
-      parentPinEntryAuthorized: false,
-      parentPinVerifiedAt: null,
+      selectedLearnerId: null,
       isAuthenticated: false,
-      setAuth: (token, refreshToken, user) => set({
-        token,
-        accessToken: token,
-        refreshToken,
-        user,
-        learners: user?.learners || [],
-        activeProfile: (user?.learners && user.learners.length > 0)
-          ? { type: 'DAUGHTER', learner: user.learners[0] }
-          : { type: 'PARENT' },
-        parentPinEntryAuthorized: false,
-        parentPinVerifiedAt: null,
-        isAuthenticated: true
+      setAuth: (token, refreshToken, user) => set((state) => {
+        const sameAccount = Boolean(user && state.user?.id === user.id);
+        const firstLearner = user?.learners?.[0];
+        if (!sameAccount) clearParentGrant();
+        return {
+          token,
+          accessToken: token,
+          refreshToken,
+          user,
+          learners: user?.learners || [],
+          activeProfile: sameAccount ? state.activeProfile : firstLearner ? { type: 'DAUGHTER', learner: firstLearner } : null,
+          selectedLearnerId: sameAccount ? state.selectedLearnerId : firstLearner?.id ?? null,
+          isAuthenticated: true,
+        };
       }),
-      clearAuth: () => set({
-        token: null,
-        accessToken: null,
-        refreshToken: null,
-        user: null,
-        activeProfile: null,
-        learners: [],
-        parentPinEntryAuthorized: false,
-        parentPinVerifiedAt: null,
-        isAuthenticated: false
+      clearAuth: () => {
+        clearParentGrant();
+        set({
+          token: null,
+          accessToken: null,
+          refreshToken: null,
+          user: null,
+          activeProfile: null,
+          learners: [],
+          selectedLearnerId: null,
+          isAuthenticated: false,
+        });
+      },
+      setActiveProfile: (profile) => set((state) => ({
+        activeProfile: profile,
+        selectedLearnerId: profile.type === 'DAUGHTER' ? profile.learner.id : state.selectedLearnerId,
+      })),
+      setParentProfile: () => set((state) => state.activeProfile?.type === 'PARENT'
+        ? state
+        : { activeProfile: { type: 'PARENT' } }),
+      selectLearner: (learnerId) => set((state) => {
+        const learner = state.learners.find((candidate) => candidate.id === learnerId);
+        if (!learner) return state;
+        return {
+          selectedLearnerId: learnerId,
+          activeProfile: state.activeProfile?.type === 'DAUGHTER' ? { type: 'DAUGHTER', learner } : state.activeProfile,
+        };
       }),
-      setActiveProfile: (profile) => set({ activeProfile: profile }),
       setLearners: (learners) => set((state) => {
+        const activeLearner = learners.find((learner) => learner.id === state.selectedLearnerId) ||
+          (learners.length === 1 ? learners[0] : undefined);
         const baseState = {
           learners,
+          selectedLearnerId: activeLearner?.id ?? null,
           user: state.user ? { ...state.user, learners } : state.user,
         };
-        if (state.activeProfile?.type !== 'DAUGHTER') return baseState;
+        if (state.activeProfile?.type === 'PARENT') return baseState;
 
-        const selectedLearnerId = state.activeProfile.learner.id;
-        const activeLearner =
-          learners.find((learner) => learner.id === selectedLearnerId) ||
-          learners[0];
         return {
           ...baseState,
           activeProfile: activeLearner
             ? { type: 'DAUGHTER', learner: activeLearner }
-            : { type: 'PARENT' },
+            : null,
         };
       }),
-      authorizeParentPinEntry: () => set({ parentPinEntryAuthorized: true }),
-      consumeParentPinEntryAuthorization: () => {
-        let authorized = false;
-        set((state) => {
-          authorized = state.parentPinEntryAuthorized;
-          return { parentPinEntryAuthorized: false };
-        });
-        return authorized;
-      },
-      recordParentPinVerification: () => set({ parentPinVerifiedAt: Date.now() }),
     }),
     {
       name: 'auth-storage',
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ ...state, parentPinEntryAuthorized: false }),
-      merge: (persistedState, currentState) => ({
-        ...currentState,
-        ...(isStoredAuthState(persistedState) ? persistedState : {}),
-        parentPinEntryAuthorized: false,
-      }),
+      merge: (persistedState, currentState) => {
+        const saved = isStoredAuthState(persistedState) ? persistedState : {};
+        return {
+          ...currentState,
+          ...saved,
+          selectedLearnerId: saved.selectedLearnerId ??
+            (saved.activeProfile?.type === 'DAUGHTER' ? saved.activeProfile.learner.id : null),
+        };
+      },
     }
   )
 );

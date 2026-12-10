@@ -1,4 +1,6 @@
 import { useAuthStore } from "@/store/auth-store";
+import { parentAccessRequiredEvent, readParentGrant } from "@/lib/parent-access";
+import { isParentDashboardPath } from "@/lib/dashboard-routes";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4005/api';
 
@@ -17,12 +19,19 @@ class ApiClient {
     return useAuthStore.getState().refreshToken;
   }
 
-  private async refreshAccessToken(): Promise<string | null> {
+  private async refreshAccessToken(failedToken?: string | null): Promise<string | null> {
     if (this.refreshPromise) {
       return this.refreshPromise;
     }
 
     this.refreshPromise = (async () => {
+      // Sync in-memory store with localStorage in case another tab already rotated tokens
+      await useAuthStore.persist?.rehydrate?.();
+      const latestState = useAuthStore.getState();
+      if (latestState.token && failedToken && latestState.token !== failedToken) {
+        return latestState.token;
+      }
+
       const refreshToken = await this.getRefreshToken();
       if (!refreshToken) {
         this.refreshPromise = null;
@@ -107,6 +116,14 @@ class ApiClient {
       if (authToken) {
         requestHeaders.set('Authorization', `Bearer ${authToken}`);
       }
+      if (!endpoint.startsWith('http') && typeof window !== 'undefined') {
+        const { user, activeProfile } = useAuthStore.getState();
+        const parentRequest = activeProfile?.type === 'PARENT' && isParentDashboardPath(window.location.pathname);
+        if (!requestHeaders.has('X-Parent-Access') && (endpoint === '/onboarding/parent-access' || parentRequest)) {
+          const grant = readParentGrant(user?.id);
+          if (grant) requestHeaders.set('X-Parent-Access', grant.token);
+        }
+      }
       if (!requestHeaders.has('Content-Type') && !(init.body instanceof FormData)) {
         requestHeaders.set('Content-Type', 'application/json');
       }
@@ -124,6 +141,7 @@ class ApiClient {
     try {
       response = await fetchWithToken(token);
     } catch (err: any) {
+      if (init.signal?.aborted) throw err;
       // Log network issue as warning so Next.js dev overlay does not flag it as an unhandled Console TypeError
       console.warn(`[ApiClient] Network unavailable when fetching ${url}:`, err?.message || err);
       throw new Error(`Network Error: Unable to reach the server at ${url}. Please check if the backend is running.`);
@@ -133,7 +151,7 @@ class ApiClient {
     const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/admin/login') || url.includes('/auth/refresh');
 
     if (response.status === 401 && !isAuthEndpoint) {
-      const newToken = await this.refreshAccessToken();
+      const newToken = await this.refreshAccessToken(token);
       if (newToken) {
         response = await fetchWithToken(newToken);
       } else {
@@ -161,6 +179,9 @@ class ApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
+      if (errorData.code === 'PARENT_UNLOCK_REQUIRED' && typeof window !== 'undefined') {
+        window.dispatchEvent(new Event(parentAccessRequiredEvent));
+      }
       // Surface Retry-After information for 429s
       if (response.status === 429) {
         const retryHeader = response.headers.get('retry-after');

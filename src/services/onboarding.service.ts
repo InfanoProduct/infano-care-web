@@ -54,8 +54,16 @@ export const OnboardingService = {
     return apiClient.post('/onboarding/parent-space', data);
   },
 
-  async verifyParentPin(pin: string): Promise<{ success: boolean; verified: boolean }> {
+  async verifyParentPin(pin: string): Promise<{ success: boolean; verified: boolean; token: string; remember: boolean }> {
     return apiClient.post('/onboarding/verify-pin', { pin });
+  },
+
+  async getParentAccess(signal?: AbortSignal) {
+    return apiClient.get<{ unlocked: boolean; pinRequired: boolean; remember: boolean }>('/onboarding/parent-access', { signal });
+  },
+
+  async leaveParentSpace(token: string) {
+    return apiClient.delete('/onboarding/parent-access', { headers: { 'X-Parent-Access': token } });
   },
 
   async requestPinReset(): Promise<{ success: boolean; message: string }> {

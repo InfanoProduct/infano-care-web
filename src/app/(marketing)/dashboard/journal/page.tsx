@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import React, { useState, Suspense } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { DaughterShell } from '@/features/daughter/DaughterShell';
 import { useDaughterState } from '@/features/daughter/daughter-state';
+import { useFamily } from '@/components/shell/family-context';
 import { Lock, MessageCircle, X, ArrowLeft, Shield, Heart, Sparkles, Pencil } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
@@ -19,10 +20,16 @@ const STICKERS = [
 const STARTERS = ['I smiled when…', 'Today my body felt…', 'I’m proud that…'];
 
 function JournalPageContent() {
-  const searchParams = useSearchParams();
+  const path = usePathname();
+  const router = useRouter();
   const { currentLearner, data, hydrated, updateData } = useDaughterState();
+  const { recordEvent } = useFamily();
 
-  const [mode, setMode] = useState<'home' | 'write' | 'worry'>('home');
+  const mode = path.endsWith('/worry-jar') ? 'worry' : path.endsWith('/write') ? 'write' : 'home';
+  const setMode = (next: 'home' | 'write' | 'worry') => {
+    const suffix = { home: '', write: '/write', worry: '/worry-jar' }[next];
+    router.push(`/dashboard/journal${suffix}`);
+  };
   const [helpOpen, setHelpOpen] = useState(false);
 
   // JR2 Write state
@@ -34,11 +41,7 @@ function JournalPageContent() {
   const [worryStep, setWorryStep] = useState<'write' | 'choose' | 'released' | 'helping'>('write');
   const [worryText, setWorryText] = useState('');
 
-  useEffect(() => {
-    const t = searchParams.get('tab');
-    if (t === 'worry') setMode('worry');
-    else if (t === 'write') setMode('write');
-  }, [searchParams]);
+
 
   const wordCount = writeText.trim() ? writeText.trim().split(/\s+/).length : 0;
 
@@ -65,6 +68,7 @@ function JournalPageContent() {
       ],
     }));
     setWriteSaved(true);
+    void recordEvent('journal.entry_saved', {}, `journal_${currentLearner.id}_${Date.now()}`).catch(() => {});
     toast.success('Saved & locked! +5 petals 💜');
   };
 

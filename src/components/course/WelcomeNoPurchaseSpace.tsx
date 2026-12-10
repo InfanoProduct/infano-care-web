@@ -22,7 +22,6 @@ import { toast } from "react-hot-toast";
 import { LearnerProfile } from "@/store/auth-store";
 import { useCourseCurriculum } from "@/hooks/use-course";
 import {
-  ParentOrdersSummaryResponse,
   ParentSpaceService,
 } from "@/services/parent-space.service";
 import { ShopService, Product } from "@/services/shop.service";
@@ -31,7 +30,7 @@ import { useCartStore, formatProductBadgeLabel } from "@/store/cart-store";
 interface WelcomeNoPurchaseSpaceProps {
   user: any;
   learners: LearnerProfile[];
-  ordersSummary: ParentOrdersSummaryResponse | null;
+  hasRefunded?: boolean;
   ownsBook?: boolean;
   bookReaderPriceAvailable?: boolean;
 }
@@ -183,7 +182,7 @@ const FALLBACK_DIGITAL_PRODUCTS: Product[] = [
 export function WelcomeNoPurchaseSpace({
   user,
   learners,
-  ordersSummary,
+  hasRefunded = false,
   ownsBook = false,
   bookReaderPriceAvailable = false,
 }: WelcomeNoPurchaseSpaceProps) {
@@ -258,9 +257,6 @@ export function WelcomeNoPurchaseSpace({
     "there";
   const firstName = displayName.split(/\s+/)[0] || "there";
 
-  const hasRefunded = Boolean(
-    ordersSummary?.refunds && ordersSummary.refunds.length > 0
-  );
   const primaryLearner = learners[0] || null;
   const lessonSetupHref = primaryLearner
     ? "/dashboard/courses/lesson/l1-1"

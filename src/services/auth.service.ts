@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/store/auth-store';
 import { apiClient } from "@/lib/api-client";
 
 export interface AdminLoginResponse {
@@ -15,9 +16,8 @@ export const AuthService = {
   },
 
   async logout() {
-    // Optional: Call API logout if needed
-    // const refreshToken = useAuthStore.getState().refreshToken;
-    // await apiClient.post('/auth/logout', { refreshToken });
+    const { refreshToken } = useAuthStore.getState();
+    if (refreshToken) await apiClient.post('/auth/logout', { refreshToken });
   },
 
   async refreshToken(refreshToken: string): Promise<{ accessToken: string; refreshToken: string }> {

@@ -43,6 +43,7 @@ interface HlsCourseVideoPlayerProps {
   initialTime?: number;
   totalDurationSec: number;
   borderColor?: string;
+  borderless?: boolean;
   accentColor?: string;
   captionText?: string;
   ccEnabled?: boolean;
@@ -75,6 +76,7 @@ export const HlsCourseVideoPlayer = forwardRef<
     initialTime = 0,
     totalDurationSec,
     borderColor = "#D8ECF8",
+    borderless = false,
     pauseCues = [],
     speed,
     onSpeedChange,
@@ -101,6 +103,7 @@ export const HlsCourseVideoPlayer = forwardRef<
   const [currentLevel, setCurrentLevel] = useState<number>(-1); // -1 = Auto
   const [activeAutoLabel, setActiveAutoLabel] = useState<string | null>(null);
   const [detectedHeight, setDetectedHeight] = useState<number | null>(null);
+  const [posterError, setPosterError] = useState(false);
   const [menuOpen, setMenuOpen] = useState<"speed" | "quality" | null>(null);
   const [streamError, setStreamError] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<number>(totalDurationSec);
@@ -540,8 +543,8 @@ export const HlsCourseVideoPlayer = forwardRef<
     <div
       ref={containerRef}
       onPointerMove={revealControls}
-      style={{ borderColor }}
-      className={`rounded-[26px] overflow-hidden bg-[#23182D] border-[5px] shadow-xl flex flex-col select-none ${
+      style={borderless ? undefined : { borderColor }}
+      className={`${borderless ? "rounded-[20px] border-0" : "rounded-[26px] border-[5px] shadow-xl"} overflow-hidden bg-[#23182D] flex flex-col select-none ${
         isFullscreen ? "rounded-none border-0 w-screen h-screen justify-between relative" : ""
       }`}
     >
@@ -608,6 +611,15 @@ export const HlsCourseVideoPlayer = forwardRef<
               {isPlaying ? "Playing lesson preview..." : "Interactive lesson preview · Tap play"}
             </span>
           </div>
+        )}
+
+        {hasRealVideo && poster && !posterError && !isPlaying && currentTime < 0.5 && (
+          <img
+            src={poster}
+            alt=""
+            onError={() => setPosterError(true)}
+            className="pointer-events-none absolute inset-0 z-[5] h-full w-full object-cover"
+          />
         )}
 
         {/* Buffering Indicator */}

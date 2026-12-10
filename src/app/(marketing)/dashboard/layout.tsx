@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { Suspense, useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { LearnerProfile, useAuthStore } from '@/store/auth-store';
 import { AuthService } from '@/services/auth.service';
 import { apiClient } from '@/lib/api-client';
 import { dashboardLearnersQueryKey } from '@/hooks/use-dashboard-data';
+import { DashboardFrame } from '@/components/shell/DashboardFrame';
+import { FamilyProvider } from '@/providers/family-context';
 
 export default function CustomerDashboardLayout({
   children,
@@ -18,15 +20,11 @@ export default function CustomerDashboardLayout({
   const {
     isAuthenticated,
     user,
-    refreshToken,
     accessToken,
-    setAuth,
-    setActiveProfile,
     setLearners,
   } = useAuthStore();
   const [mounted, setMounted] = useState(false);
-  const refreshedRef = useRef(false);
-  const profileFetchedRef = useRef(false);
+  const profileFetchedRef = useRef<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -35,27 +33,6 @@ export default function CustomerDashboardLayout({
       document.body.classList.remove('customer-dashboard');
     };
   }, []);
-
-  // Sync token refresh on mount
-  useEffect(() => {
-    if (!isAuthenticated || !refreshToken || refreshedRef.current) return;
-    refreshedRef.current = true;
-
-    const doRefresh = async () => {
-      try {
-        const data: any = await AuthService.refreshToken(refreshToken);
-        const latestUser = useAuthStore.getState().user;
-        if (latestUser) {
-          setAuth(data.accessToken, data.refreshToken, latestUser);
-        }
-      } catch {
-        console.warn('[Dashboard] Token refresh session notice.');
-      }
-    };
-
-    const refreshTimeout = setTimeout(doRefresh, 14 * 60 * 1000);
-    return () => clearTimeout(refreshTimeout);
-  }, [isAuthenticated, refreshToken, setAuth]);
 
   // Fetch full user profile & learners (and refresh on window focus)
   useEffect(() => {
@@ -67,7 +44,7 @@ export default function CustomerDashboardLayout({
     const fetchUserProfile = async () => {
       try {
         const fullUser = await AuthService.getMe();
-        if (fullUser) {
+        if (fullUser && useAuthStore.getState().user?.id === user.id) {
           const prevState = useAuthStore.getState();
           let resolvedLearners: LearnerProfile[] =
             fullUser.learners ?? user.learners ?? prevState.learners ?? [];
@@ -81,11 +58,14 @@ export default function CustomerDashboardLayout({
               // ignore if user has not created learner profiles yet
             }
           }
-          setAuth(accessToken, refreshToken || '', {
-            ...user,
+          const current = useAuthStore.getState();
+          if (current.user?.id !== user.id || !current.accessToken) return;
+          current.setAuth(current.accessToken, current.refreshToken ?? '', {
+            ...current.user,
             email: fullUser.email,
             profile: fullUser.profile,
             role: fullUser.role,
+            hasParentPin: fullUser.hasParentPin ?? current.user.hasParentPin,
             peerApplication: fullUser.peerApplication,
             onboardingStep: fullUser.onboardingStep,
             onboardingCompletedAt: fullUser.onboardingCompletedAt,
@@ -96,28 +76,8 @@ export default function CustomerDashboardLayout({
             contentTier: fullUser.contentTier,
             learners: resolvedLearners,
           });
-          if (resolvedLearners.length > 0) {
-            setLearners(resolvedLearners);
-            queryClient.setQueryData(
-              dashboardLearnersQueryKey(fullUser.id),
-              resolvedLearners
-            );
-          }
-          if (prevState.activeProfile?.type === 'DAUGHTER') {
-            const selectedLearnerId = prevState.activeProfile.learner.id;
-            const activeLearner =
-              resolvedLearners.find((learner) => learner.id === selectedLearnerId) ||
-              resolvedLearners[0];
-            setActiveProfile(
-              activeLearner
-                ? { type: 'DAUGHTER', learner: activeLearner }
-                : { type: 'PARENT' }
-            );
-          } else if (prevState.activeProfile) {
-            setActiveProfile(prevState.activeProfile);
-          } else if (resolvedLearners.length > 0) {
-            setActiveProfile({ type: 'DAUGHTER', learner: resolvedLearners[0] });
-          }
+          setLearners(resolvedLearners);
+          queryClient.setQueryData(dashboardLearnersQueryKey(user.id), resolvedLearners);
           if (fullUser.profile?.avatarUrl && fullUser.id) {
             localStorage.setItem(`profileAvatar_${fullUser.id}`, fullUser.profile.avatarUrl);
           }
@@ -127,22 +87,22 @@ export default function CustomerDashboardLayout({
       }
     };
 
-    if (!profileFetchedRef.current) {
-      profileFetchedRef.current = true;
+    if (profileFetchedRef.current !== user.id) {
+      profileFetchedRef.current = user.id;
       fetchUserProfile();
     }
 
     const handleFocus = () => fetchUserProfile();
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
-  }, [isAuthenticated, accessToken, queryClient]);
+  }, [isAuthenticated, accessToken, queryClient, setLearners]);
 
   // Auth & Role Guard: Admin/Staff belong in the dedicated Admin Panel
   useEffect(() => {
     if (!mounted) return;
 
     if (!isAuthenticated || !user) {
-      router.push('/login');
+      router.replace('/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search));
       return;
     }
 
@@ -175,5 +135,11 @@ export default function CustomerDashboardLayout({
     );
   }
 
-  return <div className="min-h-screen bg-[#FFFAF6]">{children}</div>;
+  return (
+    <FamilyProvider>
+      <Suspense fallback={<div role="status" className="p-6">Opening dashboard…</div>}>
+        <DashboardFrame>{children}</DashboardFrame>
+      </Suspense>
+    </FamilyProvider>
+  );
 }

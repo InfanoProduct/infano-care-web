@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useAuthStore } from '@/store/auth-store';
 import { OnboardingService } from '@/services/onboarding.service';
-import { hasCourseAccess, hasEbookAccess, ParentSpaceService } from '@/services/parent-space.service';
+import { ParentSpaceService } from '@/services/parent-space.service';
 import { apiClient } from '@/lib/api-client';
 import { getImageUrl } from '@/lib/utils';
 import {
@@ -66,7 +66,7 @@ function OnboardingWizard() {
   const [submitting, setSubmitting] = useState(false);
 
   // Step 1: Consent & Welcome Video
-  const parentName = user?.profile?.displayName || 'Priya';
+  const parentName = user?.profile?.displayName || user?.username || '';
   const [consentGuardian, setConsentGuardian] = useState(false);
   const [consentChildData, setConsentChildData] = useState(false);
   const [consentAnalytics, setConsentAnalytics] = useState(false);
@@ -113,7 +113,7 @@ function OnboardingWizard() {
   }, []);
 
   // Step 2: Daughter profile
-  const [daughterName, setDaughterName] = useState('Aanya');
+  const [daughterName, setDaughterName] = useState('');
   const [daughterAge, setDaughterAge] = useState('11');
   const [periodStatus, setPeriodStatus] = useState<string | null>(null);
   const [selectedWorries, setSelectedWorries] = useState<string[]>([]);
@@ -137,11 +137,22 @@ function OnboardingWizard() {
     }
   }, [step]);
 
+  const alreadyOnboarded = Boolean(
+    user?.isOnboardingCompleted ||
+    user?.onboardingCompletedAt ||
+    (typeof user?.onboardingStep === 'number' && user.onboardingStep >= 4)
+  );
+
   // Load existing data from backend and resume exact step (once per session mount)
   const statusFetchedRef = useRef(false);
   useEffect(() => {
     if (!isAuthenticated) {
-      router.push('/login');
+      router.replace('/login');
+      return;
+    }
+
+    if (alreadyOnboarded && step !== 4) {
+      router.replace('/dashboard/parent');
       return;
     }
 
@@ -154,29 +165,13 @@ function OnboardingWizard() {
     let isMounted = true;
 
     const fetchStatusAndResume = async () => {
-      let ordersSummary;
-      try {
-        ordersSummary = await ParentSpaceService.getOrdersSummary();
-      } catch {
-        if (isMounted) {
-          toast.error('We couldn’t verify course access. Please continue from your dashboard.');
-          router.replace('/dashboard');
-        }
-        return;
-      }
-
-      if (!hasCourseAccess(ordersSummary) && !hasEbookAccess(ordersSummary)) {
-        router.replace('/dashboard');
-        return;
-      }
-
       try {
         const res = await OnboardingService.getStatus();
         if (!isMounted) return;
 
-        // If user is already fully onboarded, navigate to profile picker
-        if (res.isOnboardingCompleted) {
-          router.push('/dashboard/picker');
+        // If user is already fully onboarded, do not allow visiting /onboarding
+        if (res.isOnboardingCompleted || res.onboardingStep >= 4) {
+          router.replace('/dashboard/parent');
           return;
         }
 
@@ -367,6 +362,10 @@ function OnboardingWizard() {
   };
 
   const stepTitles = ['Welcome & Consent', 'Her Profile', 'Your Parent Space'];
+
+  if (!isAuthenticated || (alreadyOnboarded && step !== 4)) {
+    return null;
+  }
 
   if (loadingStatus) {
     return (

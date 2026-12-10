@@ -11,6 +11,14 @@ export const parentOrdersSummaryQueryKey = (userId?: string | null) =>
 export const parentSettingsQueryKey = (userId?: string | null) =>
   ["parent-settings", userId] as const;
 
+export function useDashboardAccess(userId?: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ["dashboard-access", userId],
+    queryFn: () => ParentSpaceService.getDashboardAccess(),
+    enabled: Boolean(userId && enabled),
+  });
+}
+
 export function useParentOrdersSummary(
   userId?: string | null,
   enabled = true,

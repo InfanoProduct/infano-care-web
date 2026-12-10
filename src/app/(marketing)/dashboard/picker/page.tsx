@@ -1,22 +1,17 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useAuthStore, LearnerProfile } from '@/store/auth-store';
 import { OnboardingService } from '@/services/onboarding.service';
-import {
-  hasCourseAccess,
-  hasEbookAccess,
-  hasRecentParentPinVerification,
-  ParentSpaceService,
-} from '@/services/parent-space.service';
-import { useDashboardLearners, dashboardLearnersQueryKey } from '@/hooks/use-dashboard-data';
-import { parentOrdersSummaryQueryKey, parentSettingsQueryKey } from '@/hooks/use-parent-space-data';
-import { Lock, X, Plus, Loader2, Sparkles, KeyRound, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { ParentSpaceService } from '@/services/parent-space.service';
+import { AuthService } from '@/services/auth.service';
+import { useDashboardLearners } from '@/hooks/use-dashboard-data';
+import { Lock, Sparkles } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { ProfilePickerSkeleton } from '@/components/common/DashboardSkeletons';
+import { ParentPinModal } from '@/components/shell/ParentPinModal';
 
 export default function ProfilePickerPage() {
   const router = useRouter();
@@ -27,9 +22,6 @@ export default function ProfilePickerPage() {
     learners: storedLearners,
     setLearners,
     setActiveProfile,
-    parentPinVerifiedAt,
-    authorizeParentPinEntry,
-    recordParentPinVerification,
     clearAuth
   } = useAuthStore();
 
@@ -39,20 +31,7 @@ export default function ProfilePickerPage() {
     isSuccess: learnersLoaded,
   } = useDashboardLearners(user?.id, storedLearners);
   const [pinOpen, setPinOpen] = useState(false);
-  const [pin, setPin] = useState('');
-  const [pinError, setPinError] = useState('');
-  const [pinVerifying, setPinVerifying] = useState(false);
   const [pinAccessChecking, setPinAccessChecking] = useState(false);
-
-  // PIN Reset state — 'idle' | 'sending' | 'otp' | 'newpin' | 'done'
-  const [resetStage, setResetStage] = useState<'idle' | 'sending' | 'otp' | 'newpin' | 'done'>('idle');
-  const [resetOtp, setResetOtp] = useState('');
-  const [resetNewPin, setResetNewPin] = useState('');
-  const [resetConfirmPin, setResetConfirmPin] = useState('');
-  const [resetError, setResetError] = useState('');
-  const [resetLoading, setResetLoading] = useState(false);
-  const resetOtpRef = useRef<HTMLInputElement>(null);
-  const resetNewPinRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isAuthenticated || !user?.id) {
@@ -71,12 +50,9 @@ export default function ProfilePickerPage() {
 
     const redirectWithoutLearners = async () => {
       try {
-        const summary = await queryClient.fetchQuery({
-          queryKey: parentOrdersSummaryQueryKey(user.id),
-          queryFn: () => ParentSpaceService.getOrdersSummary(),
-        });
+        const access = await ParentSpaceService.getDashboardAccess();
         router.replace(
-          hasCourseAccess(summary) || hasEbookAccess(summary) ? '/onboarding' : '/dashboard'
+          access.hasCourse || access.hasEbook ? '/onboarding' : '/dashboard'
         );
       } catch {
         toast.error('We couldn’t verify course access. Please continue from your dashboard.');
@@ -87,82 +63,13 @@ export default function ProfilePickerPage() {
     void redirectWithoutLearners();
   }, [learners.length, learnersLoaded, queryClient, router, user?.id]);
 
-  // Handle keyboard input for PIN when modal is open
-  useEffect(() => {
-    if (!pinOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key >= '0' && e.key <= '9') {
-        handlePinPress(e.key);
-      } else if (e.key === 'Backspace') {
-        handlePinDelete();
-      } else if (e.key === 'Escape') {
-        setPinOpen(false);
-        setPin('');
-        setPinError('');
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [pinOpen, pin]);
-
-  // Handle PIN button press
-  const handlePinPress = (digit: string) => {
-    if (pin.length < 4) {
-      const nextPin = pin + digit;
-      setPin(nextPin);
-      setPinError('');
-      if (nextPin.length === 4) {
-        verifyPin(nextPin);
-      }
-    }
-  };
-
-  const handlePinDelete = () => {
-    setPin((prev) => prev.slice(0, -1));
-    setPinError('');
-  };
-
-  const verifyPin = async (code: string) => {
-    setPinVerifying(true);
-    setPinError('');
-    try {
-      const res = await OnboardingService.verifyParentPin(code);
-      if (res.verified) {
-        recordParentPinVerification();
-        authorizeParentPinEntry();
-        setActiveProfile({ type: 'PARENT' });
-        router.push('/dashboard/parent');
-      } else {
-        setPinError('Incorrect PIN. Please try again.');
-        setPin('');
-      }
-    } catch (err: any) {
-      setPinError(err.message || 'Incorrect PIN. Please try again.');
-      setPin('');
-    } finally {
-      setPinVerifying(false);
-    }
-  };
-
   const handleEnterParentSpace = async () => {
-    if (pinAccessChecking || pinVerifying) return;
+    if (pinAccessChecking) return;
     setPinAccessChecking(true);
-    setPinError('');
 
     try {
-      const settings = await queryClient.fetchQuery({
-        queryKey: parentSettingsQueryKey(user?.id),
-        queryFn: () => ParentSpaceService.getSettings(),
-      });
-
-      if (
-        settings.pinAskMode === 'every_24h' &&
-        hasRecentParentPinVerification(parentPinVerifiedAt)
-      ) {
-        authorizeParentPinEntry();
-        setActiveProfile({ type: 'PARENT' });
+      const access = await OnboardingService.getParentAccess();
+      if (access.unlocked) {
         router.push('/dashboard/parent');
         return;
       }
@@ -173,78 +80,27 @@ export default function ProfilePickerPage() {
     }
 
     setPinOpen(true);
-    setPin('');
-    setPinError('');
   };
 
   const handleSelectLearner = (learner: LearnerProfile) => {
+    try {
+      sessionStorage.removeItem('infano_parent_pin_session');
+    } catch {
+      // ignore
+    }
     setActiveProfile({ type: 'DAUGHTER', learner });
     router.push('/dashboard');
   };
 
   const handleLogout = () => {
+    try {
+      sessionStorage.removeItem('infano_parent_pin_session');
+    } catch {
+      // ignore
+    }
+    void AuthService.logout().catch(() => {});
     clearAuth();
     router.push('/login');
-  };
-
-  // ── PIN Reset Handlers ────────────────────────────────────────────────────
-  const closePinModal = () => {
-    setPinOpen(false);
-    setPin('');
-    setPinError('');
-    setResetStage('idle');
-    setResetOtp('');
-    setResetNewPin('');
-    setResetConfirmPin('');
-    setResetError('');
-  };
-
-  const handleRequestReset = async () => {
-    setResetLoading(true);
-    setResetError('');
-    try {
-      await OnboardingService.requestPinReset();
-      setResetStage('otp');
-      setTimeout(() => resetOtpRef.current?.focus(), 150);
-    } catch (err: any) {
-      setResetError(err.message || 'Failed to send code. Please try again.');
-    } finally {
-      setResetLoading(false);
-    }
-  };
-
-  const handleVerifyResetOtp = () => {
-    if (resetOtp.length !== 4) {
-      setResetError('Please enter the full 4-digit code.');
-      return;
-    }
-    setResetStage('newpin');
-    setResetError('');
-    setTimeout(() => resetNewPinRef.current?.focus(), 150);
-  };
-
-  const handleConfirmReset = async () => {
-    if (resetNewPin.length !== 4) {
-      setResetError('New PIN must be 4 digits.');
-      return;
-    }
-    if (resetNewPin !== resetConfirmPin) {
-      setResetError('PINs do not match. Please try again.');
-      return;
-    }
-    setResetLoading(true);
-    setResetError('');
-    try {
-      await OnboardingService.confirmPinReset({ otp: resetOtp, newPin: resetNewPin });
-      setResetStage('done');
-    } catch (err: any) {
-      setResetError(err.message || 'Failed to reset PIN. Please try again.');
-      setResetStage('otp');
-      setResetOtp('');
-      setTimeout(() => resetOtpRef.current?.focus(), 150);
-    } finally {
-      setResetLoading(false);
-    }
   };
 
   if (loading) {
@@ -367,209 +223,12 @@ export default function ProfilePickerPage() {
         </div>
       </div>
 
-      {/* PIN Bottom Sheet / Desktop Modal */}
-      {pinOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#3D2C4A]/50 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-[420px] bg-white rounded-t-[36px] sm:rounded-[36px] p-6 sm:p-7 shadow-2xl flex flex-col gap-4 animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
-
-            {/* ── Normal PIN Entry ──────────────────────────────────────── */}
-            {resetStage === 'idle' && (
-              <>
-                <div className="flex justify-between items-center">
-                  <strong className="text-xl font-bold text-[#3D2C4A]">Enter your parent PIN</strong>
-                  <button
-                    type="button"
-                    onClick={closePinModal}
-                    className="w-10 h-10 rounded-full bg-[#FFFAF6] flex items-center justify-center text-[#3D2C4A] hover:bg-[#F1E4E8] cursor-pointer transition-colors"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-
-                <p className="text-xs text-[#6E5B7A] -mt-1">Type your 4-digit PIN using the keyboard.</p>
-
-                {pinError && (
-                  <div className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-center">
-                    {pinError}
-                  </div>
-                )}
-
-                <div className="flex justify-center gap-4 py-4" aria-live="polite">
-                  {[0, 1, 2, 3].map((i) => (
-                    <span
-                      key={i}
-                      className={`w-5 h-5 rounded-full transition-all ${
-                        i < pin.length ? 'bg-[#3D2C4A] scale-110 shadow-xs' : 'bg-white border-2 border-[#C9B9C9]'
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                {pin.length === 4 && (
-                  <button type="button" disabled={pinVerifying} onClick={() => verifyPin(pin)}
-                    className="w-full min-h-[50px] rounded-full bg-[#3D2C4A] hover:bg-[#2F213A] text-white font-bold flex items-center justify-center gap-2 cursor-pointer shadow-md disabled:opacity-50 mt-1 transition-all">
-                    {pinVerifying ? <Loader2 size={18} className="animate-spin" /> : 'Open Parent space'}
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => { setResetStage('sending'); handleRequestReset(); }}
-                  className="text-center font-bold text-xs text-[#A8365A] hover:underline cursor-pointer pt-1"
-                >
-                  Forgot PIN? Reset via OTP →
-                </button>
-              </>
-            )}
-
-            {/* ── Reset: Sending OTP ───────────────────────────────────── */}
-            {resetStage === 'sending' && (
-              <div className="flex flex-col items-center gap-3 py-4">
-                <Loader2 size={32} className="animate-spin text-[#C2456A]" />
-                <p className="text-sm font-semibold text-[#6E5B7A]">Sending verification code…</p>
-              </div>
-            )}
-
-            {/* ── Reset: Enter OTP ─────────────────────────────────────── */}
-            {resetStage === 'otp' && (
-              <>
-                <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => { setResetStage('idle'); setResetError(''); }}
-                    className="w-9 h-9 rounded-full bg-[#FFFAF6] flex items-center justify-center text-[#3D2C4A] hover:bg-[#F1E4E8] cursor-pointer">
-                    <ArrowLeft size={16} />
-                  </button>
-                  <strong className="text-xl font-bold text-[#3D2C4A]">Verify your identity</strong>
-                  <button type="button" onClick={closePinModal}
-                    className="ml-auto w-9 h-9 rounded-full bg-[#FFFAF6] flex items-center justify-center text-[#3D2C4A] hover:bg-[#F1E4E8] cursor-pointer">
-                    <X size={16} />
-                  </button>
-                </div>
-
-                <p className="text-xs text-[#6E5B7A] -mt-1">
-                  We sent a 4-digit code to your registered phone/email. Enter it below.
-                </p>
-
-                {resetError && (
-                  <div className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-center">
-                    {resetError}
-                  </div>
-                )}
-
-                <div className="relative">
-                  <label className="text-xs font-bold text-[#3D2C4A] block mb-1.5">OTP code</label>
-                  <input
-                    ref={resetOtpRef}
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={4}
-                    value={resetOtp}
-                    onChange={(e) => { setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 4)); setResetError(''); }}
-                    placeholder="· · · ·"
-                    className="w-full min-h-[52px] rounded-2xl border-2 border-[#D3C6EE] text-center text-2xl font-bold tracking-[0.5em] text-[#3D2C4A] bg-[#F9F5FF] focus:outline-none focus:border-[#6B4FA0]"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  disabled={resetOtp.length !== 4}
-                  onClick={handleVerifyResetOtp}
-                  className="w-full min-h-[50px] rounded-full bg-[#6B4FA0] hover:bg-[#5A4385] text-white font-bold flex items-center justify-center gap-2 cursor-pointer shadow-md disabled:opacity-40 transition-all"
-                >
-                  <KeyRound size={16} /> Continue
-                </button>
-              </>
-            )}
-
-            {/* ── Reset: Set New PIN ───────────────────────────────────── */}
-            {resetStage === 'newpin' && (
-              <>
-                <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => { setResetStage('otp'); setResetError(''); }}
-                    className="w-9 h-9 rounded-full bg-[#FFFAF6] flex items-center justify-center text-[#3D2C4A] hover:bg-[#F1E4E8] cursor-pointer">
-                    <ArrowLeft size={16} />
-                  </button>
-                  <strong className="text-xl font-bold text-[#3D2C4A]">Set a new PIN</strong>
-                  <button type="button" onClick={closePinModal}
-                    className="ml-auto w-9 h-9 rounded-full bg-[#FFFAF6] flex items-center justify-center text-[#3D2C4A] hover:bg-[#F1E4E8] cursor-pointer">
-                    <X size={16} />
-                  </button>
-                </div>
-
-                {resetError && (
-                  <div className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-center">
-                    {resetError}
-                  </div>
-                )}
-
-                <div className="flex flex-col gap-3">
-                  <div>
-                    <label className="text-xs font-bold text-[#3D2C4A] block mb-1.5">New 4-digit PIN</label>
-                    <input
-                      ref={resetNewPinRef}
-                      type="password"
-                      inputMode="numeric"
-                      maxLength={4}
-                      value={resetNewPin}
-                      onChange={(e) => { setResetNewPin(e.target.value.replace(/\D/g, '').slice(0, 4)); setResetError(''); }}
-                      placeholder="· · · ·"
-                      className="w-full min-h-[52px] rounded-2xl border-2 border-[#D3C6EE] text-center text-2xl font-bold tracking-[0.5em] text-[#3D2C4A] bg-[#F9F5FF] focus:outline-none focus:border-[#6B4FA0]"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-[#3D2C4A] block mb-1.5">Confirm PIN</label>
-                    <input
-                      type="password"
-                      inputMode="numeric"
-                      maxLength={4}
-                      value={resetConfirmPin}
-                      onChange={(e) => { setResetConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4)); setResetError(''); }}
-                      placeholder="· · · ·"
-                      className={`w-full min-h-[52px] rounded-2xl border-2 text-center text-2xl font-bold tracking-[0.5em] text-[#3D2C4A] bg-[#F9F5FF] focus:outline-none transition-colors ${
-                        resetConfirmPin.length === 4
-                          ? resetConfirmPin === resetNewPin
-                            ? 'border-[#2F7F62]'
-                            : 'border-rose-400'
-                          : 'border-[#D3C6EE] focus:border-[#6B4FA0]'
-                      }`}
-                    />
-                    {resetConfirmPin.length === 4 && resetConfirmPin !== resetNewPin && (
-                      <p className="text-[11px] text-rose-500 font-semibold mt-1">PINs don't match.</p>
-                    )}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={resetLoading || resetNewPin.length !== 4 || resetNewPin !== resetConfirmPin}
-                  onClick={handleConfirmReset}
-                  className="w-full min-h-[50px] rounded-full bg-[#6B4FA0] hover:bg-[#5A4385] text-white font-bold flex items-center justify-center gap-2 cursor-pointer shadow-md disabled:opacity-40 transition-all"
-                >
-                  {resetLoading ? <Loader2 size={18} className="animate-spin" /> : <><KeyRound size={16} /> Save new PIN</>}
-                </button>
-              </>
-            )}
-
-            {/* ── Reset: Done ──────────────────────────────────────────── */}
-            {resetStage === 'done' && (
-              <div className="flex flex-col items-center gap-4 py-4 text-center">
-                <CheckCircle2 size={48} className="text-[#2F7F62]" />
-                <div>
-                  <strong className="block text-xl font-bold text-[#3D2C4A]">PIN reset successfully!</strong>
-                  <p className="text-sm text-[#6E5B7A] mt-1">You can now use your new 4-digit PIN to access Parent space.</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => { setResetStage('idle'); setResetOtp(''); setResetNewPin(''); setResetConfirmPin(''); setPin(''); setResetError(''); }}
-                  className="w-full min-h-[50px] rounded-full bg-[#3D2C4A] hover:bg-[#2F213A] text-white font-bold flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all"
-                >
-                  Open Parent space with new PIN
-                </button>
-              </div>
-            )}
-
-          </div>
-        </div>
-      )}
+      <ParentPinModal
+        open={pinOpen}
+        userId={user?.id}
+        onClose={() => setPinOpen(false)}
+        onSuccess={() => router.push('/dashboard/parent')}
+      />
     </div>
   );
 }

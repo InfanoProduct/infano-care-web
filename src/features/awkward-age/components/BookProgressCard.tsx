@@ -7,9 +7,11 @@ import type { BookSummary } from '../types';
 export function BookProgressCard({
   summary,
   profileHref = '/dashboard/badges?tab=ebook',
+  chaptersHref,
 }: {
   summary: BookSummary | null;
   profileHref?: string;
+  chaptersHref?: string;
 }) {
   const s = summary;
   const started = Boolean(s?.started);
@@ -59,6 +61,7 @@ export function BookProgressCard({
         >
           {s?.finished ? 'Read again' : started ? 'Continue reading' : 'Start reading'}
         </Link>
+        {chaptersHref && <Link href={chaptersHref} className="btn-ghost text-center">View chapters</Link>}
       </div>
     </article>
   );

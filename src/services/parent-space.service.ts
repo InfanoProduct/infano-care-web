@@ -66,18 +66,6 @@ export function hasCourseAccess(
   return hasActiveCourseEnrollment(summary) || hasCourseOrderAccess(summary);
 }
 
-export const PARENT_PIN_VERIFICATION_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-export function hasRecentParentPinVerification(
-  verifiedAt: number | null | undefined,
-  now = Date.now()
-): boolean {
-  return typeof verifiedAt === "number" &&
-    Number.isFinite(verifiedAt) &&
-    verifiedAt <= now &&
-    now - verifiedAt < PARENT_PIN_VERIFICATION_WINDOW_MS;
-}
-
 export function hasEbookAccess(
   summary: ParentOrdersSummaryResponse | null | undefined
 ): boolean {
@@ -125,6 +113,10 @@ export interface ParentSettingsResponse {
 }
 
 export const ParentSpaceService = {
+  getDashboardAccess() {
+    return apiClient.get<{ hasCourse: boolean; hasEbook: boolean; hasDigital: boolean; hasBook: boolean; hasRefund: boolean }>("/parent/dashboard-access");
+  },
+
   getOrdersSummary(): Promise<ParentOrdersSummaryResponse> {
     return apiClient.get("/parent/orders-summary");
   },

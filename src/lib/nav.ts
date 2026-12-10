@@ -13,7 +13,6 @@ export const PARENT_NAV: NavItem[] = [
   { href: '/dashboard/parent', label: 'Home', icon: ICONS.home },
   { href: parentTabs.report, label: 'Progress', icon: ICONS.chart },
   { href: parentTabs.shop, label: 'Shop', icon: ICONS.bag },
-  { href: parentTabs.gift, label: 'Redeem a gift', icon: ICONS.gift },
   { href: parentTabs.track, label: 'Track the book', icon: ICONS.truck, show: (_h, print) => print },
   { href: parentTabs.orders, label: 'Orders & billing', icon: ICONS.box },
   { href: parentTabs.settings, label: 'Settings', icon: ICONS.gear },

@@ -11,7 +11,7 @@
 .mbmb-root #sky,.mbmb-root #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .mbmb-root #fx{z-index:40}
 .mbmb-root .hud{position:absolute;left:0;right:0;top:0;height:calc(var(--hud) + env(safe-area-inset-top));padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:10px;z-index:20}
-.mbmb-root .hb{width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--pur);box-shadow:0 6px 16px -8px #6a4fb3aa,inset 0 -3px 0 #eadcf5;position:relative;flex:none;transition:transform .15s}
+.mbmb-root .hb{width:48px;height:48px;min-width:0;padding:0;aspect-ratio:1/1;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--pur);box-shadow:0 6px 16px -8px #6a4fb3aa,inset 0 -3px 0 #eadcf5;position:relative;flex:none;transition:transform .15s}
 .mbmb-root .hb:active{transform:scale(.92)}
 .mbmb-root .hb i{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--coral);color:#fff;font:700 12px/20px Fredoka;font-style:normal;padding:0 5px}
 .mbmb-root .hb i:empty{display:none}
@@ -91,7 +91,7 @@
 .mbmb-root .spotbar span.ok{background:#d9f5ee;color:#13795f}
 .mbmb-root .spotbar span.ok::before{content:"✓";font-weight:700}
 .mbmb-root .ctl{position:absolute;left:0;right:0;bottom:0;height:calc(var(--ctl) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:center;gap:28px;z-index:20}
-.mbmb-root .cb{width:62px;height:62px;border-radius:50%;background:#fff;color:var(--pur);display:grid;place-items:center;box-shadow:0 10px 22px -10px #6a4fb3,inset 0 -4px 0 #eadcf5;transition:transform .15s}
+.mbmb-root .cb{width:62px;height:62px;min-width:0;padding:0;aspect-ratio:1/1;flex:none;border-radius:50%;background:#fff;color:var(--pur);display:grid;place-items:center;box-shadow:0 10px 22px -10px #6a4fb3,inset 0 -4px 0 #eadcf5;transition:transform .15s}
 .mbmb-root .cb svg{width:30px;height:30px;stroke-width:2.8}
 .mbmb-root .cb:active{transform:scale(.9)}
 .mbmb-root .cb:disabled{opacity:.35}

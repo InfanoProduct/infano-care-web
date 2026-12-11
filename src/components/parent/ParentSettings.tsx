@@ -1,16 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useFamily } from '@/components/shell/family-context';
 import { KidAvatar } from '@/components/her/Avatar';
 import { useParentSettings } from '@/hooks/use-parent-space-data';
 import { dashboardLearnersQueryKey } from '@/hooks/use-dashboard-data';
 import { ParentSpaceService } from '@/services/parent-space.service';
-import { OnboardingService } from '@/services/onboarding.service';
 import { useAuthStore } from '@/store/auth-store';
 import { SectionSkeleton } from '@/components/common/SectionSkeleton';
 
@@ -63,7 +61,14 @@ export function ParentSettings() {
   const { user, setAuth, setLearners, token, refreshToken } = useAuthStore();
   const { data: settings, isLoading, isError, refetch } = useParentSettings(user?.id);
 
-  const [tab, setTab] = useState<SettingsTab>('profiles');
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const tab = TABS.find((item) => item.id === searchParams.get('tab'))?.id ?? 'profiles';
+  function setTab(next: SettingsTab) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', next);
+    router.replace(`${pathname}?${params}`, { scroll: false });
+  }
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [savingAccount, setSavingAccount] = useState(false);
@@ -72,11 +77,6 @@ export function ParentSettings() {
   const [learnerName, setLearnerName] = useState('');
   const [learnerAge, setLearnerAge] = useState('');
   const [savingLearner, setSavingLearner] = useState(false);
-
-  const [addingSister, setAddingSister] = useState(false);
-  const [sisterName, setSisterName] = useState('');
-  const [sisterAge, setSisterAge] = useState('10');
-  const [savingSister, setSavingSister] = useState(false);
 
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
@@ -162,31 +162,6 @@ export function ParentSettings() {
     }
   };
 
-  const handleAddSister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sisterName.trim() || !sisterAge.trim()) return;
-    try {
-      setSavingSister(true);
-      const res = await OnboardingService.addLearner({
-        name: sisterName.trim(),
-        age: sisterAge.trim(),
-      });
-      const updatedLearners = [...useAuthStore.getState().learners, res.learner];
-      setLearners(updatedLearners);
-      await Promise.all([
-        refetch(),
-        queryClient.invalidateQueries({ queryKey: dashboardLearnersQueryKey(user?.id) }),
-      ]);
-      setAddingSister(false);
-      setSisterName('');
-      toast.success(`${res.learner.name} added!`);
-    } catch (err: any) {
-      toast.error(err?.message || 'Could not add learner');
-    } finally {
-      setSavingSister(false);
-    }
-  };
-
   const handleChangePin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (currentPin.length !== 4 || newPin.length !== 4) {
@@ -254,9 +229,6 @@ export function ParentSettings() {
             <div className="flex flex-col gap-4">
               <div>
                 <h3 className="h-display text-xl">Learner profiles</h3>
-                <p className="mt-0.5 text-sm text-muted">
-                  Your account can hold her and one sister, at no extra cost.
-                </p>
               </div>
 
               {learnersList.map((learner) => {
@@ -338,61 +310,6 @@ export function ParentSettings() {
                   </div>
                 );
               })}
-
-              {learnersList.length < 2 &&
-                (addingSister ? (
-                  <form
-                    onSubmit={handleAddSister}
-                    className="flex flex-wrap items-end gap-3 rounded-2xl border-2 border-dashed border-line2 p-4"
-                  >
-                    <label className="flex min-w-[140px] flex-1 flex-col gap-1 text-xs font-bold">
-                      Sister&apos;s name
-                      <input
-                        value={sisterName}
-                        onChange={(e) => setSisterName(e.target.value)}
-                        placeholder="First name"
-                        className="min-h-[44px] rounded-xl border border-line2 bg-white px-3 text-sm font-semibold"
-                      />
-                    </label>
-                    <label className="flex w-24 flex-col gap-1 text-xs font-bold">
-                      Age
-                      <input
-                        value={sisterAge}
-                        onChange={(e) => setSisterAge(e.target.value.replace(/\D/g, '').slice(0, 2))}
-                        inputMode="numeric"
-                        className="min-h-[44px] rounded-xl border border-line2 bg-white px-3 text-sm font-semibold"
-                      />
-                    </label>
-                    <div className="flex gap-2">
-                      <button type="submit" disabled={savingSister || !sisterName.trim()} className="btn min-h-[44px] px-4 text-sm">
-                        {savingSister ? 'Adding…' : 'Add'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAddingSister(false)}
-                        className="btn-ghost min-h-[44px] px-4 text-sm"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setAddingSister(true)}
-                    className="flex items-center gap-4 rounded-2xl border-2 border-dashed border-line2 p-4 text-left transition hover:border-rose"
-                  >
-                    <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-rose-blush text-rose-deep">
-                      <Plus size={18} />
-                    </span>
-                    <span>
-                      <strong className="block text-sm font-extrabold">Add her sister</strong>
-                      <span className="text-xs text-muted">
-                        Her own garden, badges and private journal. No extra cost.
-                      </span>
-                    </span>
-                  </button>
-                ))}
             </div>
           )}
 

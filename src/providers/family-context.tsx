@@ -99,6 +99,7 @@ interface FamilyContextValue {
   look: Look;
   setLook: (look: Look) => void;
   wishes: ProductKey[];
+  isSendingWish: (key: ProductKey) => boolean;
   toggleWish: (k: ProductKey) => void;
   dismissWish: (k: ProductKey) => void;
   buyShopItem: (itemId: string) => string | null;
@@ -163,6 +164,8 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
   const [sheet, setSheet] = useState<{ id: string; step: "review" | "paying" | "done" } | null>(null);
   const [localLook, setLocalLook] = useState<Look>(DEFAULT_AVATAR_LOOK);
   const [ticked, setTicked] = useState<number[]>([]);
+  const [pendingWishes, setPendingWishes] = useState<Set<string>>(new Set());
+  const inFlightWishes = React.useRef(new Set<string>());
 
   useEffect(() => {
     setLastEventResult(null);
@@ -263,10 +266,25 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
 
   const createWish = useCallback(
     async (offeringKey: OfferingKey) => {
-      await rewardsService.createWish(offeringKey, data?.child.id ?? selectedChildId);
-      await refresh();
+      if (!selectedChildId) throw new Error("Choose a learner first.");
+      const key = `${selectedChildId}:${offeringKey}`;
+      if (inFlightWishes.current.has(key)) return;
+      inFlightWishes.current.add(key);
+      setPendingWishes(new Set(inFlightWishes.current));
+      try {
+        const wish = await rewardsService.createWish(offeringKey, selectedChildId);
+        setData((prev) => prev && ({
+          ...prev,
+          wishes: [wish, ...prev.wishes.filter((item) => item.offeringKey !== offeringKey)],
+        }));
+        void queryClient.invalidateQueries({ queryKey: ["family-rewards", user?.id, "parent", selectedChildId] });
+        say("Wish sent! A grown-up will see it in their space.");
+      } finally {
+        inFlightWishes.current.delete(key);
+        setPendingWishes(new Set(inFlightWishes.current));
+      }
     },
-    [data?.child.id, selectedChildId, refresh]
+    [selectedChildId, setData, queryClient, user?.id, say]
   );
 
   const updateWishStatus = useCallback(
@@ -399,8 +417,9 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       look: localLook,
       setLook,
       wishes: openWishKeys,
+      isSendingWish: (key) => pendingWishes.has(`${selectedChildId}:${key}`),
       toggleWish: (k: ProductKey) => {
-        createWish(k).catch(() => {});
+        createWish(k).catch(() => say("Couldn’t send your wish. Tap the heart to try again."));
       },
       dismissWish: (k: ProductKey) => {
         updateWishStatus(k, "dismissed").catch(() => {});
@@ -436,6 +455,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
     purchaseShopItem,
     toggleBadgeShare,
     createWish,
+    pendingWishes,
     updateWishStatus,
     updateAvatar,
     redeemGiftCode,

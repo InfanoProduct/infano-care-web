@@ -9,6 +9,7 @@ import { useParentCourseProgress } from '@/hooks/use-course';
 import { useEbookLibrary } from '@/hooks/use-ebooks';
 import { summarizeBook } from '@/features/awkward-age/summary';
 import { SectionSkeleton } from '@/components/common/SectionSkeleton';
+import { TemporaryUnavailable } from './TemporaryUnavailable';
 
 const SKILLS: [string, Partial<Record<ProductKey, number>>, string][] = [
   ['Body & periods', { course: 45, ebook: 30, book: 25, wb: 10 }, '#E8738A'],
@@ -98,6 +99,7 @@ export function GrowthReport({ ebookOnly = false }: { ebookOnly?: boolean }) {
   }
 
   const hasError = Boolean(f.error || library.isError || (showCourse && course.isError));
+  if (hasError) return <TemporaryUnavailable onRetry={retry} />;
   const badges = f.badges
     .filter((badge) => badge.earned)
     .sort((a, b) => (b.earnedAt ?? '').localeCompare(a.earnedAt ?? ''));
@@ -253,15 +255,6 @@ export function GrowthReport({ ebookOnly = false }: { ebookOnly?: boolean }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {hasError && (
-        <div role="alert" className="card">
-          Some progress could not load.{' '}
-          <button type="button" className="btn-ghost" onClick={retry}>
-            Try again
-          </button>
-        </div>
-      )}
-
       <div role="tablist" className="flex gap-1 self-start rounded-full bg-white p-1 shadow-card">
         {(['week', 'month', 'all'] as const).map((r) => (
           <button

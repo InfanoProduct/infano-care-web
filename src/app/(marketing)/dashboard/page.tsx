@@ -391,6 +391,20 @@ export default function CustomerDashboardOverview() {
     }
   }, [enrollmentChecked, isParentOrUnassignedCustomer, router, shouldShowHerSpace]);
 
+  if (dashboardQuery.isError) {
+    return (
+      <main className="grid min-h-[60vh] place-items-center px-4 py-10">
+        <section role="alert" className="w-full max-w-xl rounded-3xl border border-rose-100 bg-white p-6 shadow-sm">
+          <h1 className="text-xl font-bold text-[#3D2C4A]">Dashboard couldn’t load</h1>
+          <p className="mt-2 text-sm text-[#5F5470]">Some dashboard details are temporarily unavailable. Check your connection and try again.</p>
+          <button type="button" onClick={() => void dashboardQuery.refetch()} className="mt-4 min-h-[44px] rounded-full bg-[#C2456A] px-5 font-bold text-white">
+            Try again
+          </button>
+        </section>
+      </main>
+    );
+  }
+
   if (isParentOrUnassignedCustomer) {
     if (!enrollmentChecked) {
       return <DashboardPageSkeleton />;

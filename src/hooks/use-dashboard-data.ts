@@ -70,7 +70,7 @@ export function useDashboardOverview(
       if (role === "EXPERT" || role === "ADMIN") {
         const expertSessions =
           role === "EXPERT"
-            ? await apiClient.get<DashboardExpertSession[]>("/expert/sessions").catch(() => [])
+            ? await apiClient.get<DashboardExpertSession[]>("/expert/sessions")
             : [];
         return {
           enrollments: [],
@@ -93,20 +93,14 @@ export function useDashboardOverview(
         bookmarks,
         peerStats,
       ] = await Promise.all([
-        ProgramsService.getUserEnrollments().catch(() => ({
-          success: true,
-          data: [] as ProgramEnrollment[],
-        })),
-        ProgramsService.getPrograms().catch(() => []),
-        ParentService.getLinks().catch(() => [] as ParentLink[]),
-        ProgramsService.getUserDemos().catch(() => ({
-          success: true,
-          data: [] as DemoSession[],
-        })),
-        role === 'PEER' ? ShopService.getUserOrders().catch(() => []) : Promise.resolve([]),
-        isTeen ? ParentService.getTeenParentBookmarks().catch(() => []) : Promise.resolve([]),
+        ProgramsService.getUserEnrollments(),
+        ProgramsService.getPrograms(),
+        ParentService.getLinks(),
+        ProgramsService.getUserDemos(),
+        role === 'PEER' ? ShopService.getUserOrders() : Promise.resolve([]),
+        isTeen ? ParentService.getTeenParentBookmarks() : Promise.resolve([]),
         role === "PEER"
-          ? apiClient.get<DashboardPeerStats>("/peerline/mentor/stats").catch(() => null)
+          ? apiClient.get<DashboardPeerStats>("/peerline/mentor/stats")
           : Promise.resolve(null),
       ]);
 

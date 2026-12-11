@@ -31,7 +31,7 @@ export function AllProductsBundleBuilder({
 
   const bookP = getPrice('the-awkward-age-book');
   const wbP = getPrice('the-awkward-age-workbook');
-  const courseP = getPrice('girlhood-hernext');
+  const courseP = getPrice('girlhood-hernext-foundation');
   const ebookP = getPrice('the-awkward-age-ebook');
   const growthP = getPrice('complete-growth-bundle');
   const printP = getPrice('print-reader-bundle');

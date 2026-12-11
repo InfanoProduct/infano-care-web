@@ -11,13 +11,18 @@ import { PurchaseSheet } from '@/components/parent/PurchaseSheet';
 import { KidAvatar } from '@/components/her/Avatar';
 import { useAuthStore } from '@/store/auth-store';
 import { useCartStore } from '@/store/cart-store';
-import { dashboardPathname, isParentDashboardPath } from '@/lib/dashboard-routes';
+import { dashboardPathname, isParentDashboardPath, parentTabs } from '@/lib/dashboard-routes';
 import { AuthService } from '@/services/auth.service';
 
 function useNav(her: boolean): NavItem[] {
-  const { has, owned } = useFamily();
+  const { has, owned, learners, kid } = useFamily();
+  const user = useAuthStore((state) => state.user);
   const print = (Object.keys(owned) as ProductKey[]).some((k) => PRODUCTS[k].kind === 'print');
-  return (her ? HER_NAV : PARENT_NAV).filter((n) => !n.show || n.show(has, print));
+  const onboardingComplete = Boolean(user?.isOnboardingCompleted || user?.onboardingCompletedAt);
+  const hasLearnerProfile = Boolean(kid.id && learners.some((learner) => learner.id === kid.id));
+  return (her ? HER_NAV : PARENT_NAV).filter((n) =>
+    (her || n.href !== parentTabs.report || (onboardingComplete && hasLearnerProfile)) && (!n.show || n.show(has, print))
+  );
 }
 
 function isCurrent(path: string, tab: string | null, href: string) {
@@ -40,10 +45,12 @@ export function DashboardShell({ children, collapsed, setCollapsed }: {
   const tab = searchParams.get('tab');
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
+  const onboardingComplete = Boolean(user?.isOnboardingCompleted || user?.onboardingCompletedAt);
   const selectedLearnerId = useAuthStore((s) => s.selectedLearnerId);
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const her = !isParentDashboardPath(path);
   const f = useFamily();
+  const hasLearnerProfile = Boolean(f.kid.id && f.learners.some((learner) => learner.id === f.kid.id));
   const nav = useNav(her);
   const [drawer, setDrawer] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -129,7 +136,12 @@ export function DashboardShell({ children, collapsed, setCollapsed }: {
               {collapsed ? '»' : '«'}
             </button>
           </div>
-          <div className={`flex items-center gap-3 rounded-2xl ${her ? 'bg-rose-blush' : 'bg-paper'} ${collapsed ? 'justify-center p-2' : 'p-3'}`}>
+          {(her || (onboardingComplete && hasLearnerProfile)) && <div className={`relative flex items-center gap-3 rounded-2xl ${her ? 'bg-rose-blush' : 'bg-paper'} ${collapsed ? 'justify-center p-2' : 'p-3'}`}>
+            <Link
+              href={`${parentTabs.settings}?tab=${her ? 'profiles' : 'account'}`}
+              aria-label={her ? 'Open learner profile settings' : 'Open your account settings'}
+              className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-rose"
+            />
             <KidAvatar size={40} />
             {!collapsed && (
               <span className="min-w-0 flex-1">
@@ -138,7 +150,7 @@ export function DashboardShell({ children, collapsed, setCollapsed }: {
                     value={selectedLearnerId || ''}
                     onChange={(e) => f.setActiveChildId(e.target.value)}
                     aria-label="Switch learner profile"
-                    className="w-full truncate bg-transparent font-bold text-ink focus:outline-none"
+                    className="relative z-20 w-full truncate bg-transparent font-bold text-ink"
                   >
                     <option value="" disabled>Choose a learner</option>
                     {f.learners.map((l) => (
@@ -155,7 +167,7 @@ export function DashboardShell({ children, collapsed, setCollapsed }: {
                 <span className="block truncate text-xs text-muted-plum">{f.kid.stage}</span>
               </span>
             )}
-          </div>
+          </div>}
           <nav className="flex flex-col gap-1">
             {nav.map((n) => {
               const cur = isCurrent(path, tab, n.href);
@@ -290,7 +302,7 @@ export function DashboardShell({ children, collapsed, setCollapsed }: {
         <div className="fixed inset-0 z-40 min-[900px]:hidden" role="dialog" aria-label="More">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-ink/30" onClick={() => setDrawer(false)} />
           <div className="absolute right-0 top-0 flex h-full w-[300px] animate-rise flex-col gap-2 bg-white p-4">
-            <Link href="/dashboard/picker" onClick={() => setDrawer(false)} className="btn-ghost min-h-[44px]">Switch profile</Link>
+            {(her || (onboardingComplete && hasLearnerProfile)) && <Link href="/dashboard/picker" onClick={() => setDrawer(false)} className="btn-ghost min-h-[44px]">Switch profile</Link>}
             {nav.map((n) => (
               <Link
                 key={n.href}

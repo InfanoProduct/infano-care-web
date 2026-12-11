@@ -159,7 +159,7 @@ export const LEGAL_POLICIES: LegalPolicyItem[] = [
     cl: [
       ['Who we are', 'Infano (infano.care) is run by BerryBird Technologies Private Limited (“Infano”, “we”). These terms apply to our website, the HerNext app, eBooks, printed books, kits and school programmes.'],
       ['Who can buy', 'You must be 18 or older and a parent, legal guardian or school representative. Children use Infano only through a parent’s or school’s account, after a parent gives consent.'],
-      ['Your account', 'Your account is linked to your mobile number and you sign in with a one-time password (OTP). Keep your phone and parent PIN safe. Each digital purchase includes up to 2 learner profiles in one family.'],
+      ['Your account', 'Your account is linked to your mobile number and you sign in with a one-time password (OTP). Keep your phone and parent PIN safe.'],
       ['What you may do', 'Read, watch and use what you buy for your own family. Please don’t copy, record, resell, share or upload our books, videos, activities or text, or let people outside your family use your account.'],
       ['Education, not medical advice', 'Our content is general health and life-skills education reviewed by experts. It is not a diagnosis or treatment. In an emergency call 112. For a child who needs care and protection, call Childline 1098.'],
       ['Being kind and safe', 'Don’t misuse Infano, try to break it or use it to harm anyone. We may suspend accounts that put children at risk.'],
@@ -299,11 +299,6 @@ export const HELP_FAQS: { cat: string; q: string; a: string }[] = [
     cat: 'access',
     q: 'How does she open the eBook?',
     a: 'After payment, sign in with your phone number and OTP, give consent once, then switch to her space. The book is in her Library tab on any phone, tablet or laptop.',
-  },
-  {
-    cat: 'access',
-    q: 'Can two sisters use one purchase?',
-    a: 'Yes. Each digital purchase includes up to 2 learner profiles in one family.',
   },
   {
     cat: 'access',

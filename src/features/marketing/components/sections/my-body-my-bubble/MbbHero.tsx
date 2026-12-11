@@ -1,8 +1,8 @@
 'use client';
 
 interface MbbHeroProps {
-  price: number;
-  mrp: number;
+  price: number | null;
+  mrp: number | null;
   busy: boolean;
   onBuy: () => void;
 }
@@ -87,10 +87,12 @@ export function MbbHero({ price, mrp, busy, onBuy }: MbbHeroProps) {
                 boxShadow: '0 8px 0 #B83A30, 0 18px 30px rgba(232,87,74,.35)',
               }}
             >
-              {busy ? 'Opening checkout…' : `Get the eBook · ₹${price}`}
+              {busy ? 'Opening checkout…' : price !== null ? `Get the eBook · ₹${price}` : 'Get the eBook'}
             </button>
             <span className="flex flex-col leading-[1.2]">
-              <span className="font-bold text-[#6E5B7A] line-through">₹{mrp}</span>
+              {mrp !== null && (
+                <span className="font-bold text-[#6E5B7A] line-through">₹{mrp}</span>
+              )}
               <span className="text-[15px] font-black text-[#24735A]">Launch offer</span>
             </span>
             <a href="#play" className="ml-[6px] font-extrabold text-[#5A4385] no-underline hover:underline">
@@ -123,9 +125,9 @@ export function MbbHero({ price, mrp, busy, onBuy }: MbbHeroProps) {
             />
             <div className="hfloat absolute inset-0">
               <img
-                src="/my-body-my-bubble/art/p1.webp"
+                src="/my-body-my-bubble/promo/assets/f8a7645cfbc6d0bb6ceb0fe5033b2a6b.webp"
                 alt="Tara holding her Bubble Map inside a big rainbow bubble, with Bubbli beside her, Jugnu the firefly glowing and Chupchap the grey cloud whispering “shhh”"
-                className="absolute inset-0 block h-full w-full rounded-[50%] object-cover shadow-[0_24px_50px_rgba(90,67,133,.22)]"
+                className="absolute inset-0 block h-full w-full"
               />
               <span
                 aria-hidden="true"
@@ -135,20 +137,20 @@ export function MbbHero({ price, mrp, busy, onBuy }: MbbHeroProps) {
               </span>
               <span
                 aria-hidden="true"
-                className="chupseq absolute left-[2.93%] top-[2.93%] w-[24%]"
+                className="chupseq absolute left-[2.93%] top-[2.93%] w-[27.34%]"
                 style={{ transformOrigin: '70% 80%' }}
               >
                 <img
-                  src="/my-body-my-bubble/art/p4.webp"
+                  src="/my-body-my-bubble/promo/assets/47d0ac702998640adeba0cd1c9b2f2d3.webp"
                   alt=""
-                  className="chupsway block w-full rounded-full border-4 border-white/90 shadow-lg"
+                  className="chupsway block w-full"
                 />
               </span>
-              <span aria-hidden="true" className="jugseq absolute left-[70%] top-[12%] w-[22%]">
+              <span aria-hidden="true" className="jugseq absolute left-[68.36%] top-[13.18%] w-[24.41%]">
                 <img
-                  src="/my-body-my-bubble/promo/mbb-jugnu.webp"
+                  src="/my-body-my-bubble/promo/assets/7384c0838c4f8d34580c68a6897a5f25.webp"
                   alt=""
-                  className="jughover block w-full rounded-full border-4 border-white/90 shadow-lg"
+                  className="jughover block w-full"
                 />
               </span>
             </div>

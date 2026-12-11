@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { toast } from 'react-hot-toast';
 import { ShopService } from '@/services/shop.service';
 import { useCartStore } from '@/store/cart-store';
+import { useShopProducts, formatInrLive } from '@/hooks/use-shop-products';
 import './awkward-age-book.css';
 import { SAMPLE_TABS } from './awkward-age-data';
 import { AwkwardAgeHero } from './AwkwardAgeHero';
@@ -27,12 +29,25 @@ export function AwkwardAgeBookPage() {
   const [tab, setTab] = useState(0);
   const [pg, setPg] = useState(0);
   const [vid, setVid] = useState<number | null>(null);
-  const [fg, setFg] = useState(false);
+  const [fg, setFg] = useState(true);
   const { addItem, openCart } = useCartStore();
+  const { getProduct, getPrice, getMrp } = useShopProducts();
+
+  const bookPrice = getPrice('the-awkward-age-book');
+  const bookMrp = getMrp('the-awkward-age-book');
+  const wbPrice = getPrice('the-awkward-age-workbook');
+  const bundlePrice = getPrice('print-reader-bundle');
+  const activeUnitPrice = fg ? bundlePrice : bookPrice;
 
   const handleAddToCart = async () => {
     setAdded(true);
     const slug = fg ? 'print-reader-bundle' : 'the-awkward-age-book';
+    const cached = getProduct(slug);
+    if (cached?.id) {
+      addItem(cached, qty);
+      openCart();
+      return;
+    }
     try {
       const prod = await ShopService.getProduct(slug);
       if (prod?.id) {
@@ -41,35 +56,9 @@ export function AwkwardAgeBookPage() {
         return;
       }
     } catch {
-      // Fallback if API unavailable
+      // handled below
     }
-    addItem(
-      fg
-        ? {
-            productId: 'combo-print-reader-bundle',
-            slug: 'print-reader-bundle',
-            title: 'Print Reader Bundle',
-            subtitle: 'The Awkward Age Book + The Awkward Age Workbook',
-            type: 'COMBO',
-            format: 'PHYSICAL',
-            price: 799,
-            imageUrl: '/all-products-template/img/cover-aa.webp',
-            quantity: qty,
-          }
-        : {
-            productId: 'prod-the-awkward-age-book',
-            slug: 'the-awkward-age-book',
-            title: 'The Awkward Age Book',
-            subtitle: "Gigi's 230-page illustrated paperback guide",
-            type: 'BOOK',
-            format: 'PHYSICAL',
-            price: 499,
-            imageUrl: '/all-products-template/img/cover-aa.webp',
-            quantity: qty,
-          },
-      qty
-    );
-    openCart();
+    toast.error('Unable to load product pricing right now. Please try again.');
   };
 
   const maxPg = Math.max(0, Math.ceil(SAMPLE_TABS[tab][1] / 2) - 1);
@@ -80,6 +69,10 @@ export function AwkwardAgeBookPage() {
         qty={qty}
         added={added}
         fg={fg}
+        bookPrice={bookPrice}
+        bookMrp={bookMrp}
+        wbPrice={wbPrice}
+        bundlePrice={bundlePrice}
         onLess={() => setQty((prev) => Math.max(1, prev - 1))}
         onMore={() => setQty((prev) => Math.min(9, prev + 1))}
         onToggleFg={() => setFg((prev) => !prev)}
@@ -97,6 +90,9 @@ export function AwkwardAgeBookPage() {
       <AwkwardAgeChapters
         ch={ch}
         fg={fg}
+        bookPrice={bookPrice}
+        wbPrice={wbPrice}
+        bundlePrice={bundlePrice}
         onSelectCh={(idx) => setCh(idx)}
         onPrevCh={() => setCh((prev) => (prev + 8) % 9)}
         onNextCh={() => setCh((prev) => (prev + 1) % 9)}
@@ -121,23 +117,26 @@ export function AwkwardAgeBookPage() {
         onToggleVid={(idx) => setVid((prev) => (prev === idx ? null : idx))}
       />
 
-      <AwkwardAgePurchaseOptions />
+      <AwkwardAgePurchaseOptions bookPrice={bookPrice} />
 
       <AwkwardAgeFAQ />
 
-      <AwkwardAgeFinalCTA />
+      <AwkwardAgeFinalCTA bookPrice={bookPrice} bookMrp={bookMrp} />
 
       <AwkwardAgeFieldGuide
         fg={fg}
         qty={qty}
+        bookPrice={bookPrice}
+        wbPrice={wbPrice}
+        bundlePrice={bundlePrice}
         onToggleFg={() => setFg((prev) => !prev)}
       />
 
       <FloatingCartOfferWidget
         offer={{
-          badgeText: fg ? 'Book + Field Guide' : '50% off · Paperback',
+          badgeText: fg ? 'Book + Field Guide' : 'Launch offer · Paperback',
           title: fg ? 'Print Reader Bundle' : 'The Awkward Age Book',
-          ctaLabel: `Add · ${fg ? '₹799' : '₹499'}`,
+          ctaLabel: activeUnitPrice !== null ? `Add · ${formatInrLive(activeUnitPrice)}` : 'Add to cart',
           images: [
             {
               src: '/all-products-template/img/cover-aa.webp',

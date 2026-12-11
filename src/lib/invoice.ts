@@ -20,7 +20,7 @@ export interface Invoice {
   shipping: number | null; // null = not applicable
 }
 
-const SELLER = { legalName: '[Infano legal entity name] Pvt. Ltd.', address: '[Registered office address, City, State, PIN]', cin: '[U00000XX0000PTC000000]', pan: '[XXXXX0000X]', gstin: '[GSTIN, or “Not registered”]', email: 'care@infano.care', phone: '+91 92430 19243' };
+const SELLER = { legalName: '[Infano legal entity name] Pvt. Ltd.', address: '[Registered office address, City, State, PIN]', cin: '[U00000XX0000PTC000000]', pan: '[XXXXX0000X]', gstin: '[GSTIN, or “Not registered”]', email: 'care@infano.care', phone: '+91 9380228388' };
 const BILL = { name: 'Priya Sharma', contact: '+91 98XXX XX210 · priya@example.com', address: 'Flat 4B, [Area], [City], Karnataka 5600XX' };
 const DIGITAL = { heading: 'DELIVERED TO', name: 'Meera’s space in the Infano app', line1: 'Digital delivery, available right after payment', line2: 'Account: +91 98XXX XX210' };
 const common = { placeOfSupply: 'Karnataka (29)', method: 'UPI via Razorpay', learner: 'Meera, 12', currency: 'INR' as const, seller: SELLER, billTo: BILL };
@@ -155,7 +155,7 @@ export function buildInvoiceFromOrder(
       pan: 'Verified',
       gstin: 'Not applicable',
       email: 'care@infano.care',
-      phone: '+91 92430 19243',
+      phone: '+91 9380228388',
     },
     billTo: {
       name: customer.name || 'Parent',

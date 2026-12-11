@@ -1,5 +1,6 @@
 'use client';
 
+import { useShopProducts, formatInrLive } from '@/hooks/use-shop-products';
 import { PRODUCTS, formatInr } from './all-products-data';
 
 interface AllProductsBundleBuilderProps {
@@ -15,38 +16,66 @@ export function AllProductsBundleBuilder({
   onTogglePick,
   onAddBundle,
 }: AllProductsBundleBuilderProps) {
-  const available = PRODUCTS.filter((p) => !p.soon);
+  const { getPrice } = useShopProducts();
+  const available = PRODUCTS.filter((p) => !p.soon).map((p) => ({
+    ...p,
+    price: getPrice(p.slug),
+  }));
   const chosen = available.filter((p) => bundlePicks[p.id]);
-  const total = chosen.reduce((acc, p) => acc + p.price, 0);
+  const hasAllChosenPrices = chosen.every((p) => p.price !== null);
+  const total = hasAllChosenPrices ? chosen.reduce((acc, p) => acc + (p.price || 0), 0) : 0;
   const phys = chosen.filter((p) => p.fmt === 'print');
   const dig = chosen.filter((p) => p.fmt !== 'print');
-  const physSum = phys.reduce((acc, p) => acc + p.price, 0);
-  const digSum = dig.reduce((acc, p) => acc + p.price, 0);
+  const physSum = phys.reduce((acc, p) => acc + (p.price || 0), 0);
+  const digSum = dig.reduce((acc, p) => acc + (p.price || 0), 0);
+
+  const bookP = getPrice('the-awkward-age-book');
+  const wbP = getPrice('the-awkward-age-workbook');
+  const courseP = getPrice('girlhood-hernext');
+  const ebookP = getPrice('the-awkward-age-ebook');
+  const growthP = getPrice('complete-growth-bundle');
+  const printP = getPrice('print-reader-bundle');
+  const digitalP = getPrice('digital-starter-bundle');
+
+  const growthSave =
+    bookP !== null && wbP !== null && courseP !== null && growthP !== null
+      ? Math.max(0, bookP + wbP + courseP - growthP)
+      : 0;
+  const printSave =
+    bookP !== null && wbP !== null && printP !== null
+      ? Math.max(0, bookP + wbP - printP)
+      : 0;
+  const digitalSave =
+    ebookP !== null && courseP !== null && digitalP !== null
+      ? Math.max(0, ebookP + courseP - digitalP)
+      : 0;
 
   let save = 0;
   let why = '';
   let tip = '';
 
   if (bundlePicks['aa-book'] && bundlePicks['aa-wb'] && bundlePicks['hernext']) {
-    save = 248;
-    why = 'Complete Growth Bundle applied (₹1,099).';
+    save = growthSave;
+    why = growthP !== null ? `Complete Growth Bundle applied (${formatInrLive(growthP)}).` : 'Complete Growth Bundle applied.';
   } else if (bundlePicks['aa-book'] && bundlePicks['aa-wb']) {
-    save = 49;
-    why = 'Print Reader Bundle applied (₹799).';
-    tip = 'Add HerNext and the combo saves ₹248 in total.';
+    save = printSave;
+    why = printP !== null ? `Print Reader Bundle applied (${formatInrLive(printP)}).` : 'Print Reader Bundle applied.';
+    if (growthSave > 0) tip = `Add HerNext and the combo saves ${formatInrLive(growthSave)} in total.`;
   } else if (bundlePicks['aa-ebook'] && bundlePicks['hernext']) {
-    save = 99;
-    why = 'Digital Starter Bundle applied (₹699).';
+    save = digitalSave;
+    why = digitalP !== null ? `Digital Starter Bundle applied (${formatInrLive(digitalP)}).` : 'Digital Starter Bundle applied.';
   } else if (bundlePicks['aa-book'] && bundlePicks['hernext']) {
-    tip = 'Add the workbook: all three together are ₹1,099 and you save ₹248.';
+    if (growthP !== null && growthSave > 0) {
+      tip = `Add the workbook: all three together are ${formatInrLive(growthP)} and you save ${formatInrLive(growthSave)}.`;
+    }
   } else if (chosen.length === 1) {
     const singleId = chosen[0].id;
-    if (singleId === 'aa-book') {
-      tip = 'Add The Awkward Age Workbook for a ₹799 combo (save ₹49), or add HerNext too for ₹1,099 (save ₹248).';
-    } else if (singleId === 'aa-wb') {
-      tip = 'Add The Awkward Age Book for a ₹799 combo (save ₹49), or add HerNext too for ₹1,099 (save ₹248).';
-    } else if (singleId === 'hernext') {
-      tip = 'Add The Awkward Age Book & Workbook to make the ₹1,099 combo and save ₹248.';
+    if (singleId === 'aa-book' && printP !== null) {
+      tip = `Add The Awkward Age Workbook for a ${formatInrLive(printP)} combo${printSave > 0 ? ` (save ${formatInrLive(printSave)})` : ''}.`;
+    } else if (singleId === 'aa-wb' && printP !== null) {
+      tip = `Add The Awkward Age Book for a ${formatInrLive(printP)} combo${printSave > 0 ? ` (save ${formatInrLive(printSave)})` : ''}.`;
+    } else if (singleId === 'hernext' && growthP !== null) {
+      tip = `Add The Awkward Age Book & Workbook to make the ${formatInrLive(growthP)} combo${growthSave > 0 ? ` and save ${formatInrLive(growthSave)}` : ''}.`;
     } else if (singleId === 'aa-ebook') {
       tip = 'Add Girlhood: HerNext (Foundation) to pair interactive reading with guided video lessons.';
     } else if (singleId === 'bb-ebook') {
@@ -161,7 +190,9 @@ export function AllProductsBundleBuilder({
                         {formatText} · ages {p.age}
                       </span>
                     </span>
-                    <span className="font-black">{formatInr(p.price)}</span>
+                    <span className="font-black">
+                      {p.price !== null ? formatInr(p.price) : ''}
+                    </span>
                   </button>
                 );
               })}

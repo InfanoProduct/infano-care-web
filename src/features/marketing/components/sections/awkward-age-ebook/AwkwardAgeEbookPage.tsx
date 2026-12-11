@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import './awkward-age-ebook.css';
+import { useShopProducts } from '@/hooks/use-shop-products';
 import { MYTH_QUESTIONS, SCENARIOS, SORT_ITEMS } from './awkward-age-ebook-data';
 import { EbookHero } from './EbookHero';
 import { EbookSteps } from './EbookSteps';
@@ -23,6 +24,11 @@ export function AwkwardAgeEbookPage() {
   const [si, setSi] = useState(0);
   const [sa, setSa] = useState<number | null>(null);
   const [stars, setStars] = useState(0);
+  const { getPrice } = useShopProducts();
+
+  const ebookPrice = getPrice('the-awkward-age-ebook');
+  const coursePrice = getPrice('girlhood-hernext');
+  const bundlePrice = getPrice('digital-starter-bundle');
 
   const handleAnswerMyth = (choice: 'myth' | 'fact') => {
     if (ma !== null) return;
@@ -57,7 +63,13 @@ export function AwkwardAgeEbookPage() {
 
   return (
     <div className="sx eb">
-      <EbookHero opt={opt} onSelectOpt={setOpt} />
+      <EbookHero
+        opt={opt}
+        onSelectOpt={setOpt}
+        ebookPrice={ebookPrice}
+        coursePrice={coursePrice}
+        bundlePrice={bundlePrice}
+      />
 
       <EbookSteps />
 
@@ -94,11 +106,21 @@ export function AwkwardAgeEbookPage() {
 
       <EbookWhatsInside />
 
-      <EbookChoosePlan opt={opt} onSelectOpt={setOpt} />
+      <EbookChoosePlan
+        opt={opt}
+        onSelectOpt={setOpt}
+        ebookPrice={ebookPrice}
+        coursePrice={coursePrice}
+        bundlePrice={bundlePrice}
+      />
 
       <EbookFAQ />
 
-      <EbookStickyBar opt={opt} />
+      <EbookStickyBar
+        opt={opt}
+        ebookPrice={ebookPrice}
+        bundlePrice={bundlePrice}
+      />
     </div>
   );
 }

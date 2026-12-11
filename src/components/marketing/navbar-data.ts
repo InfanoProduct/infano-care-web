@@ -36,27 +36,26 @@ export const NAV_CATEGORIES: NavCategory[] = [
       {
         heading: 'SHOP BY HER AGE',
         items: [
-          { title: 'Little Me · 6–8', subtitle: 'Body safety, gently', href: '/parents#age' },
-          { title: 'Getting Ready · 8–10', subtitle: 'Before the big changes', href: '/parents#age' },
-          { title: 'The Awkward Age · 10–14', subtitle: 'Periods, feelings, phones', href: '/parents#age' },
-          { title: 'My Pace · 15–18', subtitle: 'Confidence and choices', href: '/parents#age' },
+          { title: 'Little Me · 6–8', subtitle: 'Body safety, gently', href: '/parents?stage=1#age' },
+          { title: 'Getting Ready · 8–10', subtitle: 'Before the big changes', href: '/parents?stage=2#age' },
+          { title: 'The Awkward Age · 10–14', subtitle: 'Periods, feelings, phones', href: '/parents?stage=3#age' },
         ],
       },
       {
         heading: 'PRODUCTS',
         items: [
-          { title: 'The Awkward Age book', subtitle: '₹499 · 230 pages', href: '/gigi-the-awkward-age-book' },
-          { title: 'The Awkward Age eBook', subtitle: '₹299 · with activities', href: '/gigi-the-awkward-age-ebook' },
-          { title: 'GirlHood: HerNext', subtitle: 'Expert-led course · ₹499', href: '/course/girlhood-hernext' },
-          { title: 'Gigi’s Field Guide', subtitle: 'Workbook · ₹349', href: '/all-products' },
-          { title: 'My Body, My Bubble', subtitle: 'Ages 6–8', href: '/my-body-my-bubble' },
+          { title: 'The Awkward Age book', subtitle: '230 pages', href: '/gigi-the-awkward-age-book' },
+          { title: 'The Awkward Age eBook', subtitle: 'Interactive eBook', href: '/gigi-the-awkward-age-ebook' },
+          { title: 'GirlHood: HerNext', subtitle: 'Expert-led course', href: '/course/girlhood-hernext' },
+          { title: 'Gigi’s Field Guide', subtitle: '90-page workbook', href: '/all-products' },
+          { title: 'My Body, My Bubble', subtitle: 'Ages 6–10', href: '/my-body-my-bubble' },
         ],
       },
       {
         heading: 'HELP ME CHOOSE',
         items: [
           { title: 'Find her stage quiz', subtitle: '1 minute', href: '/parents/quiz' },
-          { title: 'All products & combos', subtitle: 'Save up to ₹248', href: '/all-products' },
+          { title: 'All products & combos', subtitle: 'Bundles & single items', href: '/all-products' },
           { title: 'Gifts', subtitle: 'Birthdays, nieces, friends', href: '/parents' },
           { title: 'Coming soon', subtitle: 'Reserve free', href: '/parents' },
         ],
@@ -65,7 +64,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
     feature: {
       badge: 'BEST VALUE',
       title: 'Book + Workbook + HerNext',
-      subtitle: '₹1,099 · save ₹248',
+      subtitle: 'Complete Growth Bundle',
       href: '/all-products',
       bg: '#E3DAF5',
     },

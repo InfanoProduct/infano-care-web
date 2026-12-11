@@ -134,17 +134,17 @@ export default function LessonWatchPage() {
     return () => clearInterval(interval);
   }, [playing, hasRealVideo, lesson, totalSec, speed, pauseQuestions, askedMap]);
 
-  // Handle real <video> timeupdate
+  // Handle real <video> timeupdate (only count smooth playback toward maxWatched, not seek jumps)
   const handleRealTimeUpdate = useCallback(
     (curSec: number) => {
       const prevSec = prevTimeRef.current;
-      // Only trigger breakpoint if playback advanced smoothly (< 3s jump)
-      if (curSec > prevSec && curSec - prevSec < 3) {
+      const isSmoothPlayback = curSec > prevSec && curSec - prevSec < 3;
+      if (isSmoothPlayback) {
         if (checkPauseBreakpoint(prevSec, curSec)) return;
+        setMaxWatched((m) => Math.max(m, curSec));
       }
       prevTimeRef.current = curSec;
       setT(curSec);
-      setMaxWatched((m) => Math.max(m, curSec));
     },
     [checkPauseBreakpoint]
   );
@@ -152,7 +152,6 @@ export default function LessonWatchPage() {
   const handleUserSeek = useCallback((targetSec: number) => {
     prevTimeRef.current = targetSec;
     setT(targetSec);
-    setMaxWatched((m) => Math.max(m, targetSec));
   }, []);
 
   const persistCurrentSpot = useCallback(
@@ -643,9 +642,14 @@ export default function LessonWatchPage() {
                 Next: Play {lesson.activity?.name || "Activity"} →
               </Link>
             ) : (
-              <div className="min-h-[54px] rounded-full bg-[#F6F1F4] text-[#6E5B7A] grid place-items-center font-semibold text-sm text-center px-4">
-                Play opens at 80% ({toUnlock} to go)
-              </div>
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                className="min-h-[54px] rounded-full bg-[#EADDE4] text-[#6E5B7A] flex items-center justify-center font-semibold text-sm text-center px-5 cursor-not-allowed opacity-80"
+              >
+                Next: Play {lesson.activity?.name || "Activity"} · Unlocks at 80% ({toUnlock} to go)
+              </button>
             )}
           </aside>
         </div>

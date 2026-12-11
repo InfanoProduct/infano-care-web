@@ -163,7 +163,7 @@ const FALLBACK_DIGITAL_PRODUCTS: Product[] = [
     id: "prod-my-body-my-bubble-ebook",
     slug: "my-body-my-bubble-ebook",
     title: "My Body, My Bubble eBook",
-    subtitle: "Body-safety picture story for ages 6–8",
+    subtitle: "Body-safety picture story for ages 6–10",
     description: "Tara's picture story practising No, Go, Tell with interactive activities.",
     type: "EBOOK",
     format: "DIGITAL",
@@ -190,7 +190,7 @@ export function WelcomeNoPurchaseSpace({
   const { addItem } = useCartStore();
   const { data: curriculum } = useCourseCurriculum();
 
-  const [digitalProducts, setDigitalProducts] = useState<Product[]>(FALLBACK_DIGITAL_PRODUCTS);
+  const [digitalProducts, setDigitalProducts] = useState<Product[]>([]);
 
   const [whatsappUpdates, setWhatsappUpdates] = useState<boolean>(
     Boolean(user?.marketingOptIn)
@@ -261,9 +261,12 @@ export function WelcomeNoPurchaseSpace({
   const lessonSetupHref = primaryLearner
     ? "/dashboard/courses/lesson/l1-1"
     : "/checkout?product=girlhood-hernext-foundation";
+  const courseFromDb = digitalProducts.find((p) => p.slug === "girlhood-hernext" || p.slug === "girlhood-hernext-foundation");
   const lessonCtaLabel = primaryLearner
     ? `Try Lesson 1.1 with ${primaryLearner.name}`
-    : "Unlock Girlhood: HerNext · ₹499";
+    : courseFromDb?.price
+      ? `Unlock Girlhood: HerNext · ₹${Math.round(courseFromDb.price).toLocaleString("en-IN")}`
+      : "Unlock Girlhood: HerNext";
 
   const handleUnlockProduct = (product: Product) => {
     addItem(product, 1);

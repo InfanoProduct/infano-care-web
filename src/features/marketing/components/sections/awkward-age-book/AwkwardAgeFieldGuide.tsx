@@ -6,16 +6,31 @@ import { FIELD_GUIDE_FEATURES, IMG_BASE, formatInr } from './awkward-age-data';
 interface AwkwardAgeFieldGuideProps {
   fg: boolean;
   qty: number;
+  bookPrice: number | null;
+  wbPrice: number | null;
+  bundlePrice: number | null;
   onToggleFg: () => void;
 }
 
 export function AwkwardAgeFieldGuide({
   fg,
   qty,
+  bookPrice,
+  wbPrice,
+  bundlePrice,
   onToggleFg,
 }: AwkwardAgeFieldGuideProps) {
-  const unit = fg ? 799 : 499;
-  const buyLabel = `${fg ? 'Buy both · ' : 'Buy now · '}${formatInr(unit * qty)}`;
+  const unit = fg ? bundlePrice : bookPrice;
+  const bundleSave =
+    bookPrice !== null && wbPrice !== null && bundlePrice !== null
+      ? bookPrice + wbPrice - bundlePrice
+      : null;
+  const buyLabel =
+    unit !== null
+      ? `${fg ? 'Buy both · ' : 'Buy now · '}${formatInr(unit * qty)}`
+      : fg
+        ? 'Buy both'
+        : 'Buy now';
 
   return (
     <section className="relative overflow-hidden bg-transparent py-10">
@@ -190,20 +205,24 @@ export function AwkwardAgeFieldGuide({
             </ul>
 
             <div className="bg-white rounded-[24px] p-[18px] flex flex-col gap-3 shadow-[0_16px_34px_rgba(90,35,80,0.12)]">
-              <div className="flex flex-wrap gap-2 items-center font-extrabold">
-                <span className="bg-[#FFFAF6] border-[1.5px] border-[#E9DDE6] rounded-[12px] py-1.5 px-2.5">
-                  Book ₹499
-                </span>
-                <span className="text-[#9A8AA3]">+</span>
-                <span className="bg-[#FFFAF6] border-[1.5px] border-[#E9DDE6] rounded-[12px] py-1.5 px-2.5">
-                  Field Guide ₹349
-                </span>
-                <span className="text-[#9A8AA3]">=</span>
-                <span className="text-[26px] font-black">₹799</span>
-                <span className="bg-[#D4EFE4] text-[#14523E] rounded-full py-1 px-2.5 text-[13px] font-black">
-                  save ₹49
-                </span>
-              </div>
+              {bookPrice !== null && wbPrice !== null && bundlePrice !== null && (
+                <div className="flex flex-wrap gap-2 items-center font-extrabold">
+                  <span className="bg-[#FFFAF6] border-[1.5px] border-[#E9DDE6] rounded-[12px] py-1.5 px-2.5">
+                    Book {formatInr(bookPrice)}
+                  </span>
+                  <span className="text-[#9A8AA3]">+</span>
+                  <span className="bg-[#FFFAF6] border-[1.5px] border-[#E9DDE6] rounded-[12px] py-1.5 px-2.5">
+                    Field Guide {formatInr(wbPrice)}
+                  </span>
+                  <span className="text-[#9A8AA3]">=</span>
+                  <span className="text-[26px] font-black">{formatInr(bundlePrice)}</span>
+                  {bundleSave !== null && bundleSave > 0 && (
+                    <span className="bg-[#D4EFE4] text-[#14523E] rounded-full py-1 px-2.5 text-[13px] font-black">
+                      save {formatInr(bundleSave)}
+                    </span>
+                  )}
+                </div>
+              )}
 
               <div className="flex gap-2.5 flex-wrap">
                 <button

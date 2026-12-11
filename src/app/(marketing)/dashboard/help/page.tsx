@@ -432,7 +432,7 @@ export default function ParentHelpPage() {
           <section className="bg-white border border-[#F1E4E8] rounded-[24px] p-5 flex flex-col gap-3 shadow-2xs">
             <h2 className="m-0 text-lg font-bold text-[#3D2C4A]">Talk to a real person</h2>
             <a
-              href="https://wa.me/919243019243"
+              href="https://wa.me/919380228388"
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-3 bg-[#EAF7F1] hover:bg-[#D4EFE4] rounded-2xl p-3.5 text-[#3D2C4A] transition-colors"

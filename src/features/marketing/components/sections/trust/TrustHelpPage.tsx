@@ -266,12 +266,12 @@ export function TrustHelpPage() {
                 Message our team
               </Link>
               <a
-                href="https://wa.me/919243019243"
+                href="https://wa.me/919380228388"
                 target="_blank"
                 rel="noreferrer"
                 className="rounded-full bg-white/12 px-5 py-2.5 text-center text-[13.5px] font-bold text-white transition hover:bg-white/20"
               >
-                WhatsApp +91 92430 19243
+                WhatsApp +91 9380228388
               </a>
             </div>
           </div>

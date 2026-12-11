@@ -331,7 +331,7 @@ export function TrustReportPage() {
             <p className="mt-2.5 text-[13.5px] leading-[1.6] text-[#4E445A]">
               Email: <strong>connect@infano.care</strong>
               <br />
-              Phone: <strong>+91 92430 19243</strong>
+              Phone: <strong>+91 9380228388</strong>
               <br />
               Registered office: Naya Raipur, Chhattisgarh
             </p>

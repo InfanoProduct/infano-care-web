@@ -6,9 +6,22 @@ import { CHOOSE_CARDS, formatInr } from './awkward-age-ebook-data';
 interface EbookChoosePlanProps {
   opt: number;
   onSelectOpt: (idx: number) => void;
+  ebookPrice: number | null;
+  coursePrice: number | null;
+  bundlePrice: number | null;
 }
 
-export function EbookChoosePlan({ opt, onSelectOpt }: EbookChoosePlanProps) {
+export function EbookChoosePlan({
+  opt,
+  onSelectOpt,
+  ebookPrice,
+  coursePrice,
+  bundlePrice,
+}: EbookChoosePlanProps) {
+  const separateSum =
+    ebookPrice !== null && coursePrice !== null ? ebookPrice + coursePrice : null;
+  const bundleSave =
+    separateSum !== null && bundlePrice !== null ? separateSum - bundlePrice : null;
   return (
     <section className="relative overflow-hidden bg-transparent py-[72px]">
       {/* Decorative shapes */}
@@ -79,8 +92,16 @@ export function EbookChoosePlan({ opt, onSelectOpt }: EbookChoosePlanProps) {
                   ))}
                 </ul>
                 <div className="mt-auto flex items-baseline gap-2.5 flex-wrap">
-                  <span className="text-[40px] font-black">{formatInr(card.price)}</span>
-                  <span className="text-[14px] font-extrabold text-[#24735A]">{card.save}</span>
+                  {(i === 1 ? bundlePrice : ebookPrice) !== null && (
+                    <span className="text-[40px] font-black">
+                      {formatInr((i === 1 ? bundlePrice : ebookPrice) as number)}
+                    </span>
+                  )}
+                  <span className="text-[14px] font-extrabold text-[#24735A]">
+                    {i === 1 && separateSum !== null && bundleSave !== null && bundleSave > 0
+                      ? `Separately ${formatInr(separateSum)} · save ${formatInr(bundleSave)}`
+                      : card.defaultNote}
+                  </span>
                 </div>
                 <button
                   type="button"

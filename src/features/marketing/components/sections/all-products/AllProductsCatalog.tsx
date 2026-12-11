@@ -52,7 +52,7 @@ const FORMAT_TABS: [FormatKey, string][] = [
 
 const AGE_BUTTONS: [AgeFilter, string][] = [
   ['all', 'All'],
-  ['6–8', '6–8'],
+  ['6–10', '6–10'],
   ['10–14', '10–14'],
 ];
 
@@ -285,7 +285,7 @@ export function AllProductsCatalog({
 
   let items = products.filter(
     (p) => (formatFilter === 'all' || formatFilter === p.fmt) && ageOk(p)
-  ).sort((a, b) => (sortMode === 1 ? a.price - b.price : a.rank - b.rank));
+  ).sort((a, b) => (sortMode === 1 ? (a.price ?? 0) - (b.price ?? 0) : a.rank - b.rank));
 
   if (formatFilter === 'combo') items = [];
 
@@ -421,9 +421,9 @@ export function AllProductsCatalog({
                     ? 'Added ✓'
                     : (digital
                         ? p.fmt === 'course'
-                          ? 'Start the course · '
-                          : 'Buy & read now · '
-                        : 'Add to cart · ') + formatInr(p.price);
+                          ? 'Start the course'
+                          : 'Buy & read now'
+                        : 'Add to cart') + (p.price !== null ? ` · ${formatInr(p.price)}` : '');
 
                 const addBtnClass = soon
                   ? reserved
@@ -583,7 +583,11 @@ export function AllProductsCatalog({
                         <div className="flex flex-col">
                           <span className="flex items-baseline gap-1.5">
                             <span className="text-[30px] font-black leading-none">
-                              {(soon ? 'Expected ' : '') + formatInr(p.price)}
+                              {p.price !== null
+                                ? (soon ? 'Expected ' : '') + formatInr(p.price)
+                                : soon
+                                  ? 'Coming soon'
+                                  : '—'}
                             </span>
                           </span>
                           <span className="text-[12px] font-bold text-[#6E5B7A]">
@@ -660,7 +664,9 @@ export function AllProductsCatalog({
 
               <div className="grid grid-cols-[repeat(auto-fit,minmax(360px,1fr))] gap-[26px]">
                 {combos.map((combo) => {
-                  const sep = combo.items.reduce((acc, id) => acc + (byId[id]?.price || 0), 0);
+                  const sep = combo.items.reduce((acc, id) => acc + (byId[id]?.price ?? 0), 0);
+                  const hasComboPrice = combo.price !== null;
+                  const comboSave = hasComboPrice && sep > (combo.price ?? 0) ? sep - (combo.price ?? 0) : 0;
                   const added = !!addedIds[combo.id] || !!addedIds[combo.slug];
 
                   return (
@@ -682,16 +688,18 @@ export function AllProductsCatalog({
                         </span>
                       )}
 
-                      <span className="stamp absolute top-4 right-4 w-[96px] h-[96px] rounded-full bg-white border-[3px] border-dashed border-[#2F7F62] text-[#2F7F62] grid place-items-center text-center leading-[1.05]">
-                        <span>
-                          <span className="block text-[11px] font-black tracking-[0.1em]">
-                            YOU SAVE
-                          </span>
-                          <span className="block text-[24px] font-black">
-                            {formatInr(sep - combo.price)}
+                      {comboSave > 0 && (
+                        <span className="stamp absolute top-4 right-4 w-[96px] h-[96px] rounded-full bg-white border-[3px] border-dashed border-[#2F7F62] text-[#2F7F62] grid place-items-center text-center leading-[1.05]">
+                          <span>
+                            <span className="block text-[11px] font-black tracking-[0.1em]">
+                              YOU SAVE
+                            </span>
+                            <span className="block text-[24px] font-black">
+                              {formatInr(comboSave)}
+                            </span>
                           </span>
                         </span>
-                      </span>
+                      )}
 
                       <div className="flex gap-[18px] items-center pr-[100px] flex-wrap">
                         <div className="flex items-end pl-[14px]">
@@ -762,7 +770,9 @@ export function AllProductsCatalog({
                                         ? 'eBook'
                                         : 'HerNext'}
                                 </span>
-                                {formatInr(byId[itemId]?.price || 0)}
+                                {byId[itemId]?.price !== null && byId[itemId]?.price !== undefined
+                                  ? formatInr(byId[itemId].price as number)
+                                  : '—'}
                               </span>
                               {idx < combo.items.length - 1 && (
                                 <span className="font-black text-[#9A8AA3] text-xs">+</span>
@@ -785,12 +795,12 @@ export function AllProductsCatalog({
                               BUNDLE PRICE
                             </span>
                             <span className="text-[36px] font-black leading-none text-[#2D1E36]">
-                              {formatInr(combo.price)}
+                              {combo.price !== null ? formatInr(combo.price) : '—'}
                             </span>
                           </div>
-                          {sep > combo.price && (
+                          {comboSave > 0 && (
                             <span className="inline-flex items-center rounded-full bg-white/90 px-3 py-1 text-[12px] font-extrabold text-[#2F7F62]">
-                              Save {formatInr(sep - combo.price)}
+                              Save {formatInr(comboSave)}
                             </span>
                           )}
                         </div>
@@ -802,7 +812,11 @@ export function AllProductsCatalog({
                             added ? 'bg-[#2F7F62]' : 'bg-[#C2456A]'
                           }`}
                         >
-                          {added ? 'Added to Cart ✓' : `Add combo · ${formatInr(combo.price)}`}
+                          {added
+                            ? 'Added to Cart ✓'
+                            : combo.price !== null
+                              ? `Add combo · ${formatInr(combo.price)}`
+                              : 'Add combo'}
                         </button>
                       </div>
                     </article>
@@ -813,18 +827,28 @@ export function AllProductsCatalog({
           )}
 
           {/* Floating Cart / Offer Widget */}
-          <FloatingCartOfferWidget
-            offer={{
-              badgeText: 'Best Value · Save ₹248',
-              title: 'Complete Growth Bundle',
-              ctaLabel: `Add · ${formatInr(combos.find((c) => c.slug === 'complete-growth-bundle')?.price ?? 1099)}`,
-              images: [
-                { src: `${IMG_BASE}/cover-aa.webp`, alt: 'The Awkward Age Book' },
-                { src: `${IMG_BASE}/hernext-screen.webp`, alt: 'Girlhood: HerNext' },
-              ],
-              onAdd: () => onAddCombo('complete-growth-bundle'),
-            }}
-          />
+          {(() => {
+            const growthCombo = combos.find((c) => c.slug === 'complete-growth-bundle');
+            const growthPrice = growthCombo?.price ?? null;
+            const growthSep = growthCombo
+              ? growthCombo.items.reduce((acc, id) => acc + (byId[id]?.price ?? 0), 0)
+              : 0;
+            const growthSave = growthPrice !== null && growthSep > growthPrice ? growthSep - growthPrice : 0;
+            return (
+              <FloatingCartOfferWidget
+                offer={{
+                  badgeText: growthSave > 0 ? `Best Value · Save ${formatInr(growthSave)}` : 'Best Value Bundle',
+                  title: 'Complete Growth Bundle',
+                  ctaLabel: growthPrice !== null ? `Add · ${formatInr(growthPrice)}` : 'Add to cart',
+                  images: [
+                    { src: `${IMG_BASE}/cover-aa.webp`, alt: 'The Awkward Age Book' },
+                    { src: `${IMG_BASE}/hernext-screen.webp`, alt: 'Girlhood: HerNext' },
+                  ],
+                  onAdd: () => onAddCombo('complete-growth-bundle'),
+                }}
+              />
+            );
+          })()}
         </div>
       </section>
     </>

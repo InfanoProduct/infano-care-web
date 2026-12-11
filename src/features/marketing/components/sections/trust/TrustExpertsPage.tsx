@@ -134,58 +134,82 @@ export function TrustExpertsPage() {
         </div>
       </section>
 
-      {/* 5-card Expert Council Grid */}
-      <section id="council" className="mx-auto max-w-[1160px] px-6 py-14">
-        <span className="font-handwriting block text-[22px] font-semibold text-[#B23E60]">
-          who reviews our work
-        </span>
-        <h2
-          className="mt-1 text-[32px] font-bold text-[#2E2240]"
-          style={{ fontFamily: 'Fraunces, Georgia, serif' }}
-        >
-          The Infano Expert Council
-        </h2>
+      {/* Auto-scrolling Expert Council Carousel */}
+      <section id="council" className="py-14 overflow-hidden">
+        <div className="mx-auto max-w-[1160px] px-6">
+          <span className="font-handwriting block text-[22px] font-semibold text-[#B23E60]">
+            who reviews our work
+          </span>
+          <h2
+            className="mt-1 text-[32px] font-bold text-[#2E2240]"
+            style={{ fontFamily: 'Fraunces, Georgia, serif' }}
+          >
+            The Infano Expert Council
+          </h2>
+        </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {EXPERTS.map((ex) => (
-            <article
-              key={ex.name}
-              className="lift2 flex flex-col justify-between rounded-[24px] border border-[#E7E1D7] bg-white p-7 shadow-[0_12px_30px_rgba(46,34,64,0.06)]"
-            >
-              <div>
-                <div className="flex items-center gap-4">
-                  <span
-                    className="h-16 w-16 shrink-0 overflow-hidden rounded-full border-4 border-white shadow-[0_8px_20px_rgba(46,34,64,0.12)]"
-                    style={{ background: ex.bg }}
-                  >
-                    <img
-                      src={ex.imageSrc}
-                      alt={ex.name}
-                      style={{ objectPosition: ex.objectPosition }}
-                      className="h-full w-full object-cover"
-                    />
-                  </span>
-                  <div>
-                    <h3
-                      className="text-[21px] font-bold text-[#2E2240]"
-                      style={{ fontFamily: 'Fraunces, Georgia, serif' }}
+        <style>{`
+          @keyframes infano-experts-scroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+          }
+          .experts-marquee-track {
+            display: flex;
+            width: max-content;
+            gap: 24px;
+            animation: infano-experts-scroll 34s linear infinite;
+          }
+          .experts-marquee:hover .experts-marquee-track {
+            animation-play-state: paused;
+          }
+        `}</style>
+
+        <div className="experts-marquee relative mt-8 overflow-hidden py-3">
+          <div className="experts-marquee-track px-6">
+            {[...EXPERTS, ...EXPERTS].map((ex, idx) => (
+              <article
+                key={`${ex.name}-${idx}`}
+                className="lift2 flex w-[340px] sm:w-[370px] shrink-0 flex-col justify-between rounded-[26px] border border-[#E7E1D7] bg-white p-7 shadow-[0_12px_30px_rgba(46,34,64,0.06)]"
+              >
+                <div>
+                  <div className="flex items-center gap-4">
+                    <span
+                      className="h-20 w-20 shrink-0 overflow-hidden rounded-full border-4 border-white shadow-[0_8px_20px_rgba(46,34,64,0.12)]"
+                      style={{ background: ex.bg }}
                     >
-                      {ex.name}
-                    </h3>
-                    <p className="text-[13px] font-bold text-[#C2456A]">{ex.role}</p>
-                    <p className="text-[12px] text-[#6E6478]">{ex.specialty}</p>
+                      <img
+                        src={ex.imageSrc}
+                        alt={ex.name}
+                        style={{ objectPosition: ex.objectPosition }}
+                        className="h-full w-full object-cover"
+                      />
+                    </span>
+                    <div className="min-w-0">
+                      <h3
+                        className="text-[21px] font-bold text-[#2E2240] leading-tight"
+                        style={{ fontFamily: 'Fraunces, Georgia, serif' }}
+                      >
+                        {ex.name}
+                      </h3>
+                      <p className="mt-0.5 text-[13px] font-bold text-[#C2456A]">{ex.role}</p>
+                      <p className="text-[12px] font-medium text-[#6E6478]">{ex.specialty}</p>
+                    </div>
                   </div>
-                </div>
-              </div>
 
-              <div className="mt-6 rounded-[16px] border border-[#EFE9E1] bg-[#FBF8F6] p-4">
-                <span className="block text-[11px] font-extrabold tracking-[0.12em] text-[#7A7185] uppercase">
-                  Reviews:
-                </span>
-                <p className="mt-1 text-[14px] font-semibold text-[#2E2240]">{ex.reviews}</p>
-              </div>
-            </article>
-          ))}
+                  <p className="mt-5 text-[14px] leading-[1.6] text-[#4A3A57] italic">
+                    &ldquo;{ex.quote}&rdquo;
+                  </p>
+                </div>
+
+                <div className="mt-5 rounded-[16px] border border-[#EFE9E1] bg-[#FBF8F6] p-4">
+                  <span className="block text-[11px] font-extrabold tracking-[0.12em] text-[#7A7185] uppercase">
+                    Reviews:
+                  </span>
+                  <p className="mt-1 text-[14px] font-semibold text-[#2E2240]">{ex.reviews}</p>
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 

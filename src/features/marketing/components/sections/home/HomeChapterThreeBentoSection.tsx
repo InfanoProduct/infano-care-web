@@ -1,7 +1,17 @@
+'use client';
+
 import Link from 'next/link';
+import { useShopProducts, formatInrLive } from '@/hooks/use-shop-products';
 import { EXPERTS_LIST } from './home-data';
 
 export function HomeChapterThreeBentoSection() {
+  const { getPrice } = useShopProducts();
+  const hernextPrice = formatInrLive(getPrice('girlhood-hernext'));
+  const bookPrice = formatInrLive(getPrice('the-awkward-age-book'));
+  const ebookPrice = formatInrLive(getPrice('the-awkward-age-ebook'));
+  const wbPrice = formatInrLive(getPrice('the-awkward-age-workbook'));
+  const printBundlePrice = formatInrLive(getPrice('print-reader-bundle'));
+  const bubblePrice = formatInrLive(getPrice('my-body-my-bubble-ebook'));
   return (
     <section className="relative overflow-hidden bg-white py-24">
       <span
@@ -93,7 +103,7 @@ export function HomeChapterThreeBentoSection() {
               </div>
 
               <span className="self-start bg-[#3D2C4A] text-white rounded-full px-3 py-1 text-[12px] font-extrabold">
-                ₹499 launch price · lifetime access
+                {hernextPrice ? `${hernextPrice} launch price · lifetime access` : 'Lifetime access'}
               </span>
             </div>
           </Link>
@@ -104,7 +114,7 @@ export function HomeChapterThreeBentoSection() {
             className="hm-bento md:col-span-2 relative overflow-hidden bg-[#E3DAF5] rounded-[32px] p-[26px] no-underline text-[#3D2C4A] flex flex-col gap-2 min-h-[260px]"
           >
             <span className="relative z-10 self-start bg-white text-[#5A4385] rounded-full px-3 py-[3px] text-[12px] font-black tracking-[0.08em]">
-              BOOK · ₹499
+              {bookPrice ? `BOOK · ${bookPrice}` : 'BOOK'}
             </span>
             <strong className="relative z-10 font-fraunces text-[30px] leading-[1.05] max-w-[340px]">
               The Awkward Age
@@ -130,7 +140,7 @@ export function HomeChapterThreeBentoSection() {
             className="hm-bento relative overflow-hidden bg-[#D8ECF8] rounded-[32px] p-[26px] no-underline text-[#3D2C4A] flex flex-col gap-2 min-h-[260px]"
           >
             <span className="relative z-10 self-start bg-white text-[#2F6494] rounded-full px-3 py-[3px] text-[12px] font-black tracking-[0.08em]">
-              eBOOK · ₹299
+              {ebookPrice ? `eBOOK · ${ebookPrice}` : 'eBOOK'}
             </span>
             <strong className="relative z-10 font-fraunces text-[30px] leading-[1.05]">
               Read it. Play it.
@@ -147,7 +157,7 @@ export function HomeChapterThreeBentoSection() {
             className="hm-bento relative overflow-hidden bg-[#FFF4C7] rounded-[32px] p-[26px] no-underline text-[#3D2C4A] flex flex-col gap-2 min-h-[260px]"
           >
             <span className="relative z-10 self-start bg-white text-[#7A5A10] rounded-full px-3 py-[3px] text-[12px] font-black tracking-[0.08em]">
-              WORKBOOK · ₹349
+              {wbPrice ? `WORKBOOK · ${wbPrice}` : 'WORKBOOK'}
             </span>
             <strong className="relative z-10 font-fraunces text-[30px] leading-[1.05]">
               Gigi’s Field Guide
@@ -155,7 +165,9 @@ export function HomeChapterThreeBentoSection() {
             <span className="relative z-10 text-[15px]">
               90 pages she writes, draws and sticks in.
             </span>
-            <span className="relative z-10 mt-auto font-black text-[#7A5A10]">Pair it ₹799 →</span>
+            <span className="relative z-10 mt-auto font-black text-[#7A5A10]">
+              {printBundlePrice ? `Pair it ${printBundlePrice} →` : 'Pair with the book →'}
+            </span>
           </Link>
 
           {/* My Body, My Bubble */}
@@ -164,7 +176,7 @@ export function HomeChapterThreeBentoSection() {
             className="hm-bento md:col-span-2 relative overflow-hidden bg-[#FFE3CC] rounded-[32px] p-[26px] no-underline text-[#3D2C4A] flex flex-col gap-2 min-h-[260px]"
           >
             <span className="relative z-10 self-start bg-white text-[#9A4A16] rounded-full px-3 py-[3px] text-[12px] font-black tracking-[0.08em]">
-              AGES 6–8 · eBOOK ₹199
+              {bubblePrice ? `AGES 6–10 · eBOOK ${bubblePrice}` : 'AGES 6–10 · eBOOK'}
             </span>
             <strong className="relative z-10 font-fraunces text-[30px] leading-[1.05] max-w-[340px]">
               My Body, My Bubble

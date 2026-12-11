@@ -1005,7 +1005,7 @@ export default function CourseCheckoutFlow() {
                 <strong>Need a hand?</strong> We reply on WhatsApp within minutes.
               </span>
               <a
-                href="https://wa.me/919243019243"
+                href="https://wa.me/919380228388"
                 target="_blank"
                 rel="noreferrer"
                 className="px-3.5 py-1.5 bg-[#3D2C4A] text-white rounded-full font-bold text-xs"
@@ -1045,7 +1045,7 @@ export default function CourseCheckoutFlow() {
               </div>
 
               <a
-                href="https://wa.me/919243019243"
+                href="https://wa.me/919380228388"
                 target="_blank"
                 rel="noreferrer"
                 className="hidden sm:inline-flex text-xs sm:text-sm font-bold text-[#A8365A] hover:text-[#7E2343]"

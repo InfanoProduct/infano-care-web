@@ -73,9 +73,6 @@ export function HomeHeroSection() {
       ))}
 
       {/* Decorative Floating Shapes */}
-      <svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" className="pointer-events-none absolute left-[21%] top-[55%] opacity-55">
-        <circle cx="12" cy="12" r="9" fill="none" stroke="#C2456A" strokeWidth="2.5" />
-      </svg>
       <svg aria-hidden="true" width="29" height="29" viewBox="0 0 24 24" className="pointer-events-none absolute left-[81%] top-[38%] opacity-55">
         <path d="M12 2l2.6 6.4L21 9l-5 4.2L17.5 20 12 16.6 6.5 20 8 13.2 3 9l6.4-.6z" fill="#8E73C9" />
       </svg>
@@ -134,13 +131,7 @@ export function HomeHeroSection() {
             </span>
 
             <h1
-              className={`m-0 -mt-2.5 font-black tracking-[-0.02em] text-[#3D2C4A] transition-all duration-500 delay-75 ${
-                isHer
-                  ? 'text-[44px] sm:text-[62px] xl:text-[74px] leading-[0.98]'
-                  : 'text-[34px] sm:text-[46px] xl:text-[54px] leading-[1.04]'
-              } ${
-                fading ? 'opacity-0 translate-y-2.5' : 'opacity-100 translate-y-0'
-              }`}
+              className="m-0 -mt-2.5 font-black tracking-[-0.02em] text-[#3D2C4A] text-[34px] sm:text-[46px] xl:text-[54px] leading-[1.04]"
             >
               {isHer ? 'Growing up is weird.' : 'The talks you want to have.'}
               <br />

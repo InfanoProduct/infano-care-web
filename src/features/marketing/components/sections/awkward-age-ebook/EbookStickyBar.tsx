@@ -3,10 +3,13 @@ import { EBOOK_OPTIONS, formatInr } from './awkward-age-ebook-data';
 
 interface EbookStickyBarProps {
   opt: number;
+  ebookPrice: number | null;
+  bundlePrice: number | null;
 }
 
-export function EbookStickyBar({ opt }: EbookStickyBarProps) {
+export function EbookStickyBar({ opt, ebookPrice, bundlePrice }: EbookStickyBarProps) {
   const cur = EBOOK_OPTIONS[opt];
+  const curPrice = opt === 1 ? bundlePrice : ebookPrice;
 
   return (
     <div className="sticky bottom-4 z-[25] flex justify-center pointer-events-none px-4 pb-6">
@@ -15,9 +18,9 @@ export function EbookStickyBar({ opt }: EbookStickyBarProps) {
           <path d="M13 2L4 14h7l-1 8 9-12h-7z" />
         </svg>
         <span className="hidden sm:inline font-extrabold">{cur.title}</span>
-        <span className="font-black">{formatInr(cur.price)}</span>
+        {curPrice !== null && <span className="font-black">{formatInr(curPrice)}</span>}
         <Link
-          href="/checkout?product=the-awkward-age-ebook"
+          href={`/checkout?product=${opt === 1 ? 'digital-starter-bundle' : 'the-awkward-age-ebook'}`}
           className="min-h-[46px] px-5 rounded-full bg-[#C2456A] !text-white font-extrabold no-underline inline-flex items-center"
         >
           Buy &amp; read now

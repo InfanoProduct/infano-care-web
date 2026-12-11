@@ -136,7 +136,7 @@ export function TrustContactPage() {
       setReferenceId(`${currentTab.prefix}-${randomCode}`);
       setMessage('');
     } catch {
-      setError('Could not send right now. Please WhatsApp +91 92430 19243 or email connect@infano.care.');
+      setError('Could not send right now. Please WhatsApp +91 9380228388 or email connect@infano.care.');
     } finally {
       setSubmitting(false);
     }
@@ -190,7 +190,7 @@ export function TrustContactPage() {
       <section className="mx-auto -mt-10 max-w-[1160px] px-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <a
-            href="https://wa.me/919243019243"
+            href="https://wa.me/919380228388"
             target="_blank"
             rel="noreferrer"
             className="lift2 rounded-[22px] border border-[#E7E1D7] bg-white p-5 shadow-[0_12px_28px_rgba(46,34,64,0.07)]"
@@ -199,7 +199,7 @@ export function TrustContactPage() {
               FASTEST
             </span>
             <h2 className="mt-2.5 text-[17px] font-bold text-[#2E2240]">WhatsApp us</h2>
-            <p className="mt-1 text-[13px] text-[#5B5266]">+91 92430 19243</p>
+            <p className="mt-1 text-[13px] text-[#5B5266]">+91 9380228388</p>
           </a>
 
           <a

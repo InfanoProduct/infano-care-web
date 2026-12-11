@@ -73,7 +73,7 @@ function OnboardingWizard() {
 
   const videoPlayerRef = useRef<HlsCourseVideoPlayerHandle | null>(null);
   const [welcomeVideoSrc, setWelcomeVideoSrc] = useState<string | null>(null);
-  const [welcomePoster, setWelcomePoster] = useState<string>('/course_hero_girls.png');
+  const [welcomePoster] = useState<string>('/img/onboarding-welcome-thumb.jpg');
   const [welcomeDurationSec, setWelcomeDurationSec] = useState<number>(40);
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [videoTime, setVideoTime] = useState(0);
@@ -95,10 +95,6 @@ function OnboardingWizard() {
         const rawUrl = previewLesson?.video?.url?.trim() || '';
         if (rawUrl) {
           setWelcomeVideoSrc(rawUrl.startsWith('/uploads') ? getImageUrl(rawUrl) : rawUrl);
-        }
-        const rawPoster = previewLesson?.video?.poster_image?.trim() || '';
-        if (rawPoster && (rawPoster.startsWith('http') || rawPoster.startsWith('/'))) {
-          setWelcomePoster(rawPoster.startsWith('/uploads') ? getImageUrl(rawPoster) : rawPoster);
         }
         if (previewLesson?.video?.duration_seconds) {
           setWelcomeDurationSec(Math.min(Number(previewLesson.video.duration_seconds), 60));
@@ -361,7 +357,7 @@ function OnboardingWizard() {
     router.push('/dashboard/parent');
   };
 
-  const stepTitles = ['Welcome & Consent', 'Her Profile', 'Your Parent Space'];
+  const stepTitles = ['Welcome & Consent', 'Her Profile', 'Parent Space'];
 
   if (!isAuthenticated || (alreadyOnboarded && step !== 4)) {
     return null;
@@ -780,7 +776,7 @@ function OnboardingWizard() {
             <div className="md:col-span-5 flex flex-col gap-4">
               <div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight text-[#3D2C4A] m-0">
-                  Your parent space
+                  Parent space
                 </h1>
                 <p className="text-xs sm:text-sm text-[#5E4B6B] mt-1 m-0">
                   Set your PIN and WhatsApp preferences.
@@ -1007,24 +1003,6 @@ function OnboardingWizard() {
                 </div>
               </fieldset>
 
-              {/* Parent Guide Download Card */}
-              <div className="bg-[#FFF4C7] rounded-2xl p-4 flex items-center gap-3.5 shadow-2xs">
-                <FileText size={26} className="text-[#A87910] shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <strong className="block text-xs sm:text-sm font-bold text-[#3D2C4A]">
-                    Parent Companion Guide · Chapter 1
-                  </strong>
-                  <span className="text-xs text-[#5E4B6B]">Read before you watch together. PDF, [2 MB]</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => toast.success('Saving Companion Guide PDF...')}
-                  className="px-4 py-2 rounded-full border-2 border-[#3D2C4A] bg-white text-xs font-bold text-[#3D2C4A] hover:bg-[#3D2C4A] hover:text-white transition-colors cursor-pointer shrink-0"
-                >
-                  Save PDF
-                </button>
-              </div>
-
               {/* Finish Setup Button */}
               <div className="pt-2 flex flex-col gap-1.5">
                 <button
@@ -1050,35 +1028,13 @@ function OnboardingWizard() {
         ══════════════════════════════════════════════════════════════════════ */}
         {step === 4 && (
           <div className="bg-[#E3DAF5] rounded-[36px] md:rounded-[44px] p-6 sm:p-10 md:p-14 flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12 shadow-2xl relative overflow-hidden">
-            {/* Left Side: Gigi holding phone Illustration */}
+            {/* Left Side: Gigi Illustration */}
             <div className="flex flex-col items-center shrink-0">
-              <svg
-                width="220"
-                height="260"
-                viewBox="0 0 160 190"
-                role="img"
-                aria-label="Gigi holding phone"
-                className="md:w-[260px] md:h-[300px]"
-              >
-                <circle cx="80" cy="52" r="34" fill="#3D2C4A" />
-                <circle cx="50" cy="28" r="11" fill="#3D2C4A" />
-                <circle cx="110" cy="28" r="11" fill="#3D2C4A" />
-                <circle cx="113" cy="22" r="5" fill="#F4A3B4" />
-                <circle cx="80" cy="58" r="25" fill="#D9A07E" />
-                <path d="M55 51 C 60 32, 100 32, 105 51 C 96 43, 66 43, 55 51z" fill="#3D2C4A" />
-                <path d="M68 59 Q71 56 74 59" stroke="#3D2C4A" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                <path d="M86 59 Q89 56 92 59" stroke="#3D2C4A" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                <circle cx="64" cy="67" r="4" fill="#F08FA6" opacity="0.6" />
-                <circle cx="96" cy="67" r="4" fill="#F08FA6" opacity="0.6" />
-                <path d="M72 69 Q80 78 88 69" stroke="#3D2C4A" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                <path d="M48 190 C 50 112, 64 90, 80 90 C 96 90, 110 112, 112 190z" fill="#F9D5D3" />
-                <path d="M56 116 C 60 132, 66 140, 72 144" stroke="#D9A07E" strokeWidth="9" fill="none" strokeLinecap="round" />
-                <path d="M104 116 C 100 132, 94 140, 88 144" stroke="#D9A07E" strokeWidth="9" fill="none" strokeLinecap="round" />
-                <rect x="62" y="118" width="36" height="58" rx="7" fill="#3D2C4A" />
-                <rect x="66" y="123" width="28" height="46" rx="4" fill="#FFFAF6" />
-                <circle cx="72" cy="146" r="6" fill="#D9A07E" />
-                <circle cx="88" cy="146" r="6" fill="#D9A07E" />
-              </svg>
+              <img
+                src="/gigi-login.png"
+                alt="Gigi waving hello"
+                className="w-[220px] sm:w-[240px] md:w-[280px] h-auto object-contain drop-shadow-md select-none"
+              />
             </div>
 
             {/* Right Side: Welcome Message & Actions */}

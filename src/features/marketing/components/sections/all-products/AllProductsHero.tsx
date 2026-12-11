@@ -1,6 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
+import { useShopProducts, formatInrLive } from '@/hooks/use-shop-products';
 import { FormatKey, IMG_BASE } from './all-products-data';
 
 interface AllProductsHeroProps {
@@ -16,6 +17,12 @@ const JUMP_PILLS: { key: FormatKey; label: string; bg: string; color: string }[]
 ];
 
 export function AllProductsHero({ counts, onPickFormat }: AllProductsHeroProps) {
+  const { getPrice } = useShopProducts();
+  const bookPrice = formatInrLive(getPrice('the-awkward-age-book'));
+  const wbPrice = formatInrLive(getPrice('the-awkward-age-workbook'));
+  const ebookPrice = formatInrLive(getPrice('the-awkward-age-ebook'));
+  const coursePrice = formatInrLive(getPrice('girlhood-hernext'));
+  const bubblePrice = formatInrLive(getPrice('my-body-my-bubble-ebook'));
   return (
     <>
       <div className="bg-[#2E2240] text-white text-[14px] font-bold text-center py-2 px-4 border-b border-white/10">
@@ -93,12 +100,14 @@ export function AllProductsHero({ counts, onPickFormat }: AllProductsHeroProps) 
                 <div className="flex gap-[18px] items-end justify-center px-2.5">
                   {/* Book 1: The Awkward Age */}
                   <div className="relative">
-                    <span
-                      className="float absolute -top-[44px] left-1/2 -ml-[30px] min-w-[60px] text-center bg-[#FFF4C7] text-[#3D2C4A] rounded-[10px] py-1 px-2.5 font-black text-[14px] whitespace-nowrap shadow-[0_6px_12px_rgba(0,0,0,0.2)]"
-                      style={{ '--r': '-6deg' } as CSSProperties}
-                    >
-                      ₹499
-                    </span>
+                    {bookPrice && (
+                      <span
+                        className="float absolute -top-[44px] left-1/2 -ml-[30px] min-w-[60px] text-center bg-[#FFF4C7] text-[#3D2C4A] rounded-[10px] py-1 px-2.5 font-black text-[14px] whitespace-nowrap shadow-[0_6px_12px_rgba(0,0,0,0.2)]"
+                        style={{ '--r': '-6deg' } as CSSProperties}
+                      >
+                        {bookPrice}
+                      </span>
+                    )}
                     <span aria-hidden="true" className="absolute -top-[18px] left-1/2 w-[2px] h-[18px] bg-white/50" />
                     <div className="flex-none [perspective:900px] [filter:drop-shadow(0_16px_14px_rgba(61,44,74,0.28))]">
                       <div className="relative w-[92px] h-[127px] [transform-style:preserve-3d] [transform:rotateY(20deg)]">
@@ -130,12 +139,14 @@ export function AllProductsHero({ counts, onPickFormat }: AllProductsHeroProps) 
 
                   {/* Book 2: Field Guide Workbook */}
                   <div className="relative">
-                    <span
-                      className="float absolute -top-[44px] left-1/2 -ml-[30px] min-w-[60px] text-center bg-[#FFF4C7] text-[#3D2C4A] rounded-[10px] py-1 px-2.5 font-black text-[14px] whitespace-nowrap shadow-[0_6px_12px_rgba(0,0,0,0.2)]"
-                      style={{ '--r': '5deg' } as CSSProperties}
-                    >
-                      ₹349
-                    </span>
+                    {wbPrice && (
+                      <span
+                        className="float absolute -top-[44px] left-1/2 -ml-[30px] min-w-[60px] text-center bg-[#FFF4C7] text-[#3D2C4A] rounded-[10px] py-1 px-2.5 font-black text-[14px] whitespace-nowrap shadow-[0_6px_12px_rgba(0,0,0,0.2)]"
+                        style={{ '--r': '5deg' } as CSSProperties}
+                      >
+                        {wbPrice}
+                      </span>
+                    )}
                     <span aria-hidden="true" className="absolute -top-[18px] left-1/2 w-[2px] h-[18px] bg-white/50" />
                     <div className="flex-none [perspective:900px] [filter:drop-shadow(0_16px_14px_rgba(61,44,74,0.28))]">
                       <div className="relative w-[92px] h-[118px] [transform-style:preserve-3d] [transform:rotateY(20deg)]">
@@ -162,12 +173,14 @@ export function AllProductsHero({ counts, onPickFormat }: AllProductsHeroProps) 
 
                   {/* Tablet 1: The Awkward Age eBook */}
                   <div className="relative">
-                    <span
-                      className="float absolute -top-[44px] left-1/2 -ml-[30px] min-w-[60px] text-center bg-[#D8ECF8] text-[#3D2C4A] rounded-[10px] py-1 px-2.5 font-black text-[14px] whitespace-nowrap shadow-[0_6px_12px_rgba(0,0,0,0.2)]"
-                      style={{ '--r': '-4deg' } as CSSProperties}
-                    >
-                      ₹299
-                    </span>
+                    {ebookPrice && (
+                      <span
+                        className="float absolute -top-[44px] left-1/2 -ml-[30px] min-w-[60px] text-center bg-[#D8ECF8] text-[#3D2C4A] rounded-[10px] py-1 px-2.5 font-black text-[14px] whitespace-nowrap shadow-[0_6px_12px_rgba(0,0,0,0.2)]"
+                        style={{ '--r': '-4deg' } as CSSProperties}
+                      >
+                        {ebookPrice}
+                      </span>
+                    )}
                     <span aria-hidden="true" className="absolute -top-[18px] left-1/2 w-[2px] h-[18px] bg-white/50" />
                     <div
                       className="tilt relative w-[96px] h-[128px] flex-none rounded-[16px] bg-[#1E1530] p-[7px] shadow-[0_16px_30px_rgba(61,44,74,0.28)]"
@@ -190,12 +203,14 @@ export function AllProductsHero({ counts, onPickFormat }: AllProductsHeroProps) 
 
                   {/* Phone: HerNext Course */}
                   <div className="relative">
-                    <span
-                      className="float absolute -top-[44px] left-1/2 -ml-[30px] min-w-[60px] text-center bg-[#F7B4C3] text-[#3D2C4A] rounded-[10px] py-1 px-2.5 font-black text-[14px] whitespace-nowrap shadow-[0_6px_12px_rgba(0,0,0,0.2)]"
-                      style={{ '--r': '6deg' } as CSSProperties}
-                    >
-                      ₹499
-                    </span>
+                    {coursePrice && (
+                      <span
+                        className="float absolute -top-[44px] left-1/2 -ml-[30px] min-w-[60px] text-center bg-[#F7B4C3] text-[#3D2C4A] rounded-[10px] py-1 px-2.5 font-black text-[14px] whitespace-nowrap shadow-[0_6px_12px_rgba(0,0,0,0.2)]"
+                        style={{ '--r': '6deg' } as CSSProperties}
+                      >
+                        {coursePrice}
+                      </span>
+                    )}
                     <span aria-hidden="true" className="absolute -top-[18px] left-1/2 w-[2px] h-[18px] bg-white/50" />
                     <div
                       className="tilt relative w-[66px] h-[130px] flex-none rounded-[13px] bg-[#1E1530] p-[4px] shadow-[0_16px_30px_rgba(61,44,74,0.28)]"
@@ -211,12 +226,14 @@ export function AllProductsHero({ counts, onPickFormat }: AllProductsHeroProps) 
 
                   {/* Tablet 2: My Body, My Bubble eBook */}
                   <div className="relative">
-                    <span
-                      className="float absolute -top-[44px] left-1/2 -ml-[30px] min-w-[60px] text-center bg-[#D8ECF8] text-[#3D2C4A] rounded-[10px] py-1 px-2.5 font-black text-[14px] whitespace-nowrap shadow-[0_6px_12px_rgba(0,0,0,0.2)]"
-                      style={{ '--r': '-5deg' } as CSSProperties}
-                    >
-                      ₹199
-                    </span>
+                    {bubblePrice && (
+                      <span
+                        className="float absolute -top-[44px] left-1/2 -ml-[30px] min-w-[60px] text-center bg-[#D8ECF8] text-[#3D2C4A] rounded-[10px] py-1 px-2.5 font-black text-[14px] whitespace-nowrap shadow-[0_6px_12px_rgba(0,0,0,0.2)]"
+                        style={{ '--r': '-5deg' } as CSSProperties}
+                      >
+                        {bubblePrice}
+                      </span>
+                    )}
                     <span aria-hidden="true" className="absolute -top-[18px] left-1/2 w-[2px] h-[18px] bg-white/50" />
                     <div
                       className="tilt relative w-[148px] h-[122px] flex-none rounded-[16px] bg-[#1E1530] p-[7px] shadow-[0_16px_30px_rgba(61,44,74,0.28)]"

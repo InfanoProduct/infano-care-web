@@ -1,7 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { CHAPTERS, CHAPTER_PALETTES, IMG_BASE } from './awkward-age-data';
+import { CHAPTERS, CHAPTER_PALETTES, IMG_BASE, formatInr } from './awkward-age-data';
 
 const CHAPTER_ART = [
   '/books/awkward-age/art/p13_sA.webp',
@@ -18,6 +18,9 @@ const CHAPTER_ART = [
 interface AwkwardAgeChaptersProps {
   ch: number;
   fg: boolean;
+  bookPrice: number | null;
+  wbPrice: number | null;
+  bundlePrice: number | null;
   onSelectCh: (idx: number) => void;
   onPrevCh: () => void;
   onNextCh: () => void;
@@ -27,12 +30,21 @@ interface AwkwardAgeChaptersProps {
 export function AwkwardAgeChapters({
   ch,
   fg,
+  bookPrice,
+  wbPrice,
+  bundlePrice,
   onSelectCh,
   onPrevCh,
   onNextCh,
   onToggleFg,
 }: AwkwardAgeChaptersProps) {
   const cur = CHAPTERS[ch];
+  const bundleSave =
+    bookPrice !== null && wbPrice !== null && bundlePrice !== null
+      ? bookPrice + wbPrice - bundlePrice
+      : null;
+  const addonDelta =
+    bundlePrice !== null && bookPrice !== null ? bundlePrice - bookPrice : null;
   const [curBg, curInk] = CHAPTER_PALETTES[ch];
   const tasks = [
     `Read chapter ${ch + 1} with Gigi`,
@@ -296,18 +308,30 @@ export function AwkwardAgeChapters({
               </div>
               <span className="flex-1 min-w-0">
                 <strong className="block text-[16px]">
-                  {fg ? 'Field Guide added · bundle ₹799' : 'Add Gigi’s Field Guide workbook'}
+                  {fg
+                    ? bundlePrice !== null
+                      ? `Field Guide added · bundle ${formatInr(bundlePrice)}`
+                      : 'Field Guide added · bundle'
+                    : 'Add Gigi’s Field Guide workbook'}
                 </strong>
                 <span className="text-[13px] text-[#5E4B6B]">
                   {fg
-                    ? 'Book + workbook in one box · you save ₹49'
+                    ? bundleSave !== null && bundleSave > 0
+                      ? `Book + workbook in one box · you save ${formatInr(bundleSave)}`
+                      : 'Book + workbook in one box'
                     : '9 missions, 40 stickers, talk coupons, one for every chapter'}
                 </span>
               </span>
-              <span className="flex-none text-right">
-                <strong className="block text-[18px]">+₹300</strong>
-                <span className="text-[12px] text-[#9A8AA3] line-through">₹349</span>
-              </span>
+              {(addonDelta !== null || wbPrice !== null) && (
+                <span className="flex-none text-right">
+                  {addonDelta !== null && (
+                    <strong className="block text-[18px]">+{formatInr(addonDelta)}</strong>
+                  )}
+                  {wbPrice !== null && (
+                    <span className="text-[12px] text-[#9A8AA3] line-through">{formatInr(wbPrice)}</span>
+                  )}
+                </span>
+              )}
             </button>
           </div>
         </div>

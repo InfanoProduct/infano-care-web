@@ -5,8 +5,8 @@ import { useRegion } from '@/hooks/use-region';
 import { FAQS, PEEK_PAGES, WHY_CARDS } from './mbb-promo-data';
 
 interface MbbParentsAndBuyProps {
-  price: number;
-  mrp: number;
+  price: number | null;
+  mrp: number | null;
   busy: boolean;
   onBuy: () => void;
 }
@@ -121,7 +121,7 @@ export function MbbParentsAndBuy({ price, mrp, busy, onBuy }: MbbParentsAndBuyPr
                 }
               >
                 <img
-                  src="/my-body-my-bubble/art/p1.webp"
+                  src="/my-body-my-bubble/promo/assets/ea67e7362e48b1404a7df317e1149139.webp"
                   alt="My Body, My Bubble book cover: Tara jumping inside a big rainbow bubble with Bubbli and Jugnu"
                   className="block h-full w-full rounded-[20px] object-cover"
                 />
@@ -172,14 +172,18 @@ export function MbbParentsAndBuy({ price, mrp, busy, onBuy }: MbbParentsAndBuyPr
               </ul>
 
               <div className="flex flex-wrap items-center gap-[14px]">
-                <span
-                  className="text-[56px] font-extrabold leading-none text-[#E8574A]"
-                  style={{ fontFamily: "'Baloo 2', sans-serif" }}
-                >
-                  ₹{price}
-                </span>
+                {price !== null && (
+                  <span
+                    className="text-[56px] font-extrabold leading-none text-[#E8574A]"
+                    style={{ fontFamily: "'Baloo 2', sans-serif" }}
+                  >
+                    ₹{price}
+                  </span>
+                )}
                 <span className="flex flex-col leading-[1.25]">
-                  <span className="font-bold text-[#6E5B7A] line-through">₹{mrp}</span>
+                  {mrp !== null && (
+                    <span className="font-bold text-[#6E5B7A] line-through">₹{mrp}</span>
+                  )}
                   <span className="stamp rounded-full bg-[#FFE08A] px-[10px] py-[2px] text-[13px] font-black text-[#5A2350]">
                     Launch offer
                   </span>
@@ -193,7 +197,7 @@ export function MbbParentsAndBuy({ price, mrp, busy, onBuy }: MbbParentsAndBuyPr
                 className="shine relative flex min-h-[60px] items-center justify-center overflow-hidden rounded-full border-0 bg-[#E8574A] text-[18px] font-black text-white disabled:opacity-70"
                 style={{ boxShadow: '0 8px 0 #B83A30' }}
               >
-                {busy ? 'Opening checkout…' : `Get the eBook · ₹${price}`}
+                {busy ? 'Opening checkout…' : price !== null ? `Get the eBook · ₹${price}` : 'Get the eBook'}
               </button>
 
               <span className="text-[14px] text-[#6E5B7A]">

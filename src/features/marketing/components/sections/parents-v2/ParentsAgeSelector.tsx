@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import type { Product } from '@/services/shop.service';
 import { ReserveProductModal, type ReserveProductTarget } from '@/components/shop/ReserveProductModal';
 import { STAGES, formatInr } from './parents-data';
@@ -22,7 +23,23 @@ export function ParentsAgeSelector({
   onAddProduct,
   onOpenCart,
 }: ParentsAgeSelectorProps) {
-  const [selectedIdx, setSelectedIdx] = useState(2); // Default: Stage 3 (The Awkward Age 10-14)
+  const searchParams = useSearchParams();
+  const stageParam = searchParams.get('stage');
+  const [selectedIdx, setSelectedIdx] = useState(() => {
+    if (stageParam) {
+      const idx = STAGES.findIndex((s) => String(s.n) === stageParam);
+      if (idx >= 0) return idx;
+    }
+    return 2; // Default: Stage 3 (The Awkward Age 10-14)
+  });
+
+  useEffect(() => {
+    if (!stageParam) return;
+    const idx = STAGES.findIndex((s) => String(s.n) === stageParam);
+    if (idx >= 0) {
+      setSelectedIdx(idx);
+    }
+  }, [stageParam]);
   const [reserveTarget, setReserveTarget] = useState<ReserveProductTarget | null>(null);
   const [localReserved, setLocalReserved] = useState<Record<string, boolean>>({});
 

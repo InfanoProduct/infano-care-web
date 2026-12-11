@@ -7,6 +7,7 @@ import { ChevronDown, Menu, ShoppingBag, User, X } from 'lucide-react';
 import { useAuthStore } from '@/store/auth-store';
 import { useCartStore } from '@/store/cart-store';
 import { useRegion } from '@/hooks/use-region';
+import { useShopProducts, formatInrLive } from '@/hooks/use-shop-products';
 import { InfanoLogo } from './InfanoLogo';
 import { NAV_CATEGORIES, type NavCategory } from './navbar-data';
 
@@ -22,6 +23,30 @@ export function MarketingNavbar() {
   const { isAuthenticated } = useAuthStore();
   const { items: cartItems, openCart } = useCartStore();
   const { getLocalizedLink } = useRegion();
+  const { getPrice } = useShopProducts();
+
+  const liveNavSubtitles: Record<string, string> = (() => {
+    const book = getPrice('the-awkward-age-book');
+    const ebook = getPrice('the-awkward-age-ebook');
+    const course = getPrice('girlhood-hernext');
+    const wb = getPrice('the-awkward-age-workbook');
+    const growth = getPrice('complete-growth-bundle');
+    const map: Record<string, string> = {};
+    if (book !== null) map['The Awkward Age book'] = `${formatInrLive(book)} · 230 pages`;
+    if (ebook !== null) map['The Awkward Age eBook'] = `${formatInrLive(ebook)} · with activities`;
+    if (course !== null) map['GirlHood: HerNext'] = `Expert-led course · ${formatInrLive(course)}`;
+    if (wb !== null) map['Gigi’s Field Guide'] = `Workbook · ${formatInrLive(wb)}`;
+    if (growth !== null && book !== null && wb !== null && course !== null) {
+      const save = book + wb + course - growth;
+      if (save > 0) {
+        map['All products & combos'] = `Save up to ${formatInrLive(save)}`;
+        map['Book + Workbook + HerNext'] = `${formatInrLive(growth)} · save ${formatInrLive(save)}`;
+      } else {
+        map['Book + Workbook + HerNext'] = formatInrLive(growth);
+      }
+    }
+    return map;
+  })();
 
   if (pathname !== prevPathname) {
     setPrevPathname(pathname);
@@ -162,7 +187,7 @@ export function MarketingNavbar() {
                                     {item.title}
                                   </strong>
                                   <span className="text-[12.5px] text-[#6E5B7A]">
-                                    {item.subtitle}
+                                    {liveNavSubtitles[item.title] ?? item.subtitle}
                                   </span>
                                 </Link>
                               ))}
@@ -187,7 +212,7 @@ export function MarketingNavbar() {
                                 {category.feature.title}
                               </strong>
                               <span className="relative text-[13px] font-bold">
-                                {category.feature.subtitle}
+                                {liveNavSubtitles[category.feature.title] ?? category.feature.subtitle}
                               </span>
                               <span className="relative mt-auto pt-2 font-black text-[#A8365A]">
                                 Go →

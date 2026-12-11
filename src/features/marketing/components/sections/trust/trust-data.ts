@@ -4,6 +4,7 @@ export interface ExpertMember {
   role: string;
   specialty: string;
   reviews: string;
+  quote: string;
   bg: string;
   ink: string;
   imageSrc: string;
@@ -15,8 +16,9 @@ export const EXPERTS: ExpertMember[] = [
     initials: 'IK',
     name: 'Dr. Isha Kapoor',
     role: 'Gynaecologist',
-    specialty: 'Menstrual health specialist',
+    specialty: 'Menstrual Health Specialist',
     reviews: 'Periods, puberty and body changes',
+    quote: 'Helping young girls embrace their changing bodies with confidence and zero hesitation is my core focus.',
     bg: '#FBD3DC',
     ink: '#7A1F3D',
     imageSrc: '/home-template/img/expert-isha.webp',
@@ -25,9 +27,10 @@ export const EXPERTS: ExpertMember[] = [
   {
     initials: 'GL',
     name: 'Ms. Gazal Luthra',
-    role: 'Counselling psychologist',
+    role: 'Counselling Psychologist',
     specialty: 'Psychotherapist',
     reviews: 'Safety, boundaries and talking to parents',
+    quote: 'As a counselling psychologist, I support adolescent girls in understanding and managing their emotions during a crucial stage of their development.',
     bg: '#D4EFE4',
     ink: '#1F6B50',
     imageSrc: '/home-template/img/expert-gazal.webp',
@@ -36,9 +39,10 @@ export const EXPERTS: ExpertMember[] = [
   {
     initials: 'JM',
     name: 'Jasika Makhija',
-    role: 'Clinical nutritionist',
+    role: 'Clinical Nutritionist',
     specialty: 'Dietetics',
     reviews: 'Food, energy and growing bodies',
+    quote: 'Good nutrition is the foundation of self-confidence. I help girls build healthy relationships with food so they can shine from the inside out.',
     bg: '#FFF4C7',
     ink: '#7A5A10',
     imageSrc: '/home-template/img/expert-jasika.webp',
@@ -47,9 +51,10 @@ export const EXPERTS: ExpertMember[] = [
   {
     initials: 'SC',
     name: 'Ms. Shipra Chawla',
-    role: 'Soft-skills coach',
+    role: 'Soft-Skills Coach',
     specialty: '15+ years · 1,500+ students trained',
     reviews: 'Confidence, voice and communication',
+    quote: 'With over 15 years of experience, I have trained 1,500+ students in communication, soft skills, and life skills.',
     bg: '#D8ECF8',
     ink: '#1F4F7A',
     imageSrc: '/home-template/img/expert-shipra.webp',
@@ -95,7 +100,7 @@ export const ABOUT_TIMELINE = [
     year: 'NEXT',
     dot: '#8EBFE8',
     title: 'Every stage, 6 to 18',
-    desc: 'My Body, My Bubble for ages 6 to 8, and more books for every stage of growing up.',
+    desc: 'My Body, My Bubble for ages 6 to 10, and more books for every stage of growing up.',
   },
 ];
 
@@ -208,7 +213,7 @@ export const LEGAL_POLICIES: LegalPolicyItem[] = [
       ['Gifts', 'A gift can be refunded to the person who paid within 7 days, if it hasn’t been redeemed.'],
       ['Pre-orders and reservations', 'Reserving a coming-soon item is free. You pay only when it ships, and you can cancel any time before that.'],
       ['Cash on delivery', 'COD refunds go to your bank account or UPI ID after we receive the returned item.'],
-      ['How to ask', 'Go to Orders › Request a refund, WhatsApp +91 92430 19243 or email connect@infano.care. You get a reference number.'],
+      ['How to ask', 'Go to Orders › Request a refund, WhatsApp +91 9380228388 or email connect@infano.care. You get a reference number.'],
       ['When the money arrives', 'Refunds go back to your original payment method within 5 to 7 working days of approval. Deducted but failed payments are reversed automatically by Razorpay.'],
     ],
   },

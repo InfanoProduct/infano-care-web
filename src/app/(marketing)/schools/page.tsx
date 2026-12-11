@@ -128,7 +128,7 @@ const schoolProgramSchema = {
     "@type": "ContactPoint",
     "contactType": "admissions",
     "email": "connect@infano.care",
-    "telephone": "+91-9243019243",
+    "telephone": "+91-9380228388",
     "url": "https://infano.care/contact"
   },
   "hasCourse": [

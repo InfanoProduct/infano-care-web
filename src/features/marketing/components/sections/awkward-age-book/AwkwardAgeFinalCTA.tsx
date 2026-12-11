@@ -1,7 +1,12 @@
 import Link from 'next/link';
-import { IMG_BASE } from './awkward-age-data';
+import { IMG_BASE, formatInr } from './awkward-age-data';
 
-export function AwkwardAgeFinalCTA() {
+interface AwkwardAgeFinalCTAProps {
+  bookPrice: number | null;
+  bookMrp: number | null;
+}
+
+export function AwkwardAgeFinalCTA({ bookPrice, bookMrp }: AwkwardAgeFinalCTAProps) {
   return (
     <section className="relative overflow-hidden bg-transparent py-10">
       <div className="relative max-w-[1200px] mx-auto px-6 flex flex-col gap-8">
@@ -22,10 +27,15 @@ export function AwkwardAgeFinalCTA() {
                 href="/checkout?product=the-awkward-age-book"
                 className="min-h-[56px] px-[26px] rounded-full border-none bg-[#C2456A] !text-white font-extrabold text-[17px] no-underline inline-flex items-center justify-center gap-2"
               >
-                Get my copy · ₹499
+                {bookPrice !== null ? `Get my copy · ${formatInr(bookPrice)}` : 'Get my copy'}
               </Link>
               <span className="font-bold">
-                <span className="line-through text-[#6E5B7A]">₹998</span> · 50% off launch offer
+                {bookMrp !== null && bookPrice !== null && bookMrp > bookPrice && (
+                  <>
+                    <span className="line-through text-[#6E5B7A]">{formatInr(bookMrp)}</span> ·{' '}
+                  </>
+                )}
+                Launch offer
               </span>
             </div>
           </div>

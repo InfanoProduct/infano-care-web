@@ -29,7 +29,7 @@ export function BookHero({ book }: BookHeroProps) {
           >
             <div className="absolute inset-0 bg-primary/10 blur-[100px] rounded-full scale-90" />
             <Image
-              src="https://res.cloudinary.com/dhg6sjxug/image/upload/v1792952851/infano-assets/book-hero-Photoroom_l1llx5.webp"
+              src="/img/awkward-age-printed-hero.png"
               alt="The Awkward Age Book Bundle"
               width={912}
               height={1173}

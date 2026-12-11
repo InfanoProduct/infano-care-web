@@ -121,7 +121,7 @@ export function MbbParentsAndBuy({ price, mrp, busy, onBuy }: MbbParentsAndBuyPr
                 }
               >
                 <img
-                  src="/my-body-my-bubble/art/p1.webp"
+                  src="/my-body-my-bubble/promo/assets/ea67e7362e48b1404a7df317e1149139.webp"
                   alt="My Body, My Bubble book cover: Tara jumping inside a big rainbow bubble with Bubbli and Jugnu"
                   className="block h-full w-full rounded-[20px] object-cover"
                 />

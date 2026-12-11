@@ -92,7 +92,7 @@ export function MbbPromoPage() {
           badgeText: `Launch offer · ₹${price}`,
           title: 'My Body, My Bubble eBook',
           ctaLabel: `Add · ₹${price}`,
-          images: [{ src: '/my-body-my-bubble/art/p1.webp', alt: 'My Body, My Bubble eBook' }],
+          images: [{ src: '/my-body-my-bubble/promo/assets/ea67e7362e48b1404a7df317e1149139.webp', alt: 'My Body, My Bubble eBook' }],
           onAdd: handleAddToCart,
         }}
       />

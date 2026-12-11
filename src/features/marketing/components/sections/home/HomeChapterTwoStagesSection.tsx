@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useShopProducts, formatInrLive } from '@/hooks/use-shop-products';
 import { JOURNEY_STAGES } from './home-data';
 
 export function HomeChapterTwoStagesSection() {
   const [activeIndex, setActiveIndex] = useState(2); // Default: The Awkward Age (10–14)
+  const { getPrice } = useShopProducts();
   const stage = JOURNEY_STAGES[activeIndex] ?? JOURNEY_STAGES[2];
 
   return (
@@ -135,21 +137,27 @@ export function HomeChapterTwoStagesSection() {
             </p>
 
             <div className="flex flex-col gap-2">
-              {stage.products.map((prod) => (
-                <Link
-                  key={prod.title}
-                  href={prod.href}
-                  className="hm-lift2 flex justify-between items-center gap-2.5 bg-white/85 rounded-[16px] px-4 py-3 no-underline text-[#3D2C4A] min-h-[52px]"
-                >
-                  <span>
-                    <strong className="block">{prod.title}</strong>
-                    <span className="text-[13px] text-[#5E4B6B]">{prod.subtitle}</span>
-                  </span>
-                  <span className="font-black text-lg" style={{ color: stage.ink }}>
-                    →
-                  </span>
-                </Link>
-              ))}
+              {stage.products.map((prod) => {
+                const livePrice = 'slug' in prod && prod.slug ? getPrice(prod.slug) : null;
+                const priceLabel = formatInrLive(livePrice);
+                return (
+                  <Link
+                    key={prod.title}
+                    href={prod.href}
+                    className="hm-lift2 flex justify-between items-center gap-2.5 bg-white/85 rounded-[16px] px-4 py-3 no-underline text-[#3D2C4A] min-h-[52px]"
+                  >
+                    <span>
+                      <strong className="block">{prod.title}</strong>
+                      <span className="text-[13px] text-[#5E4B6B]">
+                        {priceLabel ? `${priceLabel} · ${prod.subtitle}` : prod.subtitle}
+                      </span>
+                    </span>
+                    <span className="font-black text-lg" style={{ color: stage.ink }}>
+                      →
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
 
             <div className="flex gap-2.5 mt-1 items-center">

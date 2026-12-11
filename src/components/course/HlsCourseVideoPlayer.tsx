@@ -613,7 +613,7 @@ export const HlsCourseVideoPlayer = forwardRef<
           </div>
         )}
 
-        {hasRealVideo && poster && !posterError && !isPlaying && currentTime < 0.5 && (
+        {poster && !posterError && !isPlaying && currentTime < 0.5 && (
           <img
             src={poster}
             alt=""

@@ -9,6 +9,7 @@ import { HlsCourseVideoPlayer } from "@/components/course/HlsCourseVideoPlayer";
 import { getImageUrl } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 import { useFamily } from "@/components/shell/family-context";
+import { useShopProducts, formatInrLive } from "@/hooks/use-shop-products";
 import { Flower } from "@/components/ui/primitives";
 import { ArrowLeft, Eye, Lock, Loader2, RotateCcw } from "lucide-react";
 
@@ -27,6 +28,7 @@ function ParentPreviewVideo({
   duration,
   hasCourse,
   learnerName,
+  coursePriceLabel,
   onUnlockCourse,
 }: {
   src: string;
@@ -34,6 +36,7 @@ function ParentPreviewVideo({
   duration: number;
   hasCourse: boolean;
   learnerName: string;
+  coursePriceLabel: string;
   onUnlockCourse: () => void;
 }) {
   const [speed, setSpeed] = useState(1);
@@ -115,7 +118,7 @@ function ParentPreviewVideo({
               onClick={onUnlockCourse}
               className="inline-flex min-h-[42px] items-center rounded-full bg-[#C2456A] hover:bg-[#A8365A] px-5 text-xs sm:text-sm font-extrabold text-white shadow-md transition"
             >
-              Unlock the course · ₹499
+              {coursePriceLabel ? `Unlock the course · ${coursePriceLabel}` : "Unlock the course"}
             </button>
             <button
               type="button"
@@ -136,6 +139,8 @@ export default function ParentLessonPreviewPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
   const { learners, selectedLearnerId } = useAuthStore();
   const family = useFamily();
+  const { getPrice } = useShopProducts();
+  const coursePriceLabel = formatInrLive(getPrice("girlhood-hernext"));
   const preview = useParentLessonPreview(lessonId);
   const { data } = preview;
 
@@ -222,6 +227,7 @@ export default function ParentLessonPreviewPage() {
                   duration={totalSec}
                   hasCourse={hasCourse}
                   learnerName={learnerName}
+                  coursePriceLabel={coursePriceLabel}
                   onUnlockCourse={() => family.openPurchase("course")}
                 />
               ) : (
@@ -315,7 +321,7 @@ export default function ParentLessonPreviewPage() {
                   style={{ fontWeight: 800 }}
                   className="min-h-[44px] px-5 rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white text-sm inline-flex items-center shadow-rose transition"
                 >
-                  Unlock full course · ₹499
+                  {coursePriceLabel ? `Unlock full course · ${coursePriceLabel}` : "Unlock full course"}
                 </button>
               ) : nextLesson ? (
                 <Link

@@ -9,6 +9,7 @@ import Script from "next/script";
 import { toast } from "react-hot-toast";
 import { useAuthStore } from "@/store/auth-store";
 import { useRegion } from "@/hooks/use-region";
+import { useShopProducts, formatInrLive } from "@/hooks/use-shop-products";
 import { apiClient } from "@/lib/api-client";
 import { getImageUrl } from "@/lib/utils";
 import {
@@ -28,6 +29,9 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
   const slugOrId = propSlugOrId || routeSlugOrId;
   const { token, isAuthenticated } = useAuthStore();
   const { currencyCode } = useRegion();
+  const { getPrice, getMrp } = useShopProducts();
+  const liveBundlePrice = formatInrLive(getPrice("complete-growth-bundle"));
+  const liveCourseMrp = formatInrLive(getMrp("girlhood-hernext"));
 
   const [course, setCourse] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -979,26 +983,113 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
           </div>
         </section>
 
-        {/* 4. TRUST STRIP */}
-        <section aria-label="Why families trust Infano" style={{ padding: "8px 0 40px" }}>
+        {/* 4. DESIGNED AND DELIVERED BY EXPERTS */}
+        <section aria-labelledby="experts-section-h" style={{ padding: "24px 0 44px" }}>
           <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 24px" }}>
-            <div style={{ background: "#FFFFFF", border: "1px solid #F1E4E8", borderRadius: "28px", padding: "28px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "20px", textAlign: "center" }}>
-              <div>
-                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "40px", fontWeight: 800, color: "#C2456A", lineHeight: 1.1 }}>10,000+</div>
-                <div style={{ fontSize: "15px", fontWeight: 700, color: "#5E4B6B" }}>girls &amp; families on the Infano journey</div>
+            <div style={{ textAlign: "center", marginBottom: "28px" }}>
+              <div style={{ fontFamily: "'Caveat', cursive", fontSize: "28px", fontWeight: 700, color: "#C2456A" }}>
+                Who guides her
               </div>
-              <div>
-                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "40px", fontWeight: 800, color: "#6B4FA0", lineHeight: 1.1 }}>[50+]</div>
-                <div style={{ fontSize: "15px", fontWeight: 700, color: "#5E4B6B" }}>partner schools</div>
-              </div>
-              <div>
-                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "40px", fontWeight: 800, color: "#2F8F6B", lineHeight: 1.1 }}>[15+]</div>
-                <div style={{ fontSize: "15px", fontWeight: 700, color: "#5E4B6B" }}>doctors &amp; psychologists reviewing</div>
-              </div>
-              <div>
-                <div style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "40px", fontWeight: 800, color: "#C46A2E", lineHeight: 1.1 }}>[4.9]/5</div>
-                <div style={{ fontSize: "15px", fontWeight: 700, color: "#5E4B6B" }}>average parent rating</div>
-              </div>
+              <h2
+                id="experts-section-h"
+                style={{ margin: "4px 0 0", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(28px, 3.4vw, 42px)", lineHeight: 1.12, letterSpacing: "-0.01em", color: "#3D2C4A" }}
+              >
+                Designed and delivered by experts
+              </h2>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "24px", maxWidth: "920px", margin: "0 auto" }}>
+              {[
+                {
+                  name: "Dr. Isha Kapoor",
+                  specialty: "Gynaecology",
+                  role: "Menstrual Health Specialist",
+                  imageSrc: "/home-template/img/expert-isha.webp",
+                  objectPosition: "50% 20%",
+                  avatarBg: "#FBD3DC",
+                  badgeBg: "#FDEFF0",
+                  badgeColor: "#C2456A",
+                },
+                {
+                  name: "Jasika Makhija",
+                  specialty: "Dietetics",
+                  role: "Clinical Nutritionist",
+                  imageSrc: "/home-template/img/expert-jasika.webp",
+                  objectPosition: "50% 15%",
+                  avatarBg: "#D8ECF8",
+                  badgeBg: "#E3F0FA",
+                  badgeColor: "#2F6494",
+                },
+              ].map((expert) => (
+                <article
+                  key={expert.name}
+                  style={{
+                    background: "#FFFFFF",
+                    border: "1px solid #F1E4E8",
+                    borderRadius: "28px",
+                    padding: "24px 28px",
+                    boxShadow: "0 14px 34px rgba(61,44,74,.06)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "20px",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: "96px",
+                      height: "96px",
+                      borderRadius: "24px",
+                      background: expert.avatarBg,
+                      overflow: "hidden",
+                      flexShrink: 0,
+                      border: "2px solid #F1E4E8",
+                    }}
+                  >
+                    <img
+                      src={expert.imageSrc}
+                      alt={expert.name}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        objectPosition: expert.objectPosition,
+                        display: "block",
+                      }}
+                    />
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <span
+                      style={{
+                        display: "inline-block",
+                        background: expert.badgeBg,
+                        color: expert.badgeColor,
+                        borderRadius: "999px",
+                        padding: "4px 12px",
+                        fontSize: "12px",
+                        fontWeight: 800,
+                        letterSpacing: "0.02em",
+                      }}
+                    >
+                      {expert.specialty}
+                    </span>
+                    <h3
+                      style={{
+                        margin: "8px 0 4px",
+                        fontFamily: "'Fraunces', Georgia, serif",
+                        fontSize: "24px",
+                        fontWeight: 800,
+                        color: "#3D2C4A",
+                        lineHeight: 1.15,
+                      }}
+                    >
+                      {expert.name}
+                    </h3>
+                    <div style={{ fontSize: "15px", fontWeight: 700, color: "#5E4B6B" }}>
+                      {expert.role}
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
 
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "10px 26px", marginTop: "18px", fontSize: "14px", fontWeight: 800, color: "#6E5B7A" }}>
@@ -2110,120 +2201,106 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "22px" }}>
-              {/* Dynamic or Default Instructor 1 */}
-              <article className="hn-lift" style={{ background: "#FFFAF6", border: "1px solid #F1E4E8", borderRadius: "28px", padding: "26px", display: "flex", flexDirection: "column", gap: "12px" }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  {course?.instructor?.avatarUrl ? (
-                    <img
-                      src={course.instructor.avatarUrl}
-                      alt={course.instructor.name || "Instructor"}
-                      style={{ width: "104px", height: "104px", borderRadius: "50%", objectFit: "cover" }}
-                    />
-                  ) : (
-                    <svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="Dr. Meera Iyer">
-                      <path d="M52 4c26 0 48 18 48 46s-20 50-48 50S4 80 4 52 26 4 52 4z" fill="#D8ECF8" />
-                      <circle cx="52" cy="44" r="18" fill="#C98B67" />
-                      <path d="M33 44c0-14 9-22 19-22s19 8 19 22c-4-6-10-10-19-10s-15 4-19 10z" fill="#3D2C4A" />
-                      <path d="M22 96c4-18 16-26 30-26s26 8 30 26z" fill="#FFFFFF" />
-                      <path d="M44 74c0 8 4 12 8 12s8-4 8-12" stroke="#7FB0D8" strokeWidth="3" fill="none" />
-                    </svg>
-                  )}
-                  <span style={{ fontSize: "11px", fontWeight: 900, letterSpacing: ".08em", color: "#8A6410", background: "#FFF4C7", borderRadius: "999px", padding: "4px 10px" }}>
-                    LEAD FACULTY
-                  </span>
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "24px", fontWeight: 800 }}>
-                    {course?.instructor?.name || "Dr. Meera Iyer"}
-                  </h3>
-                  <div style={{ fontSize: "14px", fontWeight: 700, color: "#5E4B6B" }}>
-                    {course?.instructor?.designation || "MBBS, MD (Obstetrics & Gynaecology) · 15 yrs"}
+              {[
+                {
+                  name: "Dr. Isha Kapoor",
+                  badge: "GYNAECOLOGY",
+                  designation: "Menstrual Health Specialist",
+                  quote: "Helping young girls embrace their changing bodies with confidence and zero hesitation.",
+                  imageSrc: "/home-template/img/expert-isha.webp",
+                  objectPosition: "50% 20%",
+                  avatarBg: "#FBD3DC",
+                  tags: [
+                    { label: "Module 1", bg: "#D8ECF8" },
+                    { label: "Module 3", bg: "#FFE3CC" },
+                  ],
+                },
+                {
+                  name: "Jasika Makhija",
+                  badge: "DIETETICS",
+                  designation: "Clinical Nutritionist",
+                  quote: "Helping girls build healthy relationships with food so they shine from the inside out.",
+                  imageSrc: "/home-template/img/expert-jasika.webp",
+                  objectPosition: "50% 15%",
+                  avatarBg: "#D8ECF8",
+                  tags: [
+                    { label: "Module 2", bg: "#D4EFE4" },
+                    { label: "Nutrition", bg: "#FFF4C7" },
+                  ],
+                },
+                {
+                  name: "Ms. Gazal Luthra",
+                  badge: "PSYCHOLOGY",
+                  designation: "Counselling Psychologist & Psychotherapist",
+                  quote: "Supporting adolescent girls in understanding and managing their emotions with confidence.",
+                  imageSrc: "/home-template/img/expert-gazal.webp",
+                  objectPosition: "50% 18%",
+                  avatarBg: "#D4EFE4",
+                  tags: [
+                    { label: "Module 4", bg: "#E3DAF5" },
+                    { label: "Safety & Boundaries", bg: "#FDEFF0" },
+                  ],
+                },
+              ].map((expert) => (
+                <article key={expert.name} className="hn-lift" style={{ background: "#FFFAF6", border: "1px solid #F1E4E8", borderRadius: "28px", padding: "26px", display: "flex", flexDirection: "column", gap: "12px" }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
+                    <div style={{ width: "104px", height: "104px", borderRadius: "50%", background: expert.avatarBg, overflow: "hidden", flexShrink: 0, border: "2px solid #F1E4E8" }}>
+                      <img
+                        src={expert.imageSrc}
+                        alt={expert.name}
+                        style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: expert.objectPosition, display: "block" }}
+                      />
+                    </div>
+                    <span style={{ fontSize: "11px", fontWeight: 900, letterSpacing: ".08em", color: "#8A6410", background: "#FFF4C7", borderRadius: "999px", padding: "4px 10px", whiteSpace: "nowrap" }}>
+                      {expert.badge}
+                    </span>
                   </div>
-                </div>
-                <p style={{ margin: 0, fontFamily: "'Caveat', cursive", fontSize: "24px", lineHeight: 1.2, color: "#A8365A" }}>
-                  "I wish someone had told me this at 11. Now I get to tell your daughter."
-                </p>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "auto" }}>
-                  <span style={{ background: "#D8ECF8", borderRadius: "999px", padding: "3px 10px", fontSize: "12px", fontWeight: 800 }}>Module 1</span>
-                  <span style={{ background: "#FFE3CC", borderRadius: "999px", padding: "3px 10px", fontSize: "12px", fontWeight: 800 }}>Module 3</span>
-                </div>
-              </article>
-
-              {/* Instructor 2 */}
-              <article className="hn-lift" style={{ background: "#FFFAF6", border: "1px solid #F1E4E8", borderRadius: "28px", padding: "26px", display: "flex", flexDirection: "column", gap: "12px" }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="Riya Kapoor">
-                    <path d="M52 4c26 0 48 18 48 46s-20 50-48 50S4 80 4 52 26 4 52 4z" fill="#D4EFE4" />
-                    <circle cx="34" cy="38" r="10" fill="#3D2C4A" />
-                    <circle cx="70" cy="38" r="10" fill="#3D2C4A" />
-                    <circle cx="52" cy="30" r="12" fill="#3D2C4A" />
-                    <circle cx="52" cy="46" r="17" fill="#B9785A" />
-                    <path d="M22 96c4-18 16-26 30-26s26 8 30 26z" fill="#E8738A" />
-                  </svg>
-                  <span style={{ fontSize: "11px", fontWeight: 900, letterSpacing: ".08em", color: "#8A6410", background: "#FFF4C7", borderRadius: "999px", padding: "4px 10px" }}>
-                    EDUCATOR
-                  </span>
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "24px", fontWeight: 800 }}>Riya Kapoor</h3>
-                  <div style={{ fontSize: "14px", fontWeight: 700, color: "#5E4B6B" }}>
-                    Adolescent Health Educator · 9 yrs · [5,000+] girls taught
+                  <div style={{ minWidth: 0 }}>
+                    <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "24px", fontWeight: 800 }}>
+                      {expert.name}
+                    </h3>
+                    <div
+                      title={expert.designation}
+                      style={{ fontSize: "14px", fontWeight: 700, color: "#5E4B6B", marginTop: "2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+                    >
+                      {expert.designation}
+                    </div>
                   </div>
-                </div>
-                <p style={{ margin: 0, fontFamily: "'Caveat', cursive", fontSize: "24px", lineHeight: 1.2, color: "#A8365A" }}>
-                  "Every question is a good question. No giggles, no shame."
-                </p>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "auto" }}>
-                  <span style={{ background: "#D4EFE4", borderRadius: "999px", padding: "3px 10px", fontSize: "12px", fontWeight: 800 }}>Module 2</span>
-                  <span style={{ background: "#F1E4E8", borderRadius: "999px", padding: "3px 10px", fontSize: "12px", fontWeight: 800 }}>Journey host</span>
-                </div>
-              </article>
-
-              {/* Instructor 3 */}
-              <article className="hn-lift" style={{ background: "#FFFAF6", border: "1px solid #F1E4E8", borderRadius: "28px", padding: "26px", display: "flex", flexDirection: "column", gap: "12px" }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="Dr. Sana Qureshi">
-                    <path d="M52 4c26 0 48 18 48 46s-20 50-48 50S4 80 4 52 26 4 52 4z" fill="#E3DAF5" />
-                    <path d="M32 46c0-16 9-26 20-26s20 10 20 26v30h-8V50H40v26h-8z" fill="#3D2C4A" />
-                    <circle cx="52" cy="46" r="16" fill="#D59C78" />
-                    <path d="M22 96c4-18 16-26 30-26s26 8 30 26z" fill="#FFE3CC" />
-                  </svg>
-                  <span style={{ fontSize: "11px", fontWeight: 900, letterSpacing: ".08em", color: "#8A6410", background: "#FFF4C7", borderRadius: "999px", padding: "4px 10px" }}>
-                    PSYCHOLOGIST
-                  </span>
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "24px", fontWeight: 800 }}>Dr. Sana Qureshi</h3>
-                  <div style={{ fontSize: "14px", fontWeight: 700, color: "#5E4B6B" }}>
-                    Child &amp; Adolescent Psychologist · 12 yrs
+                  <p
+                    style={{
+                      margin: 0,
+                      fontFamily: "'Caveat', cursive",
+                      fontSize: "22px",
+                      lineHeight: 1.25,
+                      color: "#A8365A",
+                      display: "-webkit-box",
+                      WebkitLineClamp: 3,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                    }}
+                  >
+                    &ldquo;{expert.quote}&rdquo;
+                  </p>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "auto" }}>
+                    {expert.tags.map((tag) => (
+                      <span key={tag.label} style={{ background: tag.bg, borderRadius: "999px", padding: "3px 10px", fontSize: "12px", fontWeight: 800 }}>
+                        {tag.label}
+                      </span>
+                    ))}
                   </div>
-                </div>
-                <p style={{ margin: 0, fontFamily: "'Caveat', cursive", fontSize: "24px", lineHeight: 1.2, color: "#A8365A" }}>
-                  "Safety isn't about fear. It's about knowing your voice matters."
-                </p>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "auto" }}>
-                  <span style={{ background: "#E3DAF5", borderRadius: "999px", padding: "3px 10px", fontSize: "12px", fontWeight: 800 }}>Module 4</span>
-                </div>
-              </article>
+                </article>
+              ))}
             </div>
 
             <div style={{ marginTop: "28px", background: "#FFFAF6", border: "1px solid #F1E4E8", borderRadius: "22px", padding: "18px 22px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px 24px" }}>
               <strong style={{ fontSize: "15px" }}>Every lesson is reviewed by:</strong>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "14px", fontWeight: 700 }}>
-                <span style={{ width: "24px", height: "24px", borderRadius: "50%", background: "#D8ECF8" }} />
-                Paediatrician
+                <span style={{ width: "24px", height: "24px", borderRadius: "50%", background: "#FBD3DC" }} />
+                Gynaecologist
               </span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "14px", fontWeight: 700 }}>
                 <span style={{ width: "24px", height: "24px", borderRadius: "50%", background: "#D4EFE4" }} />
-                Nutritionist
-              </span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "14px", fontWeight: 700 }}>
-                <span style={{ width: "24px", height: "24px", borderRadius: "50%", background: "#E3DAF5" }} />
-                Child-rights lawyer
-              </span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "14px", fontWeight: 700 }}>
-                <span style={{ width: "24px", height: "24px", borderRadius: "50%", background: "#FFE3CC" }} />
-                School counsellor
+                Psychologist
               </span>
             </div>
           </div>
@@ -2240,9 +2317,6 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <h2 style={{ margin: "4px 0 0", fontFamily: "'Fraunces', Georgia, serif", fontWeight: 900, fontSize: "clamp(30px, 3.8vw, 48px)", lineHeight: 1.12, letterSpacing: "-0.01em" }}>
                   Families who started the conversation
                 </h2>
-              </div>
-              <div style={{ background: "#FFFFFF", border: "1px solid #F1E4E8", borderRadius: "18px", padding: "12px 18px", fontWeight: 800 }}>
-                <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "28px" }}>[4.9]</span> / 5 · from [1,200] parents
               </div>
             </div>
 
@@ -2413,9 +2487,11 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   Course + Gigi Book &amp; Workbook
                 </h3>
                 <div style={{ display: "flex", alignItems: "baseline", gap: "10px" }}>
-                  <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "52px", fontWeight: 700, lineHeight: 1 }}>
-                    ₹1,099
-                  </span>
+                  {liveBundlePrice && (
+                    <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "52px", fontWeight: 700, lineHeight: 1 }}>
+                      {liveBundlePrice}
+                    </span>
+                  )}
                 </div>
                 <ul style={{ margin: 0, paddingLeft: "18px", display: "flex", flexDirection: "column", gap: "6px", fontSize: "15px" }}>
                   <li>Everything in the course</li>
@@ -2437,7 +2513,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   onClick={() => handlePurchase("bundle")}
                   style={{ marginTop: "auto", display: "flex", justifyContent: "center", alignItems: "center", minHeight: "54px", borderRadius: "999px", background: "#3D2C4A", color: "#FFFFFF", fontWeight: 800, fontSize: "17px", border: "none", cursor: "pointer" }}
                 >
-                  Get the bundle · ₹1,099
+                  {liveBundlePrice ? `Get the bundle · ${liveBundlePrice}` : "Get the bundle"}
                 </button>
               </div>
 
@@ -2453,7 +2529,9 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "52px", fontWeight: 700, lineHeight: 1 }}>
                     ₹299
                   </span>
-                  <s style={{ fontSize: "20px", color: "#8A7896" }}>₹999</s>
+                  {liveCourseMrp && (
+                    <s style={{ fontSize: "20px", color: "#8A7896" }}>{liveCourseMrp}</s>
+                  )}
                 </div>
                 <p style={{ margin: 0, fontSize: "15px" }}>
                   Get the full course at our reader's price. Verify with the phone number you used to buy the book.
@@ -2833,7 +2911,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
                 <a
-                  href={`https://wa.me/919243019243?text=${encodeURIComponent(`Hi Infano Care, I have a question about ${courseTitle}.`)}`}
+                  href={`https://wa.me/919380228388?text=${encodeURIComponent(`Hi Infano Care, I have a question about ${courseTitle}.`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ display: "inline-flex", alignItems: "center", minHeight: "48px", padding: "0 20px", borderRadius: "999px", background: "#3D2C4A", color: "#FFFFFF", fontWeight: 800, textDecoration: "none" }}

@@ -58,7 +58,7 @@ const homeSchema = {
     {
       "@type": "ContactPoint",
       "contactType": "customer support",
-      "telephone": "+91-9243019243",
+      "telephone": "+91-9380228388",
       "areaServed": "IN",
       "availableLanguage": "English"
     }

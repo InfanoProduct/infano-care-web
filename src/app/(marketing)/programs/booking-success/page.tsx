@@ -253,9 +253,9 @@ function BookingSuccessContent() {
               <Mail size={16} className="text-slate-400" />
               <span>support@infano.care</span>
             </a>
-            <a href="tel:+919243019243" className="flex items-center gap-2.5 text-xs font-bold text-slate-700 hover:text-primary transition-colors">
+            <a href="tel:+919380228388" className="flex items-center gap-2.5 text-xs font-bold text-slate-700 hover:text-primary transition-colors">
               <Phone size={16} className="text-slate-400" />
-              <span>+91 92430 19243</span>
+              <span>+91 9380228388</span>
             </a>
           </div>
         </div>

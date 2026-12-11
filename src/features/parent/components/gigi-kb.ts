@@ -165,7 +165,7 @@ const KB: KBEntry[] = [
     a: [
       'I can’t see orders, but our care team can! Send your order ID on WhatsApp and a real person will reply within one working day.',
     ],
-    cta: ['WhatsApp the care team', 'https://wa.me/919243019243'],
+    cta: ['WhatsApp the care team', 'https://wa.me/919380228388'],
     chips: ['Delivery & COD', 'Refunds'],
   },
   {

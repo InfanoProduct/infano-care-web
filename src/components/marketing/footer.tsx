@@ -25,7 +25,7 @@ const SOCIAL_LINKS = [
   },
   {
     label: 'WhatsApp',
-    href: 'https://wa.me/919243019243',
+    href: 'https://wa.me/919380228388',
     path: 'M4 20l1.5-4A8 8 0 1 1 8 19zM9 9c0 3 3 6 6 6l1-2-2-1-1 1c-1 0-2-1-2-2l1-1-1-2z',
   },
 ];
@@ -234,12 +234,12 @@ export function MarketingFooter() {
                 connect@infano.care
               </a>
               <a
-                href="https://wa.me/919243019243"
+                href="https://wa.me/919380228388"
                 target="_blank"
                 rel="noreferrer"
                 className="text-white font-bold no-underline hover:text-[#F4A3B4] transition-colors"
               >
-                WhatsApp +91 92430 19243
+                WhatsApp +91 9380228388
               </a>
               <span className="text-[#CBBBD3]">
                 Parents Mon–Sat 9–8 · Schools Mon–Fri 9–6 IST

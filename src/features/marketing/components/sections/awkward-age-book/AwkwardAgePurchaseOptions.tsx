@@ -1,6 +1,11 @@
 import Link from 'next/link';
+import { formatInr } from './awkward-age-data';
 
-export function AwkwardAgePurchaseOptions() {
+interface AwkwardAgePurchaseOptionsProps {
+  bookPrice: number | null;
+}
+
+export function AwkwardAgePurchaseOptions({ bookPrice }: AwkwardAgePurchaseOptionsProps) {
   return (
     <section className="relative overflow-hidden bg-white py-[72px]">
       <div className="relative max-w-[1200px] mx-auto px-6 flex flex-col gap-8">
@@ -30,7 +35,7 @@ export function AwkwardAgePurchaseOptions() {
               href="/checkout?product=the-awkward-age-book"
               className="mt-auto min-h-[56px] px-[26px] rounded-full border-none bg-[#C2456A] !text-white font-extrabold text-[17px] no-underline inline-flex items-center justify-center gap-2"
             >
-              Order now · ₹499
+              {bookPrice !== null ? `Order now · ${formatInr(bookPrice)}` : 'Order now'}
             </Link>
           </article>
 

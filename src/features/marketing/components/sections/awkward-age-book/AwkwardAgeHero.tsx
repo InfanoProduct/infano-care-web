@@ -8,6 +8,10 @@ interface AwkwardAgeHeroProps {
   qty: number;
   added: boolean;
   fg: boolean;
+  bookPrice: number | null;
+  bookMrp: number | null;
+  wbPrice: number | null;
+  bundlePrice: number | null;
   onLess: () => void;
   onMore: () => void;
   onToggleFg: () => void;
@@ -18,13 +22,28 @@ export function AwkwardAgeHero({
   qty,
   added,
   fg,
+  bookPrice,
+  bookMrp,
+  wbPrice,
+  bundlePrice,
   onLess,
   onMore,
   onToggleFg,
   onAdd,
 }: AwkwardAgeHeroProps) {
-  const unit = fg ? 799 : 499;
-  const buyLabel = `${fg ? 'Buy both · ' : 'Buy now · '}${formatInr(unit * qty)}`;
+  const unit = fg ? bundlePrice : bookPrice;
+  const bundleSave =
+    bookPrice !== null && wbPrice !== null && bundlePrice !== null
+      ? bookPrice + wbPrice - bundlePrice
+      : null;
+  const addonDelta =
+    bundlePrice !== null && bookPrice !== null ? bundlePrice - bookPrice : null;
+  const buyLabel =
+    unit !== null
+      ? `${fg ? 'Buy both · ' : 'Buy now · '}${formatInr(unit * qty)}`
+      : fg
+        ? 'Buy both'
+        : 'Buy now';
 
   return (
     <>
@@ -82,8 +101,8 @@ export function AwkwardAgeHero({
                 </div>
 
                 <img
-                  src={`${IMG_BASE}/aa-hero-girl.webp`}
-                  alt="A smiling schoolgirl pointing at The Awkward Age book"
+                  src="/img/awkward-age-printed-hero.png"
+                  alt="A smiling schoolgirl holding The Awkward Age book and Gigi's Field Guide"
                   className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[560px] w-auto max-w-none block"
                 />
 
@@ -155,7 +174,7 @@ export function AwkwardAgeHero({
                 The story of every adolescent girl
               </p>
 
-              <p className="m-0 text-[18px] text-[#4A3A57]">
+              <p className="m-0 text-[16px] leading-[1.55] text-[#4A3A57]">
                 Periods, feelings, friends, phones and pressure, told through Gigi’s story. The kind of companion she’ll keep going back to, and the conversations it opens up for you.
               </p>
 
@@ -182,10 +201,14 @@ export function AwkwardAgeHero({
               <div className="bg-white border border-[#F1E4E8] rounded-[26px] p-5 flex flex-col gap-[14px] shadow-[0_20px_40px_rgba(61,44,74,0.08)]">
                 {!fg ? (
                   <div className="flex items-center gap-[14px] flex-wrap">
-                    <span className="text-[46px] font-black leading-none">₹499</span>
-                    <span className="text-[20px] font-bold text-[#9A8AA3] line-through">₹998</span>
+                    {bookPrice !== null && (
+                      <span className="text-[46px] font-black leading-none">{formatInr(bookPrice)}</span>
+                    )}
+                    {bookMrp !== null && bookPrice !== null && bookMrp > bookPrice && (
+                      <span className="text-[20px] font-bold text-[#9A8AA3] line-through">{formatInr(bookMrp)}</span>
+                    )}
                     <span className="stamp bg-[#C2456A] text-white rounded-[12px] py-1.5 px-3 font-black text-[14px]">
-                      50% OFF · launch offer
+                      Launch offer
                     </span>
                   </div>
                 ) : (
@@ -194,14 +217,20 @@ export function AwkwardAgeHero({
                       BOOK + FIELD GUIDE BUNDLE
                     </span>
                     <div className="flex items-center gap-3 flex-wrap">
-                      <span className="text-[46px] font-black leading-none">₹799</span>
-                      <span className="bg-[#D4EFE4] text-[#14523E] rounded-[12px] py-1.5 px-3 font-black text-[14px]">
-                        You save ₹49
-                      </span>
+                      {bundlePrice !== null && (
+                        <span className="text-[46px] font-black leading-none">{formatInr(bundlePrice)}</span>
+                      )}
+                      {bundleSave !== null && bundleSave > 0 && (
+                        <span className="bg-[#D4EFE4] text-[#14523E] rounded-[12px] py-1.5 px-3 font-black text-[14px]">
+                          You save {formatInr(bundleSave)}
+                        </span>
+                      )}
                     </div>
-                    <span className="text-[14px] text-[#6E5B7A]">
-                      Book ₹499 (50% off ₹998) + Field Guide ₹349, together ₹799
-                    </span>
+                    {bookPrice !== null && wbPrice !== null && bundlePrice !== null && (
+                      <span className="text-[14px] text-[#6E5B7A]">
+                        Book {formatInr(bookPrice)} + Field Guide {formatInr(wbPrice)}, together {formatInr(bundlePrice)}
+                      </span>
+                    )}
                   </div>
                 )}
 
@@ -245,18 +274,30 @@ export function AwkwardAgeHero({
                   </div>
                   <span className="flex-1 min-w-0">
                     <strong className="block text-[16px]">
-                      {fg ? 'Field Guide added · bundle ₹799' : 'Add Gigi’s Field Guide workbook'}
+                      {fg
+                        ? bundlePrice !== null
+                          ? `Field Guide added · bundle ${formatInr(bundlePrice)}`
+                          : 'Field Guide added · bundle'
+                        : 'Add Gigi’s Field Guide workbook'}
                     </strong>
                     <span className="text-[13px] text-[#5E4B6B]">
                       {fg
-                        ? 'Book + workbook in one box · you save ₹49'
+                        ? bundleSave !== null && bundleSave > 0
+                          ? `Book + workbook in one box · you save ${formatInr(bundleSave)}`
+                          : 'Book + workbook in one box'
                         : '9 missions, 40 stickers, talk coupons, one for every chapter'}
                     </span>
                   </span>
-                  <span className="flex-none text-right">
-                    <strong className="block text-[18px]">+₹300</strong>
-                    <span className="text-[12px] text-[#9A8AA3] line-through">₹349</span>
-                  </span>
+                  {(addonDelta !== null || wbPrice !== null) && (
+                    <span className="flex-none text-right">
+                      {addonDelta !== null && (
+                        <strong className="block text-[18px]">+{formatInr(addonDelta)}</strong>
+                      )}
+                      {wbPrice !== null && (
+                        <span className="text-[12px] text-[#9A8AA3] line-through">{formatInr(wbPrice)}</span>
+                      )}
+                    </span>
+                  )}
                 </button>
 
                 <div className="flex gap-2.5 flex-wrap items-center">

@@ -118,7 +118,7 @@ export function ParentHelp() {
           <p className="text-sm text-muted">
             Our parent support team replies quickly on WhatsApp or via support tickets.
           </p>
-          <a href="https://wa.me/919243019243" target="_blank" rel="noreferrer" className="btn">
+          <a href="https://wa.me/919380228388" target="_blank" rel="noreferrer" className="btn">
             WhatsApp us
           </a>
           <Link href="/dashboard/help" className="btn-ghost">

@@ -1063,7 +1063,7 @@ function PurchaseSuccessContent() {
 
             {/* Help Note */}
             <div className="text-sm text-[#5E4B6B]">
-              Need help with your order? connect@infano.care · WhatsApp +91 92430 19243
+              Need help with your order? connect@infano.care · WhatsApp +91 9380228388
             </div>
 
           </div>

@@ -222,7 +222,7 @@ export function RequirementsDesignSection03() {
       </table>
     </div>
     <p style={cssStyle("margin: 0; font-size: 14px; color: #6E5B7A; text-align: center")}>
-      {"Obligations differ by board and state. We map CBSE, ICSE, State and international requirements for your school [to be verified by counsel before publishing]."}
+      {"Obligations differ by board and state. We map CBSE, ICSE, State and international requirements for your school."}
     </p>
   </div>
 </section>

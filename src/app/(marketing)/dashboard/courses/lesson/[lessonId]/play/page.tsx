@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
+import { Lock } from "lucide-react";
 import { CoursePlayerShell } from "@/components/course/CoursePlayerShell";
 import { LessonQueryError } from "@/components/course/LessonQueryError";
 import { useActiveLearnerId, useInvalidateCourse, useLessonDetail } from "@/hooks/use-course";
@@ -37,6 +39,9 @@ export default function LessonPlayPage() {
   const activity = lesson.activity;
   const softBg = chapter?.colors?.soft || "#E3F0FA";
   const ink = chapter?.colors?.ink || "#2F6494";
+  const stepsDone = data?.progress?.stepsDone || [];
+  const watchPercent = data?.progress?.watchPercent || 0;
+  const isWatchUnlocked = stepsDone.includes("watch") || watchPercent >= 80;
 
   const handleComplete = async (result: { score: number; flags?: string[] }) => {
     if (!learnerId || learnerId === "default") return;
@@ -84,8 +89,27 @@ export default function LessonPlayPage() {
           </h1>
         </div>
 
-        {/* Dynamic Activity Engine */}
-        {activity && chapter ? (
+        {/* Dynamic Activity Engine (locked until 80% of video is watched) */}
+        {!isWatchUnlocked ? (
+          <div className="bg-white rounded-3xl p-8 max-w-xl mx-auto w-full text-center flex flex-col items-center gap-4 border border-[#F1E4E8] shadow-xs">
+            <span className="w-14 h-14 rounded-2xl bg-[#FDEFF0] text-[#C2456A] grid place-items-center">
+              <Lock size={24} />
+            </span>
+            <h2 className="m-0 font-['Baloo_2',sans-serif] font-bold text-2xl text-[#3D2C4A]">
+              Watch 80% of the lesson first
+            </h2>
+            <p className="m-0 text-sm text-[#5E4B6B] leading-relaxed">
+              You&apos;ve watched <strong>{watchPercent}%</strong> so far. Finish at least 80% of the video to unlock{" "}
+              <strong>{activity?.name || "this activity"}</strong>.
+            </p>
+            <Link
+              href={`/dashboard/courses/lesson/${lesson.id}/watch`}
+              className="mt-1 min-h-[48px] px-6 rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold text-sm inline-flex items-center justify-center transition-colors shadow-sm"
+            >
+              Back to Watch Video →
+            </Link>
+          </div>
+        ) : activity && chapter ? (
           <ActivityRenderer
             activity={activity}
             colors={chapter.colors}

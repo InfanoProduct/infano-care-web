@@ -45,8 +45,8 @@ export function MbbPromoPage() {
     };
   }, []);
 
-  const price = product?.price ?? 199;
-  const mrp = product?.mrp ?? 299;
+  const price = typeof product?.price === 'number' ? product.price : null;
+  const mrp = typeof product?.mrp === 'number' ? product.mrp : null;
 
   const handleBuy = async () => {
     if (busy) return;
@@ -89,9 +89,9 @@ export function MbbPromoPage() {
       <MbbParentsAndBuy price={price} mrp={mrp} busy={busy} onBuy={handleBuy} />
       <FloatingCartOfferWidget
         offer={{
-          badgeText: `Launch offer · ₹${price}`,
+          badgeText: price !== null ? `Launch offer · ₹${price}` : 'Launch offer',
           title: 'My Body, My Bubble eBook',
-          ctaLabel: `Add · ₹${price}`,
+          ctaLabel: price !== null ? `Add · ₹${price}` : 'Add to cart',
           images: [{ src: '/my-body-my-bubble/promo/assets/ea67e7362e48b1404a7df317e1149139.webp', alt: 'My Body, My Bubble eBook' }],
           onAdd: handleAddToCart,
         }}

@@ -76,7 +76,7 @@ export function AllProductsLandingPage() {
         sub: live.subtitle || template.sub,
         price: live.price,
         img: live.imageUrl || template.img,
-        detail: live.landingPageUrl || `/products/${live.slug || template.slug}`,
+        detail: live.landingPageUrl || template.detail || `/products/${live.slug || template.slug}`,
       };
     });
 
@@ -126,7 +126,7 @@ export function AllProductsLandingPage() {
         return;
       }
       const fallbackBundle = liveCombos.find((c) => c.slug === 'print-reader-bundle');
-      if (fallbackBundle) {
+      if (fallbackBundle && fallbackBundle.price !== null) {
         replaceCartItems(['the-awkward-age-book', 'the-awkward-age-workbook'], {
           productId: fallbackBundle.id,
           slug: fallbackBundle.slug,
@@ -148,8 +148,8 @@ export function AllProductsLandingPage() {
       return;
     }
 
-    // Fallback if DB hasn't responded yet
-    if (fallbackProd) {
+    // Fallback if DB hasn't responded yet (only if live price is present)
+    if (fallbackProd && fallbackProd.price !== null) {
       addItem(
         {
           productId: fallbackProd.id,
@@ -176,7 +176,7 @@ export function AllProductsLandingPage() {
     }
 
     const fallbackCombo = liveCombos.find((c) => c.id === idOrSlug || c.slug === idOrSlug);
-    if (fallbackCombo) {
+    if (fallbackCombo && fallbackCombo.price !== null) {
       addItem(
         {
           productId: fallbackCombo.id,

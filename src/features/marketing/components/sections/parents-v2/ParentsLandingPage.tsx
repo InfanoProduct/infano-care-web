@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ShopService, type Product } from '@/services/shop.service';
 import { useCartStore } from '@/store/cart-store';
 import { apiClient } from '@/lib/api-client';
@@ -41,7 +41,7 @@ interface ParentsLandingPageProps {
 export function ParentsLandingPage({ initialProducts }: ParentsLandingPageProps = {}) {
   const { items: cartItems, addItem, openCart } = useCartStore();
   const [backendProducts, setBackendProducts] = useState<Product[]>(
-    initialProducts && initialProducts.length > 0 ? initialProducts : FALLBACK_STAGE_PRODUCTS
+    initialProducts && initialProducts.length > 0 ? initialProducts : []
   );
   const [reservedIds, setReservedIds] = useState<Record<string, boolean>>({});
 
@@ -169,14 +169,16 @@ export function ParentsLandingPage({ initialProducts }: ParentsLandingPageProps 
     <div className="ps-wrap bg-[#FFFBF8] text-[#2E2240] antialiased">
       <main>
         <ParentsShopHero />
-        <ParentsAgeSelector
-          backendProducts={backendProducts}
-          addedIds={addedIds}
-          reservedIds={reservedIds}
-          onAddProduct={handleAddProduct}
-          onReserveItem={handleReserveById}
-          onOpenCart={openCart}
-        />
+        <Suspense fallback={null}>
+          <ParentsAgeSelector
+            backendProducts={backendProducts}
+            addedIds={addedIds}
+            reservedIds={reservedIds}
+            onAddProduct={handleAddProduct}
+            onReserveItem={handleReserveById}
+            onOpenCart={openCart}
+          />
+        </Suspense>
         <ParentsMostLoved
           addedIds={addedIds}
           reservedIds={reservedIds}

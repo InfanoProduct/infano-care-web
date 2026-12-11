@@ -6,16 +6,14 @@ export function formatInr(value: number): string {
 
 export const EBOOK_OPTIONS = [
   {
+    slug: 'the-awkward-age-ebook',
     title: 'The Awkward Age eBook',
     sub: 'Interactive eBook with activities',
-    price: 299,
-    save: '',
   },
   {
+    slug: 'digital-starter-bundle',
     title: 'eBook + GirlHood: HerNext',
     sub: 'Add 15 expert video lessons, games and badges',
-    price: 699,
-    save: 'Save ₹99',
   },
 ];
 
@@ -140,10 +138,10 @@ export const WHATS_INSIDE_STATS = [
 
 export const CHOOSE_CARDS = [
   {
+    slug: 'the-awkward-age-ebook',
     kick: 'eBOOK',
     title: 'The Awkward Age eBook',
-    price: 299,
-    save: 'One-time · yours to keep',
+    defaultNote: 'One-time · yours to keep',
     pts: [
       'The full illustrated story, 9 chapters',
       'Myth busters, sorting games, mood check-ins and scenarios',
@@ -155,10 +153,10 @@ export const CHOOSE_CARDS = [
     best: false,
   },
   {
+    slug: 'digital-starter-bundle',
     kick: 'eBOOK + COURSE',
     title: 'eBook + GirlHood: HerNext',
-    price: 699,
-    save: 'Separately ₹798 · save ₹99',
+    defaultNote: 'Lifetime access to both',
     pts: [
       'Everything in the eBook',
       '15 expert video lessons in Hinglish',

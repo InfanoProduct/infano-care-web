@@ -2,6 +2,7 @@ export interface StageProductLink {
   title: string;
   subtitle: string;
   href: string;
+  slug?: string;
 }
 
 export interface JourneyStage {
@@ -117,8 +118,9 @@ export const JOURNEY_STAGES: JourneyStage[] = [
     products: [
       {
         title: 'My Body, My Bubble eBook',
-        subtitle: '₹199 · with activities',
+        subtitle: 'With interactive activities',
         href: '/my-body-my-bubble',
+        slug: 'my-body-my-bubble-ebook',
       },
       {
         title: 'Picture book + workbook',
@@ -171,18 +173,21 @@ export const JOURNEY_STAGES: JourneyStage[] = [
     products: [
       {
         title: 'The Awkward Age book',
-        subtitle: '₹499 · 230 pages',
+        subtitle: '230 illustrated pages',
         href: '/gigi-the-awkward-age-book',
+        slug: 'the-awkward-age-book',
       },
       {
         title: 'The Awkward Age eBook',
-        subtitle: '₹299 · with activities',
+        subtitle: 'With interactive activities',
         href: '/gigi-the-awkward-age-ebook',
+        slug: 'the-awkward-age-ebook',
       },
       {
         title: 'GirlHood: HerNext',
-        subtitle: '₹499 · expert-led video course',
+        subtitle: 'Expert-led video course',
         href: '/course/girlhood-hernext',
+        slug: 'girlhood-hernext',
       },
     ],
   },

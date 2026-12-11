@@ -62,7 +62,7 @@ export default function MarketingLayout({
       {/* Floating WhatsApp Button on Public Home Page only */}
       {showWhatsAppWidget && (
         <Link
-          href="https://wa.me/919243019243"
+          href="https://wa.me/919380228388"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat on WhatsApp"

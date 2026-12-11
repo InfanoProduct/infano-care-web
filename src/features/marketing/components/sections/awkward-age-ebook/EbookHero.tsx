@@ -7,10 +7,24 @@ import { EBOOK_OPTIONS, IMG_BASE, formatInr } from './awkward-age-ebook-data';
 interface EbookHeroProps {
   opt: number;
   onSelectOpt: (idx: number) => void;
+  ebookPrice: number | null;
+  coursePrice: number | null;
+  bundlePrice: number | null;
 }
 
-export function EbookHero({ opt, onSelectOpt }: EbookHeroProps) {
+export function EbookHero({
+  opt,
+  onSelectOpt,
+  ebookPrice,
+  coursePrice,
+  bundlePrice,
+}: EbookHeroProps) {
   const cur = EBOOK_OPTIONS[opt];
+  const curPrice = opt === 1 ? bundlePrice : ebookPrice;
+  const bundleSave =
+    ebookPrice !== null && coursePrice !== null && bundlePrice !== null
+      ? ebookPrice + coursePrice - bundlePrice
+      : null;
 
   return (
     <>
@@ -79,6 +93,8 @@ export function EbookHero({ opt, onSelectOpt }: EbookHeroProps) {
               <div role="radiogroup" aria-label="Choose your option" className="flex flex-col gap-2.5">
                 {EBOOK_OPTIONS.map((o, i) => {
                   const on = opt === i;
+                  const optPrice = i === 1 ? bundlePrice : ebookPrice;
+                  const saveLabel = i === 1 && bundleSave !== null && bundleSave > 0 ? `Save ${formatInr(bundleSave)}` : '';
                   return (
                     <button
                       key={o.title}
@@ -108,9 +124,11 @@ export function EbookHero({ opt, onSelectOpt }: EbookHeroProps) {
                         <span className="text-[13px] text-[#5E4B6B]">{o.sub}</span>
                       </span>
                       <span className="text-right">
-                        <strong className="block text-[22px]">{formatInr(o.price)}</strong>
-                        {o.save && (
-                          <span className="text-[12px] font-extrabold text-[#24735A]">{o.save}</span>
+                        {optPrice !== null && (
+                          <strong className="block text-[22px]">{formatInr(optPrice)}</strong>
+                        )}
+                        {saveLabel && (
+                          <span className="text-[12px] font-extrabold text-[#24735A]">{saveLabel}</span>
                         )}
                       </span>
                       {i === 1 && (
@@ -128,7 +146,7 @@ export function EbookHero({ opt, onSelectOpt }: EbookHeroProps) {
                   href={`/checkout?product=${opt === 1 ? 'digital-starter-bundle' : 'the-awkward-age-ebook'}`}
                   className="min-h-[56px] px-[26px] rounded-full border-none bg-[#C2456A] !text-white font-extrabold text-[17px] no-underline inline-flex items-center justify-center gap-2 flex-[1_1_220px]"
                 >
-                  Buy &amp; read now · {formatInr(cur.price)}
+                  {curPrice !== null ? `Buy & read now · ${formatInr(curPrice)}` : 'Buy & read now'}
                 </Link>
                 <a
                   href="#try"

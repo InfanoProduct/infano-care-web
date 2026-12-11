@@ -383,7 +383,7 @@ export function ParentGuidanceRow() {
             Help &amp; support
           </Link>
           <a
-            href="https://wa.me/919243019243"
+            href="https://wa.me/919380228388"
             target="_blank"
             rel="noreferrer"
             className="inline-flex min-h-[46px] items-center rounded-full border-2 border-ink px-4 text-sm font-semibold text-ink"

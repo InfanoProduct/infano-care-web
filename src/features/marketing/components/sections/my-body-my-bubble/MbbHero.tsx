@@ -1,8 +1,8 @@
 'use client';
 
 interface MbbHeroProps {
-  price: number;
-  mrp: number;
+  price: number | null;
+  mrp: number | null;
   busy: boolean;
   onBuy: () => void;
 }
@@ -87,10 +87,12 @@ export function MbbHero({ price, mrp, busy, onBuy }: MbbHeroProps) {
                 boxShadow: '0 8px 0 #B83A30, 0 18px 30px rgba(232,87,74,.35)',
               }}
             >
-              {busy ? 'Opening checkout…' : `Get the eBook · ₹${price}`}
+              {busy ? 'Opening checkout…' : price !== null ? `Get the eBook · ₹${price}` : 'Get the eBook'}
             </button>
             <span className="flex flex-col leading-[1.2]">
-              <span className="font-bold text-[#6E5B7A] line-through">₹{mrp}</span>
+              {mrp !== null && (
+                <span className="font-bold text-[#6E5B7A] line-through">₹{mrp}</span>
+              )}
               <span className="text-[15px] font-black text-[#24735A]">Launch offer</span>
             </span>
             <a href="#play" className="ml-[6px] font-extrabold text-[#5A4385] no-underline hover:underline">

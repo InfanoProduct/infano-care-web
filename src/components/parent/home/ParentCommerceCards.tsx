@@ -233,7 +233,7 @@ export function UpgradeOffers() {
     return (
       <section className="flex flex-col gap-3">
         <div>
-          <span className="font-display text-xl font-bold text-rose">Made for ages 6–8</span>
+          <span className="font-display text-xl font-bold text-rose">Made for ages 6–10</span>
           <h2 className="text-[22px] font-bold">Ways to begin</h2>
         </div>
         <div className="grid gap-4 md:grid-cols-2">

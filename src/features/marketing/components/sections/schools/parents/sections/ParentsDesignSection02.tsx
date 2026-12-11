@@ -54,7 +54,7 @@ export function ParentsDesignSection02() {
           </div>
           {" "}
           <span style={cssStyle("font-size: 12px; color: #6E5B7A")}>
-            {"Also in Hindi, Marathi, Tamil, Kannada and more [languages to confirm]"}
+            {"Also in Hindi, Marathi, Tamil, Kannada and more"}
           </span>
           {" "}
         </div>

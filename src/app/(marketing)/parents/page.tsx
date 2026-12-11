@@ -43,7 +43,7 @@ const parentServiceSchema = {
     "legalName": "BerryBird Technologies Private Limited",
     "url": "https://infano.care",
     "email": "connect@infano.care",
-    "telephone": "+91-9243019243"
+    "telephone": "+91-9380228388"
   },
   "areaServed": { "@type": "Country", "name": "India" },
   "audience": {

@@ -90,7 +90,7 @@ export function HomeChapterNineCommunitySection() {
               Conversation starters, expert Q&amp;As and early access to new books.
             </p>
             <a
-              href="https://wa.me/919243019243"
+              href="https://wa.me/919380228388"
               target="_blank"
               rel="noreferrer"
               className="relative self-start mt-2 min-h-[52px] px-[22px] rounded-full bg-[#25A366] text-white font-extrabold no-underline inline-flex items-center hover:bg-[#1e8c57] transition-colors"

@@ -34,17 +34,13 @@ export function LibraryWishesAndTip() {
                   <button
                     type="button"
                     aria-pressed={wished}
-                    onClick={() => {
-                      if (!wished) {
-                        f.toggleWish(k);
-                        f.say('Wish sent! A grown-up will see it in their space.');
-                      }
-                    }}
+                    disabled={wished || f.isSendingWish(k)}
+                    onClick={() => f.toggleWish(k)}
                     className={`min-h-[44px] flex-none rounded-full px-3 text-xs font-extrabold transition ${
                       wished ? 'bg-rose text-white' : 'bg-rose-blush text-rose-deep'
                     }`}
                   >
-                    {wished ? '♥ Wish sent' : '♡ I’d love this'}
+                    {wished ? '♥ Wish sent' : f.isSendingWish(k) ? 'Sending…' : '♡ I’d love this'}
                   </button>
                 </div>
               );

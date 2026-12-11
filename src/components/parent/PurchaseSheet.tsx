@@ -13,6 +13,7 @@ import { ShopService } from '@/services/shop.service';
 import { openRazorpayCheckout } from '@/lib/razorpay-checkout';
 import { parentOrdersSummaryQueryKey } from '@/hooks/use-parent-space-data';
 import { dashboardOverviewQueryKey } from '@/hooks/use-dashboard-data';
+import { useCatalogProducts } from '@/hooks/use-shop-products';
 
 /** In-account purchase: instant Razorpay for digital items, /checkout for physical items. */
 export function PurchaseSheet() {
@@ -22,16 +23,17 @@ export function PurchaseSheet() {
   const user = useAuthStore((state) => state.user);
   const { addItem, openCart } = useCartStore();
   const [busyAction, setBusyAction] = useState<'cart' | 'checkout' | null>(null);
+  const { getCatalogProduct, prices } = useCatalogProducts();
   const s = f.sheet;
   if (!s) return null;
   const product = PRODUCTS[s.id as ProductKey];
   const bundle = BUNDLES.find((b) => b.id === s.id);
-  const offer = bundle ? offers(f.owned, f.kid.ageBand).find((o) => o.id === bundle.id) : null;
+  const offer = bundle ? offers(f.owned, f.kid.ageBand, prices).find((o) => o.id === bundle.id) : null;
   const items: ProductKey[] = product ? [product.key] : bundle?.items || [];
   const missing = items.filter((k) => !f.has(k));
-  const price = product ? product.price : bundle?.price || 0;
+  const price = prices[s.id] ?? (product ? product.price : bundle?.price || 0);
   const credit = offer?.credit || 0;
-  const payNow = product ? product.price : offer?.pay ?? price;
+  const payNow = product ? price : offer?.pay ?? price;
   const print = missing.some((k) => PRODUCTS[k].kind === 'print');
   const shopSlug = CATALOG_TO_SHOP_SLUG[s.id] || s.id;
   const canInstantDigitalCheckout = Boolean(!print && user?.id);
@@ -148,14 +150,14 @@ export function PurchaseSheet() {
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex items-start justify-between gap-3">
-              <h2 className="h-display text-2xl">{product?.name || bundle?.name}</h2>
+              <h2 className="h-display text-2xl">{getCatalogProduct(s.id)?.title || product?.name || bundle?.name}</h2>
               <button type="button" onClick={f.closePurchase} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full bg-mist font-black">×</button>
             </div>
             <ul className="flex flex-col gap-2">
               {items.map((k) => (
                 <li key={k} className="flex items-center gap-3 rounded-2xl border border-line p-2">
-                  <span className="h-14 w-10 overflow-hidden rounded"><Cover src={PRODUCTS[k].cover} /></span>
-                  <span className="flex-1"><strong className="block text-sm">{PRODUCTS[k].name}</strong><span className="text-xs text-muted2">{PRODUCTS[k].sub}</span></span>
+                  <span className="h-14 w-10 overflow-hidden rounded"><Cover src={getCatalogProduct(k)?.imageUrl || PRODUCTS[k].cover} /></span>
+                  <span className="flex-1"><strong className="block text-sm">{getCatalogProduct(k)?.title || PRODUCTS[k].name}</strong><span className="text-xs text-muted2">{getCatalogProduct(k)?.subtitle || PRODUCTS[k].sub}</span></span>
                   {f.has(k) && <span className="chip bg-mint text-mint-ink">Owned</span>}
                 </li>
               ))}

@@ -504,13 +504,6 @@ function OnboardingWizard() {
                     setVideoTime(sec);
                   }}
                 />
-                <div className="p-4 text-xs sm:text-sm border-t border-[#F1E4E8]">
-                  <strong className="text-[#3D2C4A] text-sm">GirlHood: HerNext</strong>{' '}
-                  <span className="text-[#6E5B7A]">· Preview for parents</span>
-                  <p className="text-xs text-[#5E4B6B] mt-0.5 m-0 leading-relaxed">
-                    How to make the most of HerNext as a family.
-                  </p>
-                </div>
               </div>
 
               {/* Trust signals */}

@@ -40,20 +40,22 @@ export type Owned = Partial<Record<ProductKey, number>>;
 export interface Offer { id: string; name: string; tag: string; items: ProductKey[]; missing: ProductKey[]; credit: number; pay: number; price: number; save: number }
 
 /** Pay-the-difference: bundles that contain something already owned are offered at bundle price minus what was paid. */
-export function offers(owned: Owned, ageBand: string): Offer[] {
+export function offers(owned: Owned, ageBand: string, prices: Partial<Record<string, number>> = {}): Offer[] {
   if (ageBand === '6–8') return [];
   return BUNDLES.map((b) => {
     const have = b.items.filter((k) => owned[k] !== undefined), missing = b.items.filter((k) => owned[k] === undefined);
-    const credit = have.reduce((s, k) => s + (owned[k] || 0), 0), pay = Math.max(0, b.price - credit);
-    const solo = missing.reduce((s, k) => s + PRODUCTS[k].price, 0);
-    return { id: b.id, name: b.name, tag: b.tag, items: b.items, missing, credit, pay, price: b.price, save: solo - pay, haveN: have.length };
+    const price = prices[b.id] ?? b.price;
+    const credit = have.reduce((s, k) => s + (owned[k] || 0), 0), pay = Math.max(0, price - credit);
+    const solo = missing.reduce((s, k) => s + (prices[k] ?? PRODUCTS[k].price), 0);
+    return { id: b.id, name: b.name, tag: b.tag, items: b.items, missing, credit, pay, price, save: solo - pay, haveN: have.length };
   }).filter((o) => o.missing.length).sort((a, b) => b.haveN - a.haveN || b.save - a.save).map(({ haveN, ...o }) => o);
 }
 
 /** Cheapest way to add one product (alone or via a bundle upgrade). */
-export function bestPriceFor(key: ProductKey, owned: Owned, ageBand: string): { pay: number; viaBundle: Offer | null } {
-  const o = offers(owned, ageBand).filter((x) => x.missing.length === 1 && x.missing[0] === key).sort((a, b) => a.pay - b.pay)[0];
-  return o && o.pay < PRODUCTS[key].price ? { pay: o.pay, viaBundle: o } : { pay: PRODUCTS[key].price, viaBundle: null };
+export function bestPriceFor(key: ProductKey, owned: Owned, ageBand: string, prices: Partial<Record<string, number>> = {}): { pay: number; viaBundle: Offer | null } {
+  const price = prices[key] ?? PRODUCTS[key].price;
+  const o = offers(owned, ageBand, prices).filter((x) => x.missing.length === 1 && x.missing[0] === key).sort((a, b) => a.pay - b.pay)[0];
+  return o && o.pay < price ? { pay: o.pay, viaBundle: o } : { pay: price, viaBundle: null };
 }
 
 export const CATALOG_TO_SHOP_SLUG: Record<string, string> = {

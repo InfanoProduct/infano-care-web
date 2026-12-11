@@ -40,17 +40,13 @@ export function HerExploreWishes() {
               <button
                 type="button"
                 aria-pressed={wished}
-                onClick={() => {
-                  if (!wished) {
-                    f.toggleWish(k);
-                    f.say('Wish sent! A grown-up will see it in their space.');
-                  }
-                }}
+                disabled={wished || f.isSendingWish(k)}
+                onClick={() => f.toggleWish(k)}
                 className={`mt-auto min-h-[42px] rounded-full text-[13px] font-extrabold transition ${
                   wished ? 'bg-rose text-white' : 'bg-white text-rose-deep'
                 }`}
               >
-                {wished ? '♥ Wish sent' : '♡ I’d love this'}
+                {wished ? '♥ Wish sent' : f.isSendingWish(k) ? 'Sending…' : '♡ I’d love this'}
               </button>
             </div>
           );

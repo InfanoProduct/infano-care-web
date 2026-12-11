@@ -22,8 +22,8 @@ function WishButton({ k }: { k: ProductKey }) {
   const f = useFamily();
   const wished = f.wishes.includes(k);
   return (
-    <button type="button" aria-pressed={wished} onClick={() => { if (!wished) { f.toggleWish(k); f.say('Wish sent! A grown-up will see it in their space.'); } }}
-      className={`min-h-[44px] rounded-full px-4 font-extrabold ${wished ? 'bg-rose text-white' : 'border-2 border-rose-soft bg-white text-rose-deep'}`}>{wished ? '♥ Wish sent' : '♡ I’d love this'}</button>
+    <button type="button" aria-pressed={wished} disabled={wished || f.isSendingWish(k)} onClick={() => f.toggleWish(k)}
+      className={`min-h-[44px] rounded-full px-4 font-extrabold ${wished ? 'bg-rose text-white' : 'border-2 border-rose-soft bg-white text-rose-deep'}`}>{wished ? '♥ Wish sent' : f.isSendingWish(k) ? 'Sending…' : '♡ I’d love this'}</button>
   );
 }
 

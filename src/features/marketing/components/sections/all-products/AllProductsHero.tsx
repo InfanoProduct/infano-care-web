@@ -21,7 +21,7 @@ export function AllProductsHero({ counts, onPickFormat }: AllProductsHeroProps) 
   const bookPrice = formatInrLive(getPrice('the-awkward-age-book'));
   const wbPrice = formatInrLive(getPrice('the-awkward-age-workbook'));
   const ebookPrice = formatInrLive(getPrice('the-awkward-age-ebook'));
-  const coursePrice = formatInrLive(getPrice('girlhood-hernext'));
+  const coursePrice = formatInrLive(getPrice('girlhood-hernext-foundation'));
   const bubblePrice = formatInrLive(getPrice('my-body-my-bubble-ebook'));
   return (
     <>

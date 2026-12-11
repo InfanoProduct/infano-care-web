@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ShopService, type Product } from '@/services/shop.service';
+import { CATALOG_TO_SHOP_SLUG } from '@/lib/catalog';
 
 export const SHOP_PRODUCTS_QUERY_KEY = ['shop-products'] as const;
 
@@ -51,4 +52,15 @@ export function useShopProducts() {
 export function formatInrLive(amount: number | null | undefined): string {
   if (typeof amount !== 'number' || !Number.isFinite(amount)) return '';
   return `₹${Math.round(amount).toLocaleString('en-IN')}`;
+}
+
+export function useCatalogProducts() {
+  const { bySlug, isLoading, isError } = useShopProducts();
+  const getCatalogProduct = (key: string) => bySlug[CATALOG_TO_SHOP_SLUG[key]] ?? null;
+  const prices: Partial<Record<string, number>> = {};
+  for (const key of Object.keys(CATALOG_TO_SHOP_SLUG)) {
+    const price = getCatalogProduct(key)?.price;
+    if (typeof price === 'number' && Number.isFinite(price)) prices[key] = price;
+  }
+  return { getCatalogProduct, prices, isLoading, isError };
 }

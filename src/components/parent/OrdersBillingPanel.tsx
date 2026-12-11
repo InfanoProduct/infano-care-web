@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Check, Download, Gift, X } from 'lucide-react';
+import { Check, Download, Gift, ShoppingBag, X } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useAuthStore } from '@/store/auth-store';
 import { useFamily } from '@/components/shell/family-context';
@@ -75,18 +75,22 @@ export function OrdersBillingPanel() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h2 className="h-display text-[28px] leading-tight">Orders &amp; billing</h2>
-        <p className="mt-1 text-sm text-muted">Receipts, delivery and refunds, all in one place.</p>
-      </div>
+      <p className="text-sm font-medium text-muted">Receipts, delivery and refunds, all in one place.</p>
 
       {orders.length === 0 ? (
-        <div className="card max-w-xl text-center">
-          <p className="font-bold">No orders yet</p>
-          <p className="mt-1 text-sm text-muted">Your digital and printed purchases will appear here.</p>
-          <Link href="/dashboard/parent/shop" className="btn mt-4">
-            Browse Shop
-          </Link>
+        <div className="flex flex-col items-center justify-center rounded-[28px] border-2 border-dashed border-[#E8D7DF] bg-white px-6 py-12 text-center shadow-card">
+          <div className="grid h-24 w-24 place-items-center rounded-full bg-[#FDEFF0] text-[#A8365A]">
+            <ShoppingBag className="h-11 w-11 stroke-[1.7]" />
+          </div>
+          <h2 className="mt-5 h-display text-2xl font-bold text-ink">No orders yet</h2>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
+            Your digital courses, eBooks, and printed books will appear here once you complete a purchase.
+          </p>
+          <div className="mt-6 flex items-center justify-center">
+            <Link href="/dashboard/parent/shop" className="btn">
+              Browse Shop
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(290px,1fr)]">

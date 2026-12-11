@@ -21,6 +21,7 @@ import {
   WishCard,
 } from '@/components/parent/home';
 import { GrowthReport } from '@/components/parent/GrowthReport';
+import { TemporaryUnavailable } from '@/components/parent/TemporaryUnavailable';
 import { Shop as ParentShop } from '@/components/parent/Shop';
 import { useFamily } from '@/components/shell/family-context';
 import { ExpertSessionBooking } from '@/features/parent/components/ExpertSessionBooking';
@@ -121,14 +122,7 @@ function ParentPageInner() {
 
   if (tab === 'home' && family.loading) return <Page><SectionSkeleton variant="hero" /></Page>;
   if (tab === 'home' && family.error) {
-    return (
-      <Page>
-        <div role="alert" className="card flex flex-wrap items-center justify-between gap-3">
-          <span>Parent Space couldn’t load: {family.error}</span>
-          <button type="button" className="btn" onClick={() => void family.refresh()}>Try again</button>
-        </div>
-      </Page>
-    );
+    return <Page><TemporaryUnavailable onRetry={() => void family.refresh()} /></Page>;
   }
   if (tab === 'home' && family.learners.length > 0 && !family.activeChild) {
     return <Page><div className="card"><p>Choose a learner to view her progress.</p><Link className="btn mt-3" href="/dashboard/picker">Choose a profile</Link></div></Page>;

@@ -78,10 +78,6 @@ export const OnboardingService = {
     return apiClient.get('/onboarding/learners');
   },
 
-  async addLearner(data: DaughterProfilePayload): Promise<{ success: boolean; learner: LearnerProfile }> {
-    return apiClient.post('/onboarding/learners', data);
-  },
-
   async completeOnboarding(): Promise<{ accountStatus: string; onboardingStep: number }> {
     return apiClient.post('/onboarding/complete', {});
   }

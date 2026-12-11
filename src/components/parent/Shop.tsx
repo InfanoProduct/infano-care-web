@@ -4,19 +4,21 @@ import { useState } from 'react';
 import { PRODUCTS, bestPriceFor, inr, offers, type ProductKey } from '@/lib/catalog';
 import { useFamily } from '@/components/shell/family-context';
 import { Cover } from '@/components/ui/primitives';
+import { useCatalogProducts } from '@/hooks/use-shop-products';
 
 type ShopTab = 'all' | 'bundles' | 'single';
 
 export function Shop() {
   const f = useFamily();
   const [tab, setTab] = useState<ShopTab>('all');
+  const { getCatalogProduct, prices, isLoading, isError } = useCatalogProducts();
   const targetBand = f.kid.ageBand === '6–8' ? '6–8' : '10–14';
   const allKeys = Object.keys(PRODUCTS) as ProductKey[];
   const keys = [
     ...allKeys.filter((k) => PRODUCTS[k].ageBand === targetBand),
     ...allKeys.filter((k) => PRODUCTS[k].ageBand !== targetBand),
-  ];
-  const bundles = offers(f.owned, f.kid.ageBand);
+  ].filter((k) => getCatalogProduct(k));
+  const bundles = offers(f.owned, f.kid.ageBand, prices).filter((o) => getCatalogProduct(o.id));
 
   const showBundles = tab === 'all' || tab === 'bundles';
   const showSingles = tab === 'all' || tab === 'single';
@@ -59,11 +61,17 @@ export function Shop() {
         })}
       </div>
 
+      {isLoading && <p className="text-sm text-muted-plum" role="status">Loading products…</p>}
+      {isError && <p className="text-sm text-muted-plum" role="alert">Products could not be loaded. Please try again shortly.</p>}
+      {!isLoading && !isError && keys.length === 0 && bundles.length === 0 && (
+        <p className="text-sm text-muted-plum">No products are available right now.</p>
+      )}
       <div className="grid gap-4 md:grid-cols-2">
         {showBundles &&
           bundles.map((o) => {
             const leadKey = o.items[0];
             const pLead = PRODUCTS[leadKey];
+            const live = getCatalogProduct(o.id);
             const hasWas = o.pay < o.price + o.save;
             return (
               <article
@@ -75,7 +83,7 @@ export function Shop() {
                     className="h-[86px] w-[64px] flex-none overflow-hidden rounded-lg shadow-[0_8px_14px_rgba(61,44,74,.15)]"
                     style={{ background: pLead.bg }}
                   >
-                    <Cover src={pLead.cover} />
+                    <Cover src={live?.imageUrl || pLead.cover} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span
@@ -84,9 +92,9 @@ export function Shop() {
                     >
                       {o.tag}
                     </span>
-                    <strong className="mt-1 block font-display text-lg leading-tight">{o.name}</strong>
+                    <strong className="mt-1 block font-display text-lg leading-tight">{live?.title || o.name}</strong>
                     <span className="block text-[12.5px] text-muted-plum">
-                      {o.items.map((k) => PRODUCTS[k].short).join(' + ')}
+                      {live?.subtitle || o.items.map((k) => PRODUCTS[k].short).join(' + ')}
                     </span>
                     {o.credit > 0 && (
                       <span className="mt-1.5 block text-xs font-bold text-mint-ink">
@@ -117,7 +125,8 @@ export function Shop() {
         {showSingles &&
           keys.map((k) => {
             const p = PRODUCTS[k];
-            const best = bestPriceFor(k, f.owned, f.kid.ageBand);
+            const live = getCatalogProduct(k);
+            const best = bestPriceFor(k, f.owned, f.kid.ageBand, prices);
             const owned = f.has(k);
             return (
               <article
@@ -129,7 +138,7 @@ export function Shop() {
                     className="h-[86px] w-[64px] flex-none overflow-hidden rounded-lg shadow-[0_8px_14px_rgba(61,44,74,.15)]"
                     style={{ background: p.bg }}
                   >
-                    <Cover src={p.cover} />
+                    <Cover src={live?.imageUrl || p.cover} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -145,8 +154,8 @@ export function Shop() {
                         </span>
                       )}
                     </div>
-                    <strong className="mt-1 block font-display text-lg leading-tight">{p.name}</strong>
-                    <span className="block text-[12.5px] text-muted-plum">{p.sub}</span>
+                    <strong className="mt-1 block font-display text-lg leading-tight">{live?.title || p.name}</strong>
+                    <span className="block text-[12.5px] text-muted-plum">{live?.subtitle || p.sub}</span>
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2.5 border-t border-line bg-paper px-3.5 py-2.5">
@@ -157,8 +166,8 @@ export function Shop() {
                   ) : (
                     <>
                       <span>
-                        {best.pay < p.price && (
-                          <s className="mr-1.5 text-[13px] text-[#9A8AA3]">{inr(p.price)}</s>
+                        {best.pay < (live?.price ?? p.price) && (
+                          <s className="mr-1.5 text-[13px] text-[#9A8AA3]">{inr(live?.price ?? p.price)}</s>
                         )}
                         <strong className="font-display text-[22px]">{inr(best.pay)}</strong>
                       </span>

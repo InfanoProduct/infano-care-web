@@ -18,58 +18,57 @@ import { summarizeBook } from '@/features/awkward-age/summary';
 export function WishCard() {
   const f = useFamily();
   const open = f.wishes.filter((k) => !f.has(k));
-  const [later, setLater] = useState(false);
-  if (!open.length || later) return null;
-  const k = open[0];
-  const p = PRODUCTS[k];
-  const best = bestPriceFor(k, f.owned, f.kid.ageBand);
+  const [showAll, setShowAll] = useState(false);
+  if (!open.length) return null;
+  const visible = showAll ? open : open.slice(0, 2);
 
   return (
-    <section
-      aria-label={`A wish from ${f.kid.name}`}
-      className="relative flex animate-pop flex-wrap items-center gap-5 overflow-hidden rounded-[30px] border-2 border-dashed border-[#E0C060] bg-gradient-to-br from-butter to-rose-blush p-5"
-    >
-      <div className="flex min-w-[260px] flex-1 flex-col gap-2">
-        <span className="chip self-start bg-rose text-white">NEW WISH · FROM HER SPACE</span>
-        <span className="h-display text-[30px] text-butter-gold">A wish from {f.kid.name}</span>
-        <div className="rounded-[6px_20px_20px_20px] bg-white px-4 py-3 text-[17px] font-bold shadow-card">
-          “I’d love {p.name}.” <span className="text-rose">♥</span>
-        </div>
-        <span className="text-sm text-muted">
-          She tapped the heart in her space. She never sees prices. Ask her what made her tap it — a lovely way into the topic.
-        </span>
-        {open.length > 1 && <span className="text-sm font-extrabold text-rose-deep">+ {open.length - 1} more wish</span>}
-      </div>
-      <div className="flex min-w-[260px] flex-1 items-center gap-4 rounded-[22px] bg-white/80 p-4">
-        <span className="h-[102px] w-[74px] -rotate-3 overflow-hidden rounded-[3px_8px_8px_3px] shadow-soft">
-          <Cover src={p.cover} />
-        </span>
-        <span className="flex flex-1 flex-col gap-2">
-          <strong>{p.name}</strong>
-          <span className="text-xs text-muted">{p.sub}</span>
-          <span className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="btn min-h-[46px] text-sm"
-              onClick={() => f.openPurchase(best.viaBundle?.id || k)}
-            >
-              Get it · {inr(best.pay)}
-              {best.viaBundle ? ' with credit' : ''}
-            </button>
-            <button
-              type="button"
-              className="btn-ghost min-h-[46px]"
-              onClick={() => {
-                setLater(true);
-                f.dismissWish(k);
-              }}
-            >
-              Later
-            </button>
-          </span>
-        </span>
-      </div>
-    </section>
+    <div className="flex flex-col gap-4" aria-label={`Wishes from ${f.kid.name}`}>
+      {visible.map((k) => {
+        const p = PRODUCTS[k];
+        const best = bestPriceFor(k, f.owned, f.kid.ageBand);
+        return (
+          <section
+            key={k}
+            aria-label={`${p.name} wish from ${f.kid.name}`}
+            className="relative flex animate-pop flex-wrap items-center gap-5 overflow-hidden rounded-[30px] border-2 border-dashed border-[#E0C060] bg-gradient-to-br from-butter to-rose-blush p-5"
+          >
+            <div className="flex min-w-[260px] flex-1 flex-col gap-2">
+              <span className="chip self-start bg-rose text-white">NEW WISH · FROM HER SPACE</span>
+              <span className="h-display text-[30px] text-butter-gold">A wish from {f.kid.name}</span>
+              <div className="rounded-[6px_20px_20px_20px] bg-white px-4 py-3 text-[17px] font-bold shadow-card">
+                “I’d love {p.name}.” <span className="text-rose">♥</span>
+              </div>
+              <span className="text-sm text-muted">
+                She tapped the heart in her space. She never sees prices. Ask her what made her tap it — a lovely way into the topic.
+              </span>
+            </div>
+            <div className="flex min-w-[260px] flex-1 items-center gap-4 rounded-[22px] bg-white/80 p-4">
+              <span className="h-[102px] w-[74px] -rotate-3 overflow-hidden rounded-[3px_8px_8px_3px] shadow-soft">
+                <Cover src={p.cover} />
+              </span>
+              <span className="flex flex-1 flex-col gap-2">
+                <strong>{p.name}</strong>
+                <span className="text-xs text-muted">{p.sub}</span>
+                <button
+                  type="button"
+                  className="btn min-h-[46px] self-start text-sm"
+                  onClick={() => f.openPurchase(best.viaBundle?.id || k)}
+                >
+                  Get it · {inr(best.pay)}
+                  {best.viaBundle ? ' with credit' : ''}
+                </button>
+              </span>
+            </div>
+          </section>
+        );
+      })}
+      {open.length > 2 && (
+        <button type="button" className="btn-ghost self-start" onClick={() => setShowAll((current) => !current)}>
+          {showAll ? 'Show less' : `Show ${open.length - 2} more ${open.length - 2 === 1 ? 'wish' : 'wishes'}`}
+        </button>
+      )}
+    </div>
   );
 }
 

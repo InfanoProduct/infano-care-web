@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import type { LearnerProfile } from "@/store/auth-store";
 
 export interface ParentOrdersSummaryResponse {
   orders: any[];
@@ -173,7 +174,7 @@ export const ParentSpaceService = {
   },
 
   deleteLearner(learnerId: string) {
-    return apiClient.delete(`/parent/learners/${learnerId}`);
+    return apiClient.delete<{ success: boolean; learners: LearnerProfile[] }>(`/parent/learners/${learnerId}`);
   },
 
   submitConcern(payload: { message: string; learnerId?: string }) {

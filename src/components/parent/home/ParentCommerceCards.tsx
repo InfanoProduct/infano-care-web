@@ -89,9 +89,7 @@ export function CoursePreviewCard() {
         aria-label="Watch the free lesson preview"
         className="relative grid min-h-[220px] flex-[1_1_300px] place-items-center overflow-hidden"
       >
-        {(preview.video?.poster_image || preview.id === 'l1-1') && (
-          <Cover src={preview.video?.poster_image || '/img/lesson-1-1.webp'} className="absolute inset-0" />
-        )}
+        <Cover src="/course-preview.png" className="absolute inset-0" />
         <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-plum-night/60 to-transparent" />
         <span className="absolute left-3.5 top-3.5 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold">
           FREE PREVIEW · {preview.code}

@@ -8,12 +8,8 @@ import Image from 'next/image';
 import { useAuthStore } from '@/store/auth-store';
 import { OnboardingService } from '@/services/onboarding.service';
 import { ParentSpaceService } from '@/services/parent-space.service';
-import { apiClient } from '@/lib/api-client';
-import { getImageUrl } from '@/lib/utils';
-import {
-  HlsCourseVideoPlayer,
-  type HlsCourseVideoPlayerHandle,
-} from '@/components/course/HlsCourseVideoPlayer';
+import welcomeImage from '../../../../public/img/onboarding-welcome-thumb.jpg';
+import gigiGardenImage from '../../../../public/Mirrored Curly-Haired Character Pose.png';
 import {
   ArrowLeft, Shield, Check, Lock, ChevronRight,
   Loader2, Bell, Heart, Sparkles, FileText, Download, CheckCircle2,
@@ -65,48 +61,11 @@ function OnboardingWizard() {
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // Step 1: Consent & Welcome Video
+  // Step 1: Welcome & Consent
   const parentName = user?.profile?.displayName || user?.username || '';
   const [consentGuardian, setConsentGuardian] = useState(false);
   const [consentChildData, setConsentChildData] = useState(false);
   const [consentAnalytics, setConsentAnalytics] = useState(false);
-
-  const videoPlayerRef = useRef<HlsCourseVideoPlayerHandle | null>(null);
-  const [welcomeVideoSrc, setWelcomeVideoSrc] = useState<string | null>(null);
-  const [welcomePoster] = useState<string>('/img/onboarding-welcome-thumb.jpg');
-  const [welcomeDurationSec, setWelcomeDurationSec] = useState<number>(40);
-  const [videoPlaying, setVideoPlaying] = useState(false);
-  const [videoTime, setVideoTime] = useState(0);
-  const [videoSpeed, setVideoSpeed] = useState(1);
-  const [videoCc, setVideoCc] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    apiClient
-      .get<any>('/course/public/courses/girlhood-hernext')
-      .then((res) => {
-        if (!active) return;
-        const courseData = res?.course || res;
-        const allLessons = (courseData?.chapters || []).flatMap((ch: any) => ch.lessons || []);
-        const previewLesson =
-          allLessons.find((l: any) => l?.freePreview && l?.video?.url) ||
-          allLessons.find((l: any) => l?.video?.url) ||
-          null;
-        const rawUrl = previewLesson?.video?.url?.trim() || '';
-        if (rawUrl) {
-          setWelcomeVideoSrc(rawUrl.startsWith('/uploads') ? getImageUrl(rawUrl) : rawUrl);
-        }
-        if (previewLesson?.video?.duration_seconds) {
-          setWelcomeDurationSec(Math.min(Number(previewLesson.video.duration_seconds), 60));
-        }
-      })
-      .catch(() => {
-        // Keep default poster if course fetch fails
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   // Step 2: Daughter profile
   const [daughterName, setDaughterName] = useState('');
@@ -116,6 +75,9 @@ function OnboardingWizard() {
 
   // Step 3: Parent space
   const [parentPin, setParentPin] = useState('');
+  const [existingParentPin, setExistingParentPin] = useState<boolean | null>(null);
+  const hasParentPin = existingParentPin ?? Boolean(user?.hasParentPin);
+  const needsNewPin = !hasParentPin && parentPin.length !== 4;
   const [showPin, setShowPin] = useState(false);
   const pinInputRef = useRef<HTMLInputElement>(null);
   const [learningStyle, setLearningStyle] = useState('side_by_side');
@@ -133,7 +95,7 @@ function OnboardingWizard() {
     }
   }, [step]);
 
-  const alreadyOnboarded = Boolean(
+  const alreadyOnboarded = Boolean(user?.learners?.length) && Boolean(
     user?.isOnboardingCompleted ||
     user?.onboardingCompletedAt ||
     (typeof user?.onboardingStep === 'number' && user.onboardingStep >= 4)
@@ -164,15 +126,16 @@ function OnboardingWizard() {
       try {
         const res = await OnboardingService.getStatus();
         if (!isMounted) return;
+        setExistingParentPin(res.hasParentPin);
 
         // If user is already fully onboarded, do not allow visiting /onboarding
-        if (res.isOnboardingCompleted || res.onboardingStep >= 4) {
+        if (res.learners?.length && (res.isOnboardingCompleted || res.onboardingStep >= 4)) {
           router.replace('/dashboard/parent');
           return;
         }
 
         // Resume step from backend (1, 2, 3, or 4)
-        if (res.onboardingStep >= 1 && res.onboardingStep <= 4) {
+        if (res.onboardingStep >= 1 && res.onboardingStep <= (res.learners?.length ? 4 : 2)) {
           setStep(res.onboardingStep as 1 | 2 | 3 | 4);
         }
 
@@ -290,6 +253,8 @@ function OnboardingWizard() {
           {
             ...user,
             onboardingStep: 3,
+            onboardingCompletedAt: null,
+            isOnboardingCompleted: false,
             learners: updatedLearners
           }
         );
@@ -305,7 +270,7 @@ function OnboardingWizard() {
 
   // Step 3 Submit: Save Parent Space
   const handleParentSpaceSubmit = async () => {
-    if (parentPin.length !== 4) {
+    if (needsNewPin) {
       toast.error('Please enter a 4-digit PIN.');
       return;
     }
@@ -313,7 +278,7 @@ function OnboardingWizard() {
     setSubmitting(true);
     try {
       const res = await OnboardingService.saveParentSpace({
-        parentPin,
+        parentPin: hasParentPin ? undefined : parentPin,
         learningStyle,
         whatsappWeeklySummary: weeklySummary,
         whatsappLessonNudge: lessonNudge,
@@ -337,8 +302,8 @@ function OnboardingWizard() {
       }
 
       setStep(4);
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to finalize parent space.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to finalize parent space.');
     } finally {
       setSubmitting(false);
     }
@@ -471,8 +436,8 @@ function OnboardingWizard() {
             STEP 1: Welcome & Consent (Responsive Desktop 2-Column)
         ══════════════════════════════════════════════════════════════════════ */}
         {step === 1 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 items-start">
-            {/* Left Column: Greeting, Video & Medical Credentials */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
+            {/* Left Column: Greeting, Welcome Image & Medical Credentials */}
             <div className="flex flex-col gap-4">
               <div>
                 <div className="font-bold italic text-lg sm:text-xl text-[#A8365A]">
@@ -483,26 +448,13 @@ function OnboardingWizard() {
                 </h1>
               </div>
 
-              {/* Real Course Video Player Card */}
-              <div className="bg-white border border-[#EDE2E9] rounded-xl overflow-hidden">
-                <HlsCourseVideoPlayer
-                  ref={videoPlayerRef}
-                  src={welcomeVideoSrc}
-                  poster={welcomePoster}
-                  totalDurationSec={welcomeDurationSec}
-                  borderColor="#F1E4E8"
-                  ccEnabled={videoCc}
-                  onToggleCc={() => setVideoCc((c) => !c)}
-                  speed={videoSpeed}
-                  onSpeedChange={setVideoSpeed}
-                  isPlaying={videoPlaying}
-                  onPlayingChange={setVideoPlaying}
-                  currentTime={videoTime}
-                  onTimeUpdate={setVideoTime}
-                  onUserSeek={(sec) => {
-                    videoPlayerRef.current?.seekTo(sec);
-                    setVideoTime(sec);
-                  }}
+              {/* Let the consent column set the desktop height and crop from the bottom. */}
+              <div className="relative md:min-h-40 md:flex-1">
+                <Image
+                  src={welcomeImage}
+                  alt="A parent and daughter learning together"
+                  sizes="(max-width: 767px) 100vw, 50vw"
+                  className="block h-auto w-full rounded-lg md:absolute md:inset-0 md:h-full md:object-cover md:object-top"
                 />
               </div>
 
@@ -598,8 +550,8 @@ function OnboardingWizard() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-10 items-start">
             {/* Left Column: Live Interactive Garden Preview (5 cols) */}
             <div className="md:col-span-5 flex flex-col gap-4">
-              <div className="relative bg-[#D4EFE4] rounded-3xl p-5 pb-3 overflow-hidden shadow-sm flex flex-col justify-between min-h-[260px] md:min-h-[360px]">
-                <div>
+              <div className="relative isolate flex min-h-[260px] flex-col overflow-hidden rounded-3xl bg-[#D4EFE4] shadow-sm md:min-h-[360px]">
+                <div className="relative z-10 wrap-break-word p-5">
                   <div className="text-[11px] font-extrabold tracking-wider text-[#24533F] uppercase">
                     LIVE GARDEN PREVIEW
                   </div>
@@ -611,27 +563,8 @@ function OnboardingWizard() {
                   </div>
                 </div>
 
-                {/* Gigi smiling illustration in preview */}
-                <svg
-                  width="80"
-                  height="96"
-                  viewBox="0 0 120 140"
-                  aria-hidden="true"
-                  className="absolute right-3 top-3 md:w-[90px] md:h-[110px]"
-                >
-                  <circle cx="60" cy="50" r="33" fill="#3D2C4A" />
-                  <circle cx="60" cy="56" r="25" fill="#D9A07E" />
-                  <path d="M35 49 C 40 30, 80 30, 85 49 C 76 41, 46 41, 35 49z" fill="#3D2C4A" />
-                  <circle cx="51" cy="58" r="3" fill="#3D2C4A" />
-                  <circle cx="69" cy="58" r="3" fill="#3D2C4A" />
-                  <circle cx="45" cy="66" r="4" fill="#F08FA6" opacity="0.6" />
-                  <circle cx="75" cy="66" r="4" fill="#F08FA6" opacity="0.6" />
-                  <path d="M53 68 Q60 75 67 68" stroke="#3D2C4A" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                  <path d="M30 140 C 32 98, 46 86, 60 86 C 74 86, 88 98, 90 140z" fill="#E3DAF5" />
-                </svg>
-
                 {/* Rolling Green Hills & Sprout */}
-                <svg viewBox="0 0 360 110" width="100%" height="96" aria-hidden="true" className="block mt-auto">
+                <svg viewBox="0 0 360 110" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-x-0 bottom-0 h-24 w-full">
                   <path d="M0 60 C 80 44, 160 74, 240 56 S 330 48, 360 56 V110 H0z" fill="#A8D8BE" />
                   <g transform="translate(60 55)">
                     <path d="M0 16 V0" stroke="#5FA27F" strokeWidth="3" />
@@ -642,6 +575,13 @@ function OnboardingWizard() {
                   <g transform="translate(210 62)"><ellipse rx="8" ry="3.5" fill="#8FC7A8" /></g>
                   <g transform="translate(280 64)"><ellipse rx="8" ry="3.5" fill="#8FC7A8" /></g>
                 </svg>
+                {/* Offset the transparent space on the right of the PNG. */}
+                <Image
+                  src={gigiGardenImage}
+                  alt=""
+                  sizes="(max-width: 767px) 200px, 260px"
+                  className="pointer-events-none absolute -bottom-0.5 right-0 h-auto w-[min(68%,200px)] translate-x-[15.3%] md:w-[min(68%,260px)]"
+                />
               </div>
 
               <div className="hidden md:block p-4 rounded-2xl bg-[#FFFAF6] border border-[#F1E4E8] text-xs text-[#5E4B6B] leading-relaxed">
@@ -772,11 +712,17 @@ function OnboardingWizard() {
                   Parent space
                 </h1>
                 <p className="text-xs sm:text-sm text-[#5E4B6B] mt-1 m-0">
-                  Set your PIN and WhatsApp preferences.
+                  {hasParentPin ? 'Choose your WhatsApp preferences.' : 'Set your PIN and WhatsApp preferences.'}
                 </p>
               </div>
 
               {/* 4-Digit Parent PIN Card */}
+              {hasParentPin ? (
+                <p className="m-0 flex items-center gap-2 text-sm font-semibold text-[#5A4385]">
+                  <Lock size={16} aria-hidden="true" />
+                  Your existing Parent PIN stays the same.
+                </p>
+              ) : (
               <section aria-labelledby="pin-h" className="bg-[#F1ECFA] rounded-3xl p-5 sm:p-6 flex flex-col gap-4 shadow-sm border border-[#E4DAF5]">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -890,6 +836,8 @@ function OnboardingWizard() {
                 </div>
               </section>
 
+              )}
+
               {/* Reminders on WhatsApp */}
               <section className="bg-white border border-[#F1E4E8] rounded-3xl p-5 flex flex-col gap-3 shadow-xs">
                 <h2 className="text-sm font-bold text-[#3D2C4A] m-0">Reminders on WhatsApp</h2>
@@ -1000,13 +948,13 @@ function OnboardingWizard() {
               <div className="pt-2 flex flex-col gap-1.5">
                 <button
                   type="button"
-                  disabled={parentPin.length !== 4 || submitting}
+                  disabled={needsNewPin || submitting}
                   onClick={handleParentSpaceSubmit}
                   className="w-full min-h-[56px] rounded-full bg-[#C2456A] hover:bg-[#A8365A] active:scale-[0.99] text-white font-bold text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer transition-all disabled:bg-[#EADDE4] disabled:text-[#6E5B7A] disabled:cursor-not-allowed shadow-md"
                 >
                   {submitting ? <Loader2 size={20} className="animate-spin" /> : 'Finish setup'}
                 </button>
-                {parentPin.length !== 4 && (
+                {needsNewPin && (
                   <div className="text-center text-xs font-semibold text-[#6E5B7A]">
                     Set your 4-digit PIN to finish
                   </div>
@@ -1020,18 +968,18 @@ function OnboardingWizard() {
             STEP 4: Pass The Phone (Desktop Celebration Screen)
         ══════════════════════════════════════════════════════════════════════ */}
         {step === 4 && (
-          <div className="bg-[#E3DAF5] rounded-[36px] md:rounded-[44px] p-6 sm:p-10 md:p-14 flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12 shadow-2xl relative overflow-hidden">
+          <div className="relative flex flex-col items-center gap-5 overflow-hidden rounded-[36px] bg-[#E3DAF5] px-6 pt-6 shadow-2xl sm:px-10 sm:pt-10 md:flex-row md:gap-5 md:rounded-[44px] md:pl-3 md:pr-14 md:pt-0">
             {/* Left Side: Gigi Illustration */}
-            <div className="flex flex-col items-center shrink-0">
+            <div className="order-last mx-auto w-full max-w-[340px] shrink-0 md:order-first md:mx-0 md:w-[44%] md:max-w-none md:self-end">
               <img
-                src="/gigi-login.webp"
-                alt="Gigi waving hello"
-                className="w-[220px] sm:w-[240px] md:w-[280px] h-auto object-contain drop-shadow-md select-none"
+                src="/gigi-pass-the-phone.png"
+                alt="Gigi"
+                className="block h-auto w-full select-none drop-shadow-md"
               />
             </div>
 
             {/* Right Side: Welcome Message & Actions */}
-            <div className="flex-1 flex flex-col items-center md:items-start text-center md:text-left gap-4">
+            <div className="flex min-w-0 flex-1 flex-col items-center gap-4 text-center md:items-start md:py-14 md:text-left">
               <span className="text-xs sm:text-sm font-bold tracking-widest text-[#5A4385] uppercase bg-white/70 px-3.5 py-1 rounded-full">
                 ALL SET, {parentName}!
               </span>

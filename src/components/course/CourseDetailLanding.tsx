@@ -1011,11 +1011,9 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   badgeColor: "#C2456A",
                 },
                 {
-                  name: "Jasika Makhija",
-                  specialty: "Dietetics",
-                  role: "Clinical Nutritionist",
-                  imageSrc: "/home-template/img/expert-jasika.webp",
-                  objectPosition: "50% 15%",
+                  name: "Sanjivani",
+                  specialty: "Psychology",
+                  role: "Psychologist",
                   avatarBg: "#D8ECF8",
                   badgeBg: "#E3F0FA",
                   badgeColor: "#2F6494",
@@ -1045,17 +1043,23 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                       border: "2px solid #F1E4E8",
                     }}
                   >
-                    <img
-                      src={expert.imageSrc}
-                      alt={expert.name}
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                        objectPosition: expert.objectPosition,
-                        display: "block",
-                      }}
-                    />
+                    {expert.imageSrc ? (
+                      <img
+                        src={expert.imageSrc}
+                        alt={expert.name}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          objectPosition: expert.objectPosition,
+                          display: "block",
+                        }}
+                      />
+                    ) : (
+                      <span aria-hidden="true" style={{ display: "grid", height: "100%", placeItems: "center", fontSize: "36px", fontWeight: 800, color: expert.badgeColor }}>
+                        {expert.name.charAt(0)}
+                      </span>
+                    )}
                   </div>
                   <div style={{ minWidth: 0 }}>
                     <span

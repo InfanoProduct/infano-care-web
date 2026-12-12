@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, Copy, AlertCircle, Loader2 } from 'lucide-react';
 import { isAnalyticsEnabled } from '@/components/common/Analytics';
 import { formatInvoiceId, formatOrderId, formatProductId } from '@/lib/utils';
+import { CATALOG_TO_SHOP_SLUG } from '@/lib/catalog';
 import { useRegion } from '@/hooks/use-region';
 import { apiClient } from '@/lib/api-client';
 import { ShopService } from '@/services/shop.service';
@@ -350,7 +351,15 @@ function PurchaseSuccessContent() {
   const isCod =
     orderSnapshot?.paymentMethod === 'COD' || paramCod;
   const isGift = Boolean(orderSnapshot?.isGift || paramGift);
+  const hasBubbleEbook =
+    searchParams.get('bubble_ebook') === 'true' ||
+    /\bmy body,?\s+my bubble\s+e-?book\b/i.test(paramItemName) ||
+    Boolean(orderSnapshot?.items.some((item) =>
+      item.slug === CATALOG_TO_SHOP_SLUG.bubble ||
+      (item.type?.toUpperCase() === 'EBOOK' && /\bmy body,?\s+my bubble\b/i.test(item.title))
+    ));
   const hasEbook =
+    hasBubbleEbook ||
     paramEbook ||
     Boolean(
       orderSnapshot?.items?.some(
@@ -731,8 +740,8 @@ function PurchaseSuccessContent() {
               </div>
             )}
 
-            {/* POST-PURCHASE OFFER: Rendered if HerNext was not purchased */}
-            {!hasCourse && (
+            {/* The HerNext offer does not apply to My Body, My Bubble eBook orders. */}
+            {!hasCourse && !hasBubbleEbook && (
               <section
                 aria-labelledby="of-h"
                 className="sc-pop relative bg-white border-[2.5px] border-[#F4A3B4] rounded-[28px] overflow-hidden shadow-xs"
@@ -965,8 +974,8 @@ function PurchaseSuccessContent() {
               </section>
             )}
 
-            {/* EBOOK UNLOCKED SECTION: Rendered when eBook is purchased without course */}
-            {hasEbook && !hasCourse && (
+            {/* Show the Bubble reading guide even if the order also includes HerNext. */}
+            {hasEbook && (!hasCourse || hasBubbleEbook) && (
               <section
                 aria-labelledby="eb-h"
                 className="sc-pop bg-white rounded-xl p-6 flex flex-col gap-5 border border-[#E3D3EE] border-l-4 border-l-[#674B9B] shadow-[0_8px_24px_rgba(61,44,74,0.05)]"
@@ -976,7 +985,7 @@ function PurchaseSuccessContent() {
                     READING SPACE UNLOCKED
                   </span>
                   <h2 id="eb-h" className="mt-0.5 mb-0 text-[22px] sm:text-[24px] font-extrabold text-[#3D2C4A] leading-[1.2]">
-                    Ready to read with Gigi
+                    Ready to read with {hasBubbleEbook ? 'Tara' : 'Gigi'}
                   </h2>
                 </div>
 
@@ -1022,7 +1031,9 @@ function PurchaseSuccessContent() {
                     <div>
                       <strong className="text-sm sm:text-[15px] text-[#3D2C4A]">Open her Reading Space</strong>
                       <div className="text-[13.5px] text-[#5E4B6B] leading-snug">
-                        Read all 232 pages, listen to narration, and play interactive activities.
+                        {hasBubbleEbook
+                          ? 'Read Tara’s story, listen to narration, and play interactive activities.'
+                          : 'Read all 232 pages, listen to narration, and play interactive activities.'}
                       </div>
                     </div>
                   </li>

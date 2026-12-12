@@ -8,10 +8,9 @@ import { useAuthStore } from '@/store/auth-store';
 export function PriorityProfileSetupCard() {
   const f = useFamily();
   const { isAuthenticated, user, learners } = useAuthStore();
-  const isOnboarded = Boolean(user?.isOnboardingCompleted || user?.onboardingCompletedAt);
   const hasLearnerProfile = learners.length > 0 || f.learners.length > 0;
 
-  if (!isAuthenticated || !user || isOnboarded || hasLearnerProfile) {
+  if (!isAuthenticated || !user || hasLearnerProfile) {
     return null;
   }
 
@@ -49,8 +48,8 @@ export function ParentSetupAndFree() {
   const user = useAuthStore((s) => s.user);
   if (Object.keys(f.owned).length > 0) return null;
 
-  const isOnboarded = Boolean(user?.isOnboardingCompleted || user?.onboardingCompletedAt);
   const hasProfile = Boolean(f.kid.id && f.kid.name !== 'Learner');
+  const isOnboarded = hasProfile && Boolean(user?.isOnboardingCompleted || user?.onboardingCompletedAt);
   const hasSeedOrActivity = f.state.activeDates.length > 0 || f.badges.some((b) => b.earned);
   const hasMoodCheckin = (f.rewards.metrics['diary.checkins'] || 0) > 0;
 

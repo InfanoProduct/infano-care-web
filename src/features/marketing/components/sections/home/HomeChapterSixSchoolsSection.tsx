@@ -14,16 +14,19 @@ export function HomeChapterSixSchoolsSection() {
           <div className="relative h-[400px] sm:h-[480px]">
             <img
               src="/home-template/img/sch-05.webp"
+              loading="lazy"
               alt="Teachers walking through a school corridor"
               className="absolute left-0 top-0 w-[70%] h-[250px] sm:h-[300px] object-cover rounded-[30px] shadow-[0_24px_50px_rgba(61,44,74,0.2)]"
             />
             <img
               src="/home-template/img/sch-06.webp"
+              loading="lazy"
               alt="A classroom session with a facilitator"
               className="absolute right-0 top-[100px] sm:top-[120px] w-[56%] h-[190px] sm:h-[230px] object-cover rounded-[30px] border-8 border-white shadow-[0_24px_50px_rgba(61,44,74,0.2)] rotate-[3deg]"
             />
             <img
               src="/home-template/img/sch-11.webp"
+              loading="lazy"
               alt="A smiling student holding an activity sheet"
               className="absolute left-[12%] bottom-0 w-[44%] h-[160px] sm:h-[190px] object-cover rounded-[26px] border-8 border-white shadow-[0_24px_50px_rgba(61,44,74,0.2)] -rotate-4"
             />

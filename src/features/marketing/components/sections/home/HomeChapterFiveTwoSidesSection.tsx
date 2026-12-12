@@ -81,6 +81,7 @@ export function HomeChapterFiveTwoSidesSection() {
             <img
               src="/home-template/img/prd-02.webp"
               alt="A girl lying on her bed doing activities on a tablet"
+              loading="lazy"
               className="relative mt-[22px] w-full h-[200px] object-cover rounded-[24px]"
             />
           </div>
@@ -113,6 +114,7 @@ export function HomeChapterFiveTwoSidesSection() {
             <img
               src="/home-template/img/sch-10.webp"
               alt="A family talking together over dinner"
+              loading="lazy"
               className="relative mt-[22px] w-full h-[200px] object-cover rounded-[24px]"
             />
           </div>

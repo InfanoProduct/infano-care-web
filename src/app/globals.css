@@ -1,6 +1,23 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+/*
+ * Keep font variables available to the existing design system without making
+ * production builds depend on Google Fonts being reachable.
+ */
+:root {
+  --font-geist-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-geist-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-outfit: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-poppins: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-inter: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-noto-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-playfair-display: Georgia, "Times New Roman", serif;
+  --font-caveat: "Segoe Print", "Bradley Hand", cursive;
+  --font-baloo-2: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-fraunces: Georgia, "Times New Roman", serif;
+}
+
 
 @theme {
   --font-sans: var(--font-geist-sans), system-ui;

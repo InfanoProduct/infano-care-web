@@ -56,6 +56,7 @@ export function HomeChapterNineCommunitySection() {
               <img
                 src={post.imageSrc}
                 alt={post.title}
+                loading="lazy"
                 className="w-full h-[190px] object-cover"
               />
               <span className="p-5 flex flex-col gap-2">

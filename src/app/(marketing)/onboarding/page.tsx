@@ -1024,7 +1024,7 @@ function OnboardingWizard() {
             {/* Left Side: Gigi Illustration */}
             <div className="flex flex-col items-center shrink-0">
               <img
-                src="/gigi-login.png"
+                src="/gigi-login.webp"
                 alt="Gigi waving hello"
                 className="w-[220px] sm:w-[240px] md:w-[280px] h-auto object-contain drop-shadow-md select-none"
               />

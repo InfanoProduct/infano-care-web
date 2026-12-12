@@ -55,6 +55,7 @@ export function HomeChapterThreeBentoSection() {
               <img
                 src="/home-template/img/hernext-screen.webp"
                 alt="HerNext app screen"
+                loading="lazy"
                 className="w-full h-full object-cover rounded-[28px]"
               />
             </div>
@@ -74,6 +75,7 @@ export function HomeChapterThreeBentoSection() {
                       <img
                         src={expert.imageSrc}
                         alt={expert.name}
+                        loading="lazy"
                         style={{ objectPosition: expert.objectPosition }}
                         className="w-full h-full object-cover"
                       />
@@ -129,6 +131,7 @@ export function HomeChapterThreeBentoSection() {
               <img
                 src="/home-template/img/cover-aa.webp"
                 alt="The Awkward Age cover"
+                loading="lazy"
                 className="w-[150px] rounded-[4px_10px_10px_4px] shadow-[0_20px_34px_rgba(61,44,74,0.3)]"
               />
             </div>
@@ -188,6 +191,7 @@ export function HomeChapterThreeBentoSection() {
             <img
               src="/home-template/img/cover-bb.webp"
               alt="My Body, My Bubble cover"
+              loading="lazy"
               className="hm-tilt-in hidden sm:block absolute right-[20px] top-[20px] w-[180px] rounded-[12px] shadow-[0_18px_30px_rgba(61,44,74,0.25)] -rotate-4"
             />
           </Link>
@@ -213,6 +217,7 @@ export function HomeChapterThreeBentoSection() {
             <img
               src="/home-template/img/sch-01.webp"
               alt="A facilitator leading a class discussion"
+              loading="lazy"
               className="hm-tilt-in hidden sm:block absolute -right-[30px] top-[24px] w-[250px] h-[190px] object-cover rounded-[22px] border-[6px] border-white rotate-[5deg]"
             />
           </Link>

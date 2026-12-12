@@ -254,7 +254,7 @@ function LoginFormContent() {
             {/* Gigi Login Illustration */}
             <div className="relative mt-3 w-[210px] h-[280px] md:w-[252px] md:h-[336px] shrink-0">
               <Image
-                src="/gigi-login.png"
+                src="/gigi-login.webp"
                 alt="Gigi waving"
                 fill
                 sizes="(min-width: 768px) 252px, 210px"

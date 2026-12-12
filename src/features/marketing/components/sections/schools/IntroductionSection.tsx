@@ -7,7 +7,7 @@ const FEATURES = [
   {
     title: 'In-School Expert Sessions ',
     desc: 'Structured in-school sessions Grades 5-9 every year',
-    image: '/IntroducingCard.png',
+    image: '/IntroducingCard.webp',
   },
   {
     title: 'Digital Platform',

@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { ArrowUpRight, ShoppingBag } from 'lucide-react';
 import { HER_NAV, PARENT_BOTTOM, PARENT_NAV, type NavItem } from '@/lib/nav';
 import { PRODUCTS, type ProductKey } from '@/lib/catalog';
-import { Flower, GigiFace, Icon, ICONS } from '@/components/ui/primitives';
+import { GigiFace, Icon, ICONS } from '@/components/ui/primitives';
 import { useFamily } from './family-context';
 import { PurchaseSheet } from '@/components/parent/PurchaseSheet';
 import { KidAvatar } from '@/components/her/Avatar';
@@ -13,6 +14,18 @@ import { useAuthStore } from '@/store/auth-store';
 import { useCartStore } from '@/store/cart-store';
 import { dashboardPathname, isParentDashboardPath, parentTabs } from '@/lib/dashboard-routes';
 import { AuthService } from '@/services/auth.service';
+
+function DashboardLogo({ compact = false }: { compact?: boolean }) {
+  return (
+    <Image
+      src="/logo/infano-logo-for-light-bg.png"
+      alt="Infano"
+      width={176}
+      height={56}
+      className={compact ? 'h-8 w-11 object-contain' : 'h-9 w-28 object-contain object-left'}
+    />
+  );
+}
 
 function useNav(her: boolean): NavItem[] {
   const { has, owned, learners, kid } = useFamily();
@@ -79,9 +92,9 @@ export function DashboardShell({ children, collapsed, setCollapsed }: {
     <div className={`min-h-screen font-noto ${her ? 'bg-[#FFF8F1]' : 'bg-paper'}`}>
       {/* mobile header */}
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-white/90 px-4 py-3 backdrop-blur min-[900px]:hidden">
-        <span className="flex items-center gap-2">
-          <Flower size={28} />
-          <strong className="text-lg">{her ? 'My space' : 'Parent space'}</strong>
+        <span className="flex min-w-0 flex-col">
+          <DashboardLogo />
+          <strong className="text-xs">{her ? 'My space' : 'Parent space'}</strong>
         </span>
         <div className="flex items-center gap-2">
           {!her && (
@@ -118,12 +131,12 @@ export function DashboardShell({ children, collapsed, setCollapsed }: {
           aria-label={her ? 'Her menu' : 'Parent menu'}
         >
           <div className={`flex items-center ${collapsed ? 'flex-col gap-3' : 'justify-between'} px-2`}>
-            <span className="flex items-center gap-2">
-              <Flower size={30} />
-              {!collapsed && (
+            <span className="flex min-w-0 flex-col">
+              <DashboardLogo compact={collapsed} />
+              {!collapsed && !her && (
                 <span>
-                  <strong className="block text-lg leading-none">{her ? 'infano' : 'Parent space'}</strong>
-                  <span className="text-xs font-semibold text-muted2">{her ? 'My space' : parentLabel}</span>
+                  <strong className="block text-lg leading-none">Parent space</strong>
+                  <span className="text-xs font-semibold text-muted2">{parentLabel}</span>
                 </span>
               )}
             </span>
@@ -136,10 +149,10 @@ export function DashboardShell({ children, collapsed, setCollapsed }: {
               {collapsed ? '»' : '«'}
             </button>
           </div>
-          {(her || (onboardingComplete && hasLearnerProfile)) && <div className={`relative flex items-center gap-3 rounded-2xl ${her ? 'bg-rose-blush' : 'bg-paper'} ${collapsed ? 'justify-center p-2' : 'p-3'}`}>
+          {her && <div className={`relative flex items-center gap-3 rounded-2xl bg-rose-blush ${collapsed ? 'justify-center p-2' : 'p-3'}`}>
             <Link
-              href={`${parentTabs.settings}?tab=${her ? 'profiles' : 'account'}`}
-              aria-label={her ? 'Open learner profile settings' : 'Open your account settings'}
+              href={`${parentTabs.settings}?tab=profiles`}
+              aria-label="Open learner profile settings"
               className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-rose"
             />
             <KidAvatar size={40} />
@@ -209,31 +222,21 @@ export function DashboardShell({ children, collapsed, setCollapsed }: {
                     </span>
                   )}
                 </button>
-                <div className="my-1 border-t border-line" />
-                <Link
-                  href="/dashboard/parent/settings"
-                  title={collapsed ? 'Privacy & consent' : undefined}
-                  className={`flex min-h-[44px] items-center gap-3 rounded-2xl px-3 font-semibold text-muted2 transition hover:bg-mist hover:text-ink ${
-                    collapsed ? 'justify-center' : ''
-                  }`}
-                >
-                  <Icon d={ICONS.lock} size={18} className="flex-none" />
-                  {!collapsed && <span className="flex-1">Privacy &amp; consent</span>}
-                </Link>
               </>
             )}
-            {her && <div className="my-1 border-t border-line" />}
-            <button
-              type="button"
-              onClick={handleLogout}
-              title={collapsed ? 'Log out' : undefined}
-              className={`flex min-h-[44px] items-center gap-3 rounded-2xl px-3 font-semibold text-muted2 transition hover:bg-mist hover:text-ink ${
-                collapsed ? 'justify-center' : ''
-              }`}
-            >
-              <Icon d={ICONS.out} size={18} className="flex-none" />
-              {!collapsed && <span className="flex-1 text-left">Log out</span>}
-            </button>
+            {!her && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                title={collapsed ? 'Log out' : undefined}
+                className={`flex min-h-[44px] items-center gap-3 rounded-2xl px-3 font-semibold text-muted2 transition hover:bg-mist hover:text-ink ${
+                  collapsed ? 'justify-center' : ''
+                }`}
+              >
+                <Icon d={ICONS.out} size={18} className="flex-none" />
+                {!collapsed && <span className="flex-1 text-left">Log out</span>}
+              </button>
+            )}
           </nav>
           <div className="mt-auto flex flex-col gap-2">
             {!collapsed && (
@@ -319,14 +322,16 @@ export function DashboardShell({ children, collapsed, setCollapsed }: {
                 {her ? 'Grown-up? Parent space' : `Open ${f.kid.name}’s garden`}
               </button>
             )}
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-line font-bold text-muted2"
-            >
-              <Icon d={ICONS.out} size={18} />
-              Log out
-            </button>
+            {!her && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-line font-bold text-muted2"
+              >
+                <Icon d={ICONS.out} size={18} />
+                Log out
+              </button>
+            )}
           </div>
         </div>
       )}

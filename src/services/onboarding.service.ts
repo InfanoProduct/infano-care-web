@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/api-client';
-import { LearnerProfile } from '@/store/auth-store';
+import type { LearnerProfile } from '@/store/auth-store';
 
 export interface ParentConsentPayload {
   consentGuardian: boolean;
@@ -16,7 +16,7 @@ export interface DaughterProfilePayload {
 }
 
 export interface ParentSpacePayload {
-  parentPin: string;
+  parentPin?: string;
   learningStyle?: string;
   whatsappWeeklySummary?: boolean;
   whatsappLessonNudge?: boolean;

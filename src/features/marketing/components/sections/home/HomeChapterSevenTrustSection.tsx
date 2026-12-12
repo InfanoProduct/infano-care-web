@@ -105,6 +105,7 @@ export function HomeChapterSevenTrustSection() {
                   <img
                     src={expert.imageSrc}
                     alt={expert.name}
+                    loading="lazy"
                     style={{ objectPosition: expert.objectPosition }}
                     className="w-full h-full object-cover"
                   />

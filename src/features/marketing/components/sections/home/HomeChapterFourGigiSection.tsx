@@ -29,11 +29,13 @@ export function HomeChapterFourGigiSection() {
             />
             <img
               src="/home-template/img/cover-aa.webp"
+              loading="lazy"
               alt="Gigi on the cover of The Awkward Age"
               className="hm-wiggle absolute left-[18%] sm:left-[20%] top-[6%] w-[230px] sm:w-[300px] rounded-[10px_18px_18px_10px] shadow-[0_30px_60px_rgba(61,44,74,0.3)]"
             />
             <img
               src="/home-template/img/cover-fg.webp"
+              loading="lazy"
               alt="Gigi’s Field Guide cover"
               className="absolute left-[2%] bottom-0 w-[130px] sm:w-[170px] rounded-[8px] shadow-[0_20px_40px_rgba(61,44,74,0.25)] -rotate-[10deg]"
             />

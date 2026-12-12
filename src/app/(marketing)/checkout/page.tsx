@@ -14,6 +14,7 @@ import {
   formatProductBadgeLabel,
 } from '@/store/cart-store';
 import { formatInvoiceId, formatProductId } from '@/lib/utils';
+import { CATALOG_TO_SHOP_SLUG } from '@/lib/catalog';
 import { openRazorpayCheckout } from '@/lib/razorpay-checkout';
 import { ShopService, Product } from '@/services/shop.service';
 import { useRegion } from '@/hooks/use-region';
@@ -109,6 +110,7 @@ function UnifiedCheckoutContent() {
     removeItem,
     replaceCartItems,
     clearCart,
+    closeCart,
   } = useCartStore();
 
   const { region, currencySymbol, currencyCode, dialCode, getLocalizedLink } = useRegion();
@@ -116,7 +118,20 @@ function UnifiedCheckoutContent() {
   const [mounted, setMounted] = useState(false);
   const [initializingProduct, setInitializingProduct] = useState(Boolean(queryProduct));
   const [processing, setProcessing] = useState(false);
+  const [completedOrder, setCompletedOrder] = useState<{ url: string; userId?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!completedOrder) return;
+
+    // The checkout is already showing the confirmation handoff before the cart empties.
+    closeCart();
+    clearCart();
+    void queryClient.invalidateQueries({ queryKey: parentOrdersSummaryQueryKey(completedOrder.userId) });
+    void queryClient.invalidateQueries({ queryKey: dashboardOverviewQueryKey(completedOrder.userId) });
+    void queryClient.invalidateQueries({ queryKey: ['ebooks-library'] });
+    router.replace(completedOrder.url);
+  }, [completedOrder, closeCart, clearCart, queryClient, router]);
 
   // Buyer Details
   const [fullName, setFullName] = useState('');
@@ -684,18 +699,18 @@ function UnifiedCheckoutContent() {
       }
       if (codCharge > 0) successParams.set('cod_fee', String(codCharge));
       if (hasEbookInOrder) successParams.set('ebook', 'true');
+      if (items.some((item) => item.slug === CATALOG_TO_SHOP_SLUG.bubble)) {
+        successParams.set('bubble_ebook', 'true');
+      }
       if (hasCourseInOrder) successParams.set('course', 'true');
       if (needsShipping && isGiftOrder) successParams.set('gift', 'true');
       if (orderRes.paymentMethod === 'COD') successParams.set('cod', 'true');
       const successUrl = getLocalizedLink(`/purchase-success?${successParams.toString()}`);
+      const completeCheckout = () => setCompletedOrder({ url: successUrl, userId: user?.id });
 
       // Cash on Delivery completes immediately
       if (orderRes.paymentMethod === 'COD') {
-        clearCart();
-        queryClient.invalidateQueries({ queryKey: parentOrdersSummaryQueryKey(user?.id) });
-        queryClient.invalidateQueries({ queryKey: dashboardOverviewQueryKey(user?.id) });
-        queryClient.invalidateQueries({ queryKey: ['ebooks-library'] });
-        router.push(successUrl);
+        completeCheckout();
         return;
       }
 
@@ -709,13 +724,7 @@ function UnifiedCheckoutContent() {
             email: trimmedEmail || undefined,
             contact: formattedPhone,
           },
-          onSuccess: () => {
-            clearCart();
-            queryClient.invalidateQueries({ queryKey: parentOrdersSummaryQueryKey(user?.id) });
-            queryClient.invalidateQueries({ queryKey: dashboardOverviewQueryKey(user?.id) });
-            queryClient.invalidateQueries({ queryKey: ['ebooks-library'] });
-            router.push(successUrl);
-          },
+          onSuccess: completeCheckout,
           onError: (message) => {
             setError(message);
             setProcessing(false);
@@ -726,21 +735,19 @@ function UnifiedCheckoutContent() {
       }
 
       // Fallback redirect
-      clearCart();
-      queryClient.invalidateQueries({ queryKey: ['ebooks-library'] });
-      router.push(successUrl);
+      completeCheckout();
     } catch (err: any) {
       setError(err?.response?.data?.message || err?.message || 'Unable to place order. Please try again.');
       setProcessing(false);
     }
   };
 
-  if (!mounted || initializingProduct) {
+  if (completedOrder || !mounted || initializingProduct) {
     return (
       <div className="min-h-screen bg-[#FFFAF6] flex flex-col items-center justify-center p-6">
         <Loader2 className="w-8 h-8 animate-spin text-[#C2456A] mb-3" />
-        <p className="text-xs font-bold uppercase tracking-widest text-[#8A7896]">
-          Preparing secure checkout...
+        <p role="status" className="text-xs font-bold uppercase tracking-widest text-[#8A7896]">
+          {completedOrder ? 'Opening your order confirmation…' : 'Preparing secure checkout...'}
         </p>
       </div>
     );

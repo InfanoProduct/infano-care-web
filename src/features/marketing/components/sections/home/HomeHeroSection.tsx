@@ -201,6 +201,7 @@ export function HomeHeroSection() {
                     <img
                       src={expert.imageSrc}
                       alt={expert.name}
+                      loading="eager"
                       style={{ objectPosition: expert.objectPosition }}
                       className="w-full h-full object-cover"
                     />
@@ -251,6 +252,7 @@ export function HomeHeroSection() {
               <img
                 src="/home-template/img/aa-hero-girl.webp"
                 alt="A smiling girl in school uniform holding The Awkward Age book"
+                fetchPriority="high"
                 className="absolute left-[16%] sm:left-[22%] bottom-0 h-[92%] sm:h-[96%] object-contain"
                 style={{ filter: 'drop-shadow(0 24px 30px rgba(61,44,74,0.22))' }}
               />
@@ -312,6 +314,7 @@ export function HomeHeroSection() {
                 <img
                   src="/home-template/img/prd-04.webp"
                   alt="A mother and daughter smiling together over a tablet"
+                  loading="lazy"
                   className="w-full h-full object-cover"
                 />
               </div>

@@ -7,7 +7,7 @@ import { ShopService, Book, getBookSlug } from '@/services/shop.service';
 // ─── Configurable "Don't Miss" CTA background image ────────────────────────
 // To change the image: replace /blog-promo-banner.png in the public/ folder,
 // or update the path below to point to a different file in public/.
-const PROMO_BANNER_IMAGE = '/BookwithCover.png';
+const PROMO_BANNER_IMAGE = '/BookwithCover.webp';
 // ────────────────────────────────────────────────────────────────────────────
 
 

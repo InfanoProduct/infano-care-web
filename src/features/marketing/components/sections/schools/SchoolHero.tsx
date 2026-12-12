@@ -101,7 +101,7 @@ export function SchoolHero() {
             >
               <div className="relative aspect-[4/3] rounded-[3rem] overflow-hidden shadow-2xl shadow-emerald-900/10 border border-white">
                 <Image
-                  src="/SchoolHeroimg.png"
+                  src="/SchoolHeroimg.webp"
                   alt="Institutional campus"
                   fill
                   className="object-cover"

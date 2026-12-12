@@ -97,6 +97,7 @@ export function HomeChapterTwoStagesSection() {
             <img
               src={stage.imageSrc}
               alt={stage.imageAlt}
+              loading="lazy"
               className="w-full h-full object-cover"
             />
             <span

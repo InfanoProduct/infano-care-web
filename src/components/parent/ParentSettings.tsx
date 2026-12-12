@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { useFamily } from '@/components/shell/family-context';
 import { KidAvatar } from '@/components/her/Avatar';
-import { useParentSettings } from '@/hooks/use-parent-space-data';
+import { parentOrdersSummaryQueryKey, useParentSettings } from '@/hooks/use-parent-space-data';
 import { dashboardLearnersQueryKey } from '@/hooks/use-dashboard-data';
 import { ParentSpaceService } from '@/services/parent-space.service';
 import { useAuthStore } from '@/store/auth-store';
@@ -582,20 +582,27 @@ export function ParentSettings() {
                             void (async () => {
                               try {
                                 setDeletingBusy(true);
-                                await ParentSpaceService.deleteLearner(f.kid.id);
-                                const remaining = useAuthStore
-                                  .getState()
-                                  .learners.filter((l) => l.id !== f.kid.id);
+                                const { learners: remaining } = await ParentSpaceService.deleteLearner(f.kid.id);
+                                const learnersKey = dashboardLearnersQueryKey(user?.id);
+                                await queryClient.cancelQueries({ queryKey: learnersKey });
+                                queryClient.setQueryData(learnersKey, remaining);
                                 setLearners(remaining);
+                                if (!remaining.length) {
+                                  useAuthStore.setState(({ user }) => ({
+                                    user: user && { ...user, onboardingStep: 0, onboardingCompletedAt: null, isOnboardingCompleted: false },
+                                    activeProfile: { type: 'PARENT' },
+                                  }));
+                                  router.replace('/dashboard/parent');
+                                }
                                 setDeletingProfile(false);
+                                setDeleteConfirm('');
                                 await Promise.all([
                                   refetch(),
                                   queryClient.invalidateQueries({
-                                    queryKey: dashboardLearnersQueryKey(user?.id),
+                                    queryKey: parentOrdersSummaryQueryKey(user?.id),
                                   }),
                                 ]);
                                 toast.success('Learner profile deleted');
-                                if (!remaining.length) router.replace('/dashboard/picker');
                               } catch (err: any) {
                                 toast.error(err?.message || 'Could not delete profile');
                               } finally {
@@ -624,7 +631,7 @@ export function ParentSettings() {
               )}
 
               <p className="text-xs text-muted2">
-                Questions about her data? Write to our grievance officer at grievance@infano.care.
+                Questions about her data? Write to our grievance officer at connect@infano.care.
               </p>
             </div>
           )}

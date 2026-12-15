@@ -228,7 +228,7 @@ export default function TheCirclePage() {
               style={{ animationDelay: '150ms' }}
             >
               <Image
-                src="/circle-hero-img.png"
+                src="/circle-hero-img.webp"
                 alt="Girls sitting in a circle"
                 fill
                 className="object-cover"

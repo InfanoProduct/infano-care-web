@@ -1,262 +1,366 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { usePathname } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { Camera, Video, Briefcase, ArrowRight, Shield, Heart, Star } from 'lucide-react';
-import { InstagramIcon, LinkedinIcon, TwitterIcon, FacebookIcon } from '../icons';
+import toast from 'react-hot-toast';
+import { apiClient } from '@/lib/api-client';
+import { useRegion } from '@/hooks/use-region';
+import { InfanoLogo } from './InfanoLogo';
 
-const footerLinks = {
-  platform: [
-    { name: 'About Infano', href: '/about' },
-    { name: 'The Ecosystem', href: '/ecosystem' },
-    { name: 'The Book', href: '/gigi-the-awkward-age-book' },
-    { name: 'The Circle', href: '/the-support-circle' },
-    { name: 'Impact', href: '/impact' },
-  ],
-  audiences: [
-    { name: 'For Schools', href: '/schools' },
-    { name: 'For Parents', href: '/parents' },
-    { name: 'For Girls', href: '/parents' },
-  ],
-  legal: [
-    { name: 'Terms and Conditions', href: '/legal#terms' },
-    { name: 'Privacy Policies', href: '/legal#privacy' },
-    { name: 'Cancellations and Refund', href: '/legal#refund' },
-    { name: 'Pricing Policy', href: '/legal#pricing' },
-    { name: 'Shipping Policy', href: '/legal#shipping' },
-  ],
-  contact: [
-    { name: 'Contact Us', href: '/contact' },
-    { name: 'connect@infano.care', href: 'mailto:connect@infano.care' },
-  ],
-  social: [
-    { name: 'Instagram', href: 'https://www.instagram.com/infano.care/' },
-    { name: 'YouTube', href: 'https://www.youtube.com/channel/UCjJ06NX_nNaWoezl3-QeeLg' },
-    { name: 'LinkedIn', href: 'https://www.linkedin.com/company/infanocare/' },
-    { name: 'WhatsApp Community', href: 'https://wa.me/919243019243' },
-  ],
-};
-
-const socialLinks = [
+const SOCIAL_LINKS = [
   {
-    name: 'Instagram',
-    href: 'https://www.instagram.com/infano.care/',
-    icon: <InstagramIcon size={20} />,
-    color: 'hover:text-pink-500 hover:border-pink-500/20',
+    label: 'Instagram',
+    href: 'https://instagram.com/infano.care',
+    path: 'M4 4h16v16H4zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM17 7h.1',
   },
   {
-    name: 'LinkedIn',
-    href: 'https://www.linkedin.com/company/infanocare/',
-    icon: <LinkedinIcon size={20} />,
-    color: 'hover:text-blue-600 hover:border-blue-600/20',
+    label: 'LinkedIn',
+    href: 'https://linkedin.com/company/infanocare',
+    path: 'M4 9h4v11H4zM6 4a2 2 0 1 0 0 .1M11 9h4v2c1-2 6-3 6 2v7h-4v-6c0-2-3-2-3 0v6h-3z',
   },
   {
-    name: 'YouTube',
-    href: 'https://www.youtube.com/channel/UCjJ06NX_nNaWoezl3-QeeLg',
-    icon: (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.42a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.42 8.6.42 8.6.42s6.88 0 8.6-.42a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" />
-        <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" />
-      </svg>
-    ),
-    color: 'hover:text-red-500 hover:border-red-500/20',
+    label: 'YouTube',
+    href: 'https://youtube.com/channel/UCjJ06NX_nNaWoezl3-QeeLg',
+    path: 'M3 7c0-2 1-3 3-3h12c2 0 3 1 3 3v10c0 2-1 3-3 3H6c-2 0-3-1-3-3zM10 9v6l5-3z',
   },
   {
-    name: 'WhatsApp',
-    href: 'https://wa.me/919243019243',
-    icon: (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-      >
-        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
-      </svg>
-    ),
-    color: 'hover:text-green-500 hover:border-green-500/20',
+    label: 'WhatsApp',
+    href: 'https://wa.me/919380228388',
+    path: 'M4 20l1.5-4A8 8 0 1 1 8 19zM9 9c0 3 3 6 6 6l1-2-2-1-1 1c-1 0-2-1-2-2l1-1-1-2z',
   },
 ];
 
+const FOOTER_COLUMNS = [
+  {
+    heading: 'FOR PARENTS',
+    links: [
+      { label: 'Shop by her age', href: '/parents' },
+      { label: 'All products & combos', href: '/all-products' },
+      { label: 'Find her stage', href: '/parents/quiz' },
+      { label: 'Gifts', href: '/parents' },
+      { label: 'Coming soon', href: '/parents' },
+    ],
+  },
+  {
+    heading: 'FOR GIRLS',
+    links: [
+      { label: 'GirlHood: HerNext', href: '/course/girlhood-hernext' },
+      { label: 'The Awkward Age eBook', href: '/gigi-the-awkward-age-ebook' },
+      { label: 'Meet Gigi', href: '/gigi-the-awkward-age-book' },
+      { label: 'My Body, My Bubble', href: '/my-body-my-bubble' },
+    ],
+  },
+  {
+    heading: 'FOR SCHOOLS',
+    links: [
+      { label: 'Programme overview', href: '/schools' },
+      { label: 'Curriculum', href: '/schools/programme' },
+      { label: 'Packages', href: '/schools/packages' },
+      { label: 'Free health check', href: '/schools/health-check' },
+    ],
+  },
+  {
+    heading: 'COMPANY',
+    links: [
+      { label: 'About Infano', href: '/about' },
+      { label: 'Our experts', href: '/experts' },
+      { label: 'Safety & privacy', href: '/safety' },
+      { label: 'Contact', href: '/contact' },
+    ],
+  },
+  {
+    heading: 'HELP',
+    links: [
+      { label: 'Help centre', href: '/help' },
+      { label: 'Track my order', href: '/help' },
+      { label: 'Refunds', href: '/legal#refund' },
+      { label: 'Report a concern', href: '/report' },
+    ],
+  },
+];
+
+const TRUST_BADGES = [
+  {
+    label: 'Expert-reviewed',
+    path: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2 2 4-4',
+  },
+  {
+    label: 'Her diary stays hers',
+    path: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3',
+  },
+  {
+    label: 'Secure payments · Razorpay',
+    path: 'M4 5h16v14H4zM8 9h8M8 13h5',
+  },
+  {
+    label: 'Discreet delivery · COD',
+    path: 'M4 8h16v12H4zM4 8l2-4h12l2 4M10 12h4',
+  },
+  {
+    label: 'No ads to children',
+    path: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+  },
+];
+
+const LEGAL_LINKS = [
+  { label: 'Terms', href: '/legal#terms' },
+  { label: 'Privacy', href: '/legal#privacy' },
+  { label: 'Refunds', href: '/legal#refund' },
+  { label: 'Pricing', href: '/legal#pricing' },
+  { label: 'Shipping', href: '/legal#shipping' },
+];
+
 export function MarketingFooter() {
-  const pathname = usePathname();
+  const [email, setEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { getLocalizedLink } = useRegion();
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = email.trim();
+    if (!trimmed || !trimmed.includes('@')) {
+      toast.error('Please enter a valid email address.');
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await apiClient.post('/enquiry/subscribe', { email: trimmed });
+      setSubscribed(true);
+      toast.success("You're subscribed to Gigi's monthly growing-up letter!");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not subscribe. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
-    <footer className="relative bg-[#FAF9FF] pt-6 md:pt-16 lg:pt-20 pb-10 overflow-hidden">
-      {/* Background Graphics */}
-      <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/5 rounded-full blur-[120px]" />
-        <div className="absolute bottom-[10%] right-[-10%] w-[35%] h-[35%] bg-accent/5 rounded-full blur-[100px]" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[20vw] font-black text-primary/[0.03] select-none uppercase tracking-tighter">
-          Infano
-        </div>
-      </div>
+    <footer className="relative bg-[#2E2240] text-[#EFE6F2] overflow-hidden mt-14">
+      {/* Organic Blobs */}
+      <span
+        aria-hidden="true"
+        className="hm-wob pointer-events-none absolute -left-[120px] top-[30%] w-[380px] h-[380px] bg-[#5A3E9B] opacity-45"
+      />
+      <span
+        aria-hidden="true"
+        className="hm-wob pointer-events-none absolute left-[80%] -top-[40px] w-[300px] h-[300px] bg-[#C2456A] opacity-[0.18]"
+      />
 
-      <div className="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24 relative z-10">
-        {/* Pre-footer CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="bg-[#ff1f56] rounded-[2rem] md:rounded-[3rem] p-6 md:p-16 mb-12 md:mb-20 border border-white/10 backdrop-blur-sm flex flex-col lg:flex-row items-center justify-between gap-6 md:gap-10 shadow-[0_40px_80px_-20px_rgba(255,31,86,0.4)]"
+      {/* Paint the wave over the blobs to keep them inside the footer edge. */}
+      <svg
+        aria-hidden="true"
+        width="100%"
+        height="60"
+        viewBox="0 0 1440 60"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute -top-[1px] left-0"
+      >
+        <path
+          d="M0 0h1440v18c-120 30-240 30-360 8S840 0 720 22 480 52 360 36 120 4 0 24z"
+          fill="#FFFAF6"
+        />
+      </svg>
+
+      <div className="relative max-w-[1240px] mx-auto px-6 pt-[110px]">
+        {/* Gigi Monthly Letter Card */}
+        <div
+          className="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-7 items-center rounded-[34px] p-6 sm:px-[34px] sm:py-[30px] border border-white/12"
+          style={{
+            background:
+              'linear-gradient(120deg, rgba(244,163,180,0.18), rgba(183,156,230,0.18))',
+          }}
         >
-          <div className="max-w-2xl text-center lg:text-left">
-            <h2 className="text-2xl md:text-5xl font-bold text-white mb-3 md:mb-4 tracking-tight">
-              Build the skills to <span className="">bloom with confidence.</span>
-            </h2>
-            <p className="text-white/80 text-base md:text-lg">
-              Join 10,000+ girls and families on the journey to holistic wellness.
-            </p>
-          </div>
-          <Link href="/contact" className="bg-white text-pink-500 hover:text-pink-600 font-semibold items-center justify-center flex flex-row px-8 md:px-10 py-4 md:py-5 rounded-full transition-all duration-300 group whitespace-nowrap shadow-md">
-            Get Started Now <ArrowRight className="ml-2 transition-transform group-hover:translate-x-1" size={20} />
-          </Link>
-        </motion.div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-12 mb-20">
-          <div className="col-span-2 lg:col-span-2">
-            <Link href="/" className="relative flex flex-col mb-8 w-48 md:w-56 lg:w-64 h-16 md:h-20 lg:h-24 group -ml-2">
-              <Image
-                src="/logo/infano-logo-for-light-bg.png"
-                alt="Infano"
-                fill
-                sizes="(max-width: 768px) 192px, (max-width: 1024px) 224px, 256px"
-                className="object-contain object-left"
+          <div className="flex items-center gap-[18px]">
+            <span className="hm-wiggle shrink-0 w-[78px] h-[78px] sm:w-[92px] sm:h-[92px] rounded-full overflow-hidden border-4 border-white bg-[#FBD3DC]">
+              <img
+                src="/home-template/img/gigi-face.webp"
+                alt="Gigi"
+                className="w-full h-full object-cover"
               />
-            </Link>
-            <div className="flex items-center gap-2 mb-8 -mt-4">
-              <div className="h-px w-8 bg-primary" />
-              <span className="text-xs font-black text-primary uppercase tracking-[0.3em]">
-                Growing Together
+            </span>
+            <div>
+              <span className="font-[var(--font-caveat)] font-bold text-[26px] text-[#F4A3B4] block leading-tight">
+                From Gigi, with love
+              </span>
+              <h2 className="m-0 font-[var(--font-fraunces)] font-black text-[26px] sm:text-[32px] leading-[1.1] text-white">
+                One gentle growing-up letter a month.
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <form
+              onSubmit={handleSubscribe}
+              className="flex gap-2 bg-white rounded-full p-[5px]"
+            >
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                aria-label="Your email for the monthly letter"
+                placeholder="Your email"
+                disabled={subscribed || isSubmitting}
+                className="flex-1 min-w-0 min-h-[48px] px-4 rounded-full border-none bg-transparent text-[#3D2C4A] text-[15px] placeholder:text-[#9A8AA3] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={subscribed || isSubmitting}
+                className="shrink-0 min-h-[48px] px-[22px] rounded-full border-none bg-[#C2456A] text-white font-extrabold text-[15px] cursor-pointer hover:bg-[#a8365a] transition-colors disabled:opacity-90"
+              >
+                {subscribed ? 'Subscribed ✓' : isSubmitting ? 'Subscribing…' : 'Subscribe'}
+              </button>
+            </form>
+            <span className="text-[13px] text-[#CBBBD3]">
+              For parents. No spam, unsubscribe any time.
+            </span>
+          </div>
+        </div>
+
+        {/* Links Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.4fr_repeat(5,minmax(0,1fr))] gap-7 mt-14">
+          {/* Brand Column */}
+          <div className="col-span-2 md:col-span-3 xl:col-span-1 flex flex-col gap-3.5">
+            <InfanoLogo href={getLocalizedLink('/')} variant="dark" tabIndex={-1} />
+            <p className="m-0 text-[15px] leading-[1.55] text-[#E7DDEE]">
+              Growing up, with every question welcome. Books, an expert-led course and school
+              programmes for girls 6 to 18, and the parents beside them.
+            </p>
+            <div className="flex flex-col gap-1 text-[14px]">
+              <a
+                href="mailto:connect@infano.care"
+                className="text-white font-bold no-underline hover:text-[#F4A3B4] transition-colors"
+              >
+                connect@infano.care
+              </a>
+              <a
+                href="https://wa.me/919380228388"
+                target="_blank"
+                rel="noreferrer"
+                className="text-white font-bold no-underline hover:text-[#F4A3B4] transition-colors"
+              >
+                WhatsApp +91 9380228388
+              </a>
+              <span className="text-[#CBBBD3]">
+                Parents Mon–Sat 9–8 · Schools Mon–Fri 9–6 IST
               </span>
             </div>
-            <p className="text-base text-slate-600 mb-8 max-w-sm leading-relaxed font-medium">
-              India's most holistic ecosystem for adolescent and young adult girls—blending story-led learning, wellness tracking, and expert guidance.
-            </p>
-
-            {/* Social Icons */}
-            <div className="flex items-center gap-4">
-              {socialLinks.map((social) => (
-                <Link
-                  key={social.name}
-                  href={social.href}
-                  className={`w-10 h-10 rounded-full bg-white flex items-center justify-center text-slate-400 border border-slate-200 transition-all duration-300 ${social.color} hover:bg-slate-50 hover:border-primary/20 shadow-sm`}
-                  aria-label={social.name}
+            <div className="flex gap-2">
+              {SOCIAL_LINKS.map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={item.label}
+                  className="hm-lift2 w-[46px] h-[46px] rounded-full bg-white/10 grid place-items-center hover:bg-white/20 transition-colors"
                 >
-                  {social.icon}
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#FFFFFF"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d={item.path} />
+                  </svg>
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Link Columns */}
+          {FOOTER_COLUMNS.map((col) => (
+            <div key={col.heading} className="flex flex-col">
+              <strong className="text-white text-[13px] tracking-[0.12em] mb-2">
+                {col.heading}
+              </strong>
+              {col.links.map((link) => (
+                <Link
+                  key={link.label}
+                  href={getLocalizedLink(link.href)}
+                  className="text-[#E7DDEE] no-underline min-h-[34px] inline-flex items-center text-[15px] hover:text-[#F4A3B4] transition-colors"
+                >
+                  {link.label}
                 </Link>
               ))}
             </div>
-          </div>
-
-          <div>
-            <h4 className="text-slate-900 font-bold mb-6 uppercase tracking-widest text-xs">Platform</h4>
-            <ul className="space-y-4">
-              {footerLinks.platform.map((link) => (
-                <li key={link.name}>
-                  {pathname === link.href ? (
-                    <button
-                      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                      className="text-sm font-medium text-slate-400 hover:text-primary transition-colors flex items-center group w-full text-left"
-                      suppressHydrationWarning
-                    >
-                      <span className="h-1 w-0 bg-primary mr-0 group-hover:w-2 group-hover:mr-2 transition-all rounded-full" />
-                      {link.name}
-                    </button>
-                  ) : (
-                    <Link href={link.href} className="text-sm font-medium text-slate-400 hover:text-primary transition-colors flex items-center group">
-                      <span className="h-1 w-0 bg-primary mr-0 group-hover:w-2 group-hover:mr-2 transition-all rounded-full" />
-                      {link.name}
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-slate-900 font-bold mb-6 uppercase tracking-widest text-xs">Audiences</h4>
-            <ul className="space-y-4">
-              {footerLinks.audiences.map((link) => (
-                <li key={link.name}>
-                  <Link href={link.href} className="text-sm font-medium text-slate-600 hover:text-primary transition-colors flex items-center group">
-                    <span className="h-1 w-0 bg-primary mr-0 group-hover:w-2 group-hover:mr-2 transition-all rounded-full" />
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-slate-900 font-bold mb-6 uppercase tracking-widest text-xs">Contact</h4>
-            <ul className="space-y-4">
-              {footerLinks.contact.map((link) => (
-                <li key={link.name}>
-                  <Link href={link.href} className="text-sm font-medium text-slate-600 hover:text-primary transition-colors flex items-center group truncate">
-                    <span className="h-1 w-0 bg-primary mr-0 group-hover:w-2 group-hover:mr-2 transition-all rounded-full" />
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-slate-900 font-bold mb-6 uppercase tracking-widest text-xs">Legal</h4>
-            <ul className="space-y-4">
-              {footerLinks.legal.map((link) => (
-                <li key={link.name}>
-                  <Link href={link.href} className="text-sm font-medium text-slate-600 hover:text-primary transition-colors flex items-center group">
-                    <span className="h-1 w-0 bg-primary mr-0 group-hover:w-2 group-hover:mr-2 transition-all rounded-full" />
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          ))}
         </div>
 
-        <div className="pt-10 border-t border-slate-200 flex flex-col lg:flex-row items-center justify-between gap-8">
-          <div className="flex flex-col md:flex-row items-center gap-6">
-            <p className="text-sm text-slate-500 font-medium">
-              &copy; {new Date().getFullYear()} BerryBird Technologies Private Limited. All rights reserved.
-            </p>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-1.5 px-3 py-1 bg-slate-50 rounded-full border border-slate-200">
-                <Shield size={12} className="text-primary" />
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tighter">Safe Space</span>
-              </div>
-              <div className="flex items-center gap-1.5 px-3 py-1 bg-slate-50 rounded-full border border-slate-200">
-                <Star size={12} className="text-yellow-500" />
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tighter">Expert Verified</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white p-6 rounded-[2rem] border border-slate-200 max-w-2xl relative group overflow-hidden shadow-sm">
-            <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-              <Heart size={40} className="text-primary" />
-            </div>
-            <p className="text-[11px] leading-relaxed text-slate-500 text-center lg:text-left font-medium relative z-10">
-              <strong className="text-slate-900 uppercase tracking-widest text-[10px] mr-2">Disclaimer:</strong>
-              Infano.care is a safe, moderated platform. All content is reviewed by qualified mental health and medical professionals.
-              The platform is built to provide support and education, but is not a substitute for professional clinical advice.
-            </p>
-          </div>
+        {/* Trust Badges */}
+        <div className="flex flex-wrap gap-2 mt-11">
+          {TRUST_BADGES.map((badge) => (
+            <span
+              key={badge.label}
+              className="inline-flex items-center gap-2 bg-white/[0.07] border border-white/12 rounded-full px-3.5 py-2 text-[13px] font-bold text-[#F4D9E2]"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#F4A3B4"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d={badge.path} />
+              </svg>
+              <span>{badge.label}</span>
+            </span>
+          ))}
         </div>
+
+        {/* Copyright & Legal Bar */}
+        <div className="flex flex-wrap gap-4 items-center justify-between mt-[30px] py-[18px] border-t border-white/14 text-[13px] text-[#CBBBD3]">
+          <span className="flex flex-col gap-1">
+            <span>© 2026 BerryBird Technologies Private Limited</span>
+            <span>Koramangala, Bangalore, Karnataka</span>
+            <span>Naya Raipur, Chhattisgarh</span>
+          </span>
+          <span className="flex flex-wrap items-center gap-1.5">
+            {LEGAL_LINKS.map((item, idx) => (
+              <span key={item.label} className="inline-flex items-center gap-1.5">
+                <Link
+                  href={getLocalizedLink(item.href)}
+                  className="text-[#CBBBD3] no-underline hover:text-[#F4A3B4] transition-colors"
+                >
+                  {item.label}
+                </Link>
+                {idx < LEGAL_LINKS.length - 1 && <span aria-hidden="true">·</span>}
+              </span>
+            ))}
+          </span>
+        </div>
+
+        {/* Emergency Safety Banner */}
+        <div className="flex flex-wrap gap-2 items-center justify-center bg-white/[0.06] rounded-[18px] px-4 py-3 text-[13px] text-[#E7DDEE]">
+          <span>Education, not medical advice. If a child is in danger:</span>
+          <a href="tel:112" className="text-[#FFD86B] font-extrabold no-underline hover:underline">
+            112
+          </a>
+          <span aria-hidden="true">·</span>
+          <span>Childline</span>
+          <a href="tel:1098" className="text-[#FFD86B] font-extrabold no-underline hover:underline">
+            1098
+          </a>
+          <span>(free, 24×7)</span>
+        </div>
+      </div>
+
+      {/* Outlined Giant Brand Watermark */}
+      <div
+        aria-hidden="true"
+        className="relative mt-[30px] text-center font-[var(--font-fraunces)] font-black text-[clamp(76px,17vw,260px)] leading-[0.78] tracking-[-0.04em] text-transparent select-none whitespace-nowrap overflow-hidden"
+        style={{ WebkitTextStroke: '1.5px rgba(244, 163, 180, 0.35)' }}
+      >
+        infano.care
       </div>
     </footer>
   );

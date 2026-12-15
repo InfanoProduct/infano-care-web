@@ -1,52 +1,8 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Outfit, Poppins, Inter, Noto_Sans, Playfair_Display, Caveat } from "next/font/google";
 import "./globals.css";
 import { QueryProvider } from "@/providers/query-provider";
 import { Analytics, AnalyticsNoScript } from "@/components/common/Analytics";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const outfit = Outfit({
-  variable: "--font-outfit",
-  subsets: ["latin"],
-});
-
-const poppins = Poppins({
-  variable: "--font-poppins",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
-
-const notoSans = Noto_Sans({
-  variable: "--font-noto-sans",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800", "900"],
-});
-
-const playfairDisplay = Playfair_Display({
-  variable: "--font-playfair-display",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
-});
-
-const caveat = Caveat({
-  variable: "--font-caveat",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
+import { DeferredGigiChatWidget } from "@/providers/deferred-gigi-chat-widget";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://infano.care";
 
@@ -117,7 +73,6 @@ export const metadata: Metadata = {
 
 
 import { Toaster } from "react-hot-toast";
-import { GigiChatWidget } from "@/features/parent/components/GigiChatWidget";
 
 export default function RootLayout({
   children,
@@ -127,19 +82,18 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} ${poppins.variable} ${inter.variable} ${notoSans.variable} ${playfairDisplay.variable} ${caveat.variable} h-full antialiased`}
+      className="h-full antialiased"
       suppressHydrationWarning
     >
       <head>
         <Analytics />
-        <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
       </head>
       <body className="min-h-full flex flex-col bg-background" suppressHydrationWarning>
         <AnalyticsNoScript />
         <QueryProvider>
           <Toaster position="top-right" />
           {children}
-          <GigiChatWidget />
+          <DeferredGigiChatWidget />
         </QueryProvider>
       </body>
     </html>

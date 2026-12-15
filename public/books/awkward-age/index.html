@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Awkward Age</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,600;0,700;1,700&family=Noto+Sans:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Tinos:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=3">
+</head>
+<body>
+<header class="top">
+  <button class="ib" id="home" aria-label="Chapter home" title="Chapter home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+  <div class="brand"><b>The Awkward Age</b><span id="crumb"></span><div class="prog" aria-hidden="true"><i id="progbar"></i></div></div>
+  <button class="ib" id="contents" aria-label="Contents" title="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h9"/></svg></button>
+  <button class="ib" id="acts" title="Activities" aria-label="Activities"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg></button>
+  <button class="ib" id="keepsakes" title="My keepsakes" aria-label="My keepsakes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+  <button class="ib" id="team" title="For the team: narration script and settings">Team</button>
+</header>
+
+<main id="app" class="stage" aria-live="off"></main>
+
+<footer class="player" id="player">
+  <div class="ctl">
+    <div class="grp">
+      <button class="ib" id="prev" aria-label="Previous page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span class="pgl" id="pgl">Page 1</span>
+      <button class="ib" id="next" aria-label="Next page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <button class="ib" id="more" aria-label="Reading settings" aria-expanded="false" title="Reading settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <button class="play" id="play"><svg id="pi" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M8 5v14l11-7z"/></svg><span id="pt">Listen</span></button>
+    <div class="grp opt"><label for="rate" class="sr">Speed</label>
+      <select id="rate" aria-label="Reading speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option></select></div>
+    <div class="grp opt"><div class="seg" role="group" aria-label="Layout"><button class="ib" data-l="auto">Auto</button><button class="ib" data-l="book">Book</button><button class="ib" data-l="story">Story</button></div></div>
+    <div class="grp opt"><button class="ib" id="smaller" aria-label="Smaller text">A−</button><button class="ib" id="bigger" aria-label="Bigger text">A+</button></div>
+    <div class="grp opt"><button class="ib" id="turn" aria-pressed="true" title="While listening, turn pages automatically">Auto-turn</button>
+      <button class="ib" id="sfx" aria-pressed="true" title="Sound effects and ambience" aria-label="Sound effects and ambience"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button></div>
+  </div>
+  <div class="now" id="now"></div>
+</footer>
+
+<script src="platform.js?v=2"></script>
+<script src="app.js?v=9"></script>
+<script src="activities.js"></script>
+<script src="activities2.js"></script>
+</body>
+</html>

@@ -15,28 +15,53 @@ export interface Coupon {
   updatedAt?: string;
 }
 
-export interface Book {
-  id: string;
+export type ProductType = 'COURSE' | 'EBOOK' | 'BOOK' | 'WORKBOOK' | 'COMBO';
+export type ProductFormat = 'DIGITAL' | 'PHYSICAL' | 'HYBRID';
+
+export interface BundleItem {
+  slug: string;
   title: string;
+  type: ProductType;
+  format: ProductFormat;
+}
+
+export interface Product {
+  id: string;
+  slug?: string | null;
+  title: string;
+  subtitle?: string | null;
   description: string;
+  type?: ProductType;
+  format?: ProductFormat;
+  author?: string | null;
+  ageRange?: string | null;
+  totalPages?: number | null;
   price: number;           // India price (INR)
+  mrp?: number | null;
   priceUS?: number | null; // USA price (USD)
   priceUK?: number | null; // UK price (GBP)
   shippingIN?: number;     // India shipping (INR)
-  shippingUS?: number;       // USA shipping (USD)
-  shippingUK?: number;       // UK shipping (GBP)
+  shippingUS?: number;     // USA shipping (USD)
+  shippingUK?: number;     // UK shipping (GBP)
   codChargeIN?: number;    // India COD Surcharge (INR)
   imageUrl?: string;
   stock: number;
   isActive: boolean;
+  courseId?: string | null;
+  landingPageUrl?: string | null;
+  highlights?: string[];
+  bundleItems?: BundleItem[];
   couponId?: string | null;
   coupon?: Coupon | null;
   createdAt?: string;
   updatedAt?: string;
 }
 
+export type Book = Product;
+
 export interface OrderItem {
-  bookId: string;
+  productId?: string;
+  bookId?: string;
   quantity: number;
 }
 
@@ -51,7 +76,7 @@ export interface CreateOrderRequest {
   pincode?: string;
   paymentMethod: 'ONLINE' | 'COD';
   items: OrderItem[];
-  comments?: string;
+  comments?: string | Record<string, unknown>;
   currency?: string;
   country?: string;
   couponCode?: string;
@@ -60,6 +85,7 @@ export interface CreateOrderRequest {
 
 export interface OrderResponse {
   id: string;
+  invoiceId?: string | null;
   totalAmount: number;
   currency?: string;
   razorpayOrderId?: string;
@@ -71,33 +97,70 @@ export interface OrderResponse {
   paypalClientId?: string;
 }
 
-export interface Webinar {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  price: number;
-  date: string;
-  zoomLink?: string | null;
-  isActive: boolean;
-  altform?: string | null;
-  mode: 'ONLINE' | 'OFFLINE';
-  link?: string | null;
-  instructor?: string | null;
-  seoTitle?: string | null;
-  seoDescription?: string | null;
-  seoKeywords?: string | null;
-  createdAt?: string;
-  updatedAt?: string;
-}
+let cachedProducts: Product[] | null = null;
+let cachedProductsExpiry = 0;
+let productsInFlight: Promise<Product[]> | null = null;
+const PRODUCTS_CACHE_TTL_MS = 60_000;
 
 export const ShopService = {
-  async getBooks(): Promise<Book[]> {
-    return apiClient.get<Book[]>('/shop/books');
+  seedProductsCache(products: Product[]) {
+    if (Array.isArray(products) && products.length > 0) {
+      cachedProducts = products;
+      cachedProductsExpiry = Date.now() + PRODUCTS_CACHE_TTL_MS;
+    }
   },
 
-  async getBook(id: string): Promise<Book> {
-    return apiClient.get<Book>(`/shop/books/${id}`);
+  async getProducts(): Promise<Product[]> {
+    if (cachedProducts && Date.now() < cachedProductsExpiry) {
+      return cachedProducts;
+    }
+    if (productsInFlight) {
+      return productsInFlight;
+    }
+
+    productsInFlight = apiClient
+      .get<Product[]>('/shop/products')
+      .then((res) => {
+        const list = Array.isArray(res) ? res : [];
+        if (list.length > 0) {
+          cachedProducts = list;
+          cachedProductsExpiry = Date.now() + PRODUCTS_CACHE_TTL_MS;
+        }
+        return list;
+      })
+      .finally(() => {
+        productsInFlight = null;
+      });
+
+    return productsInFlight;
+  },
+
+  async getProductsServer(): Promise<Product[]> {
+    const baseUrl =
+      process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4005/api';
+    try {
+      const res = await fetch(`${baseUrl}/shop/products`, {
+        next: { revalidate: 60 },
+        signal: AbortSignal.timeout(2500),
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
+  },
+
+  async getProduct(idOrSlug: string): Promise<Product> {
+    return apiClient.get<Product>(`/shop/products/${idOrSlug}`);
+  },
+
+  async getBooks(): Promise<Product[]> {
+    return apiClient.get<Product[]>('/shop/products');
+  },
+
+  async getBook(idOrSlug: string): Promise<Product> {
+    return apiClient.get<Product>(`/shop/products/${idOrSlug}`);
   },
 
   async validateCoupon(code: string, items: { bookId: string; quantity: number; price: number }[]): Promise<{ coupon: any, discountAmount: number }> {
@@ -149,6 +212,28 @@ export const ShopService = {
     return apiClient.post('/shop/orders/paypal-capture', data);
   },
 
+  async getReceipt(orderId: string) {
+    return apiClient.get<{
+      id: string;
+      invoiceId: string | null;
+      totalAmount: number;
+      subtotal: number;
+      deliveryCharge: number;
+      currency: string;
+      paymentMethod: string;
+      hasPhysicalItems: boolean;
+      createdAt: string;
+      discountAmount: number;
+      coupon: { code: string } | null;
+      items: Array<{
+        productId: string;
+        price: number;
+        quantity: number;
+        product: { slug: string; title: string; type: string; format: string; imageUrl: string | null } | null;
+      }>;
+    }>(`/shop/orders/${encodeURIComponent(orderId)}/receipt`);
+  },
+
   async getUserOrders(): Promise<any[]> {
     return apiClient.get<any[]>('/shop/orders/me');
   },
@@ -157,50 +242,45 @@ export const ShopService = {
     return apiClient.get('/shop/recent-purchases');
   },
 
-  async getWebinarBySlug(slug: string): Promise<Webinar> {
-    return apiClient.get<Webinar>(`/shop/webinars/${slug}`);
-  },
-
-  async adminGetWebinars(): Promise<Webinar[]> {
-    return apiClient.get<Webinar[]>('/admin/webinars');
-  },
-
-  async adminGetWebinar(idOrSlug: string): Promise<Webinar> {
-    return apiClient.get<Webinar>(`/admin/webinars/${idOrSlug}`);
-  },
-
-  async adminCreateWebinar(data: Partial<Webinar>): Promise<Webinar> {
-    return apiClient.post<Webinar>('/admin/webinars', data);
-  },
-
-  async adminUpdateWebinar(idOrSlug: string, data: Partial<Webinar>): Promise<Webinar> {
-    return apiClient.patch<Webinar>(`/admin/webinars/${idOrSlug}`, data);
-  },
-
-  async adminDeleteWebinar(idOrSlug: string): Promise<void> {
-    return apiClient.delete(`/admin/webinars/${idOrSlug}`);
-  },
-
-
   // Admin Methods
-  async adminGetBooks(isWebinar: boolean = false): Promise<Book[]> {
-    return apiClient.get<Book[]>('/admin/books', { params: { isWebinar } }); 
+  async adminGetProducts(): Promise<Product[]> {
+    return apiClient.get<Product[]>('/admin/products');
+  },
+
+  async adminGetProduct(id: string): Promise<Product> {
+    return apiClient.get<Product>(`/admin/products/${id}`);
+  },
+
+  async adminCreateProduct(data: Partial<Product>): Promise<Product> {
+    return apiClient.post<Product>('/admin/products', data);
+  },
+
+  async adminUpdateProduct(id: string, data: Partial<Product>): Promise<Product> {
+    return apiClient.patch<Product>(`/admin/products/${id}`, data);
+  },
+
+  async adminDeleteProduct(id: string): Promise<void> {
+    return apiClient.delete(`/admin/products/${id}`);
+  },
+
+  async adminGetBooks(): Promise<Book[]> {
+    return apiClient.get<Book[]>('/admin/products'); 
   },
 
   async adminGetBook(id: string): Promise<Book> {
-    return apiClient.get<Book>(`/admin/books/${id}`);
+    return apiClient.get<Book>(`/admin/products/${id}`);
   },
 
   async adminCreateBook(data: Partial<Book>): Promise<Book> {
-    return apiClient.post<Book>('/admin/books', data);
+    return apiClient.post<Book>('/admin/products', data);
   },
 
   async adminUpdateBook(id: string, data: Partial<Book>): Promise<Book> {
-    return apiClient.patch<Book>(`/admin/books/${id}`, data);
+    return apiClient.patch<Book>(`/admin/products/${id}`, data);
   },
 
   async adminDeleteBook(id: string): Promise<void> {
-    return apiClient.delete(`/admin/books/${id}`);
+    return apiClient.delete(`/admin/products/${id}`);
   },
 
   // ─── Admin Coupon Methods ─────────────────────────────────────
@@ -238,3 +318,23 @@ export const ShopService = {
     return apiClient.delete(`/shop/admin/coupons/${id}`);
   },
 };
+
+
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+export function getBookSlug(book?: { id?: string; title?: string; slug?: string | null } | null): string {
+  if (!book) return '';
+  if (book.slug && typeof book.slug === 'string' && book.slug.trim()) {
+    return book.slug.trim();
+  }
+  if (book.title) {
+    return slugify(book.title);
+  }
+  return book.id || '';
+}

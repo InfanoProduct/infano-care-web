@@ -12,6 +12,7 @@ RUN npm ci
 # Rebuild the source code only when needed
 FROM base AS builder
 WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
@@ -22,12 +23,14 @@ COPY . .
 
 # 1. Define build arguments for Next.js inlining
 ARG NEXT_PUBLIC_API_URL
+ARG SITEMAP_API_URL
 ARG NEXT_PUBLIC_APP_URL
 ARG NEXT_PUBLIC_UPLOAD_API_URL
 ARG NEXT_PUBLIC_RAZORPAY_KEY_ID
 ARG NEXT_PUBLIC_PAYPAL_CLIENT_ID
 # 2. Make them available as environment variables during build time
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV SITEMAP_API_URL=$SITEMAP_API_URL
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 ENV NEXT_PUBLIC_UPLOAD_API_URL=$NEXT_PUBLIC_UPLOAD_API_URL
 ENV NEXT_PUBLIC_RAZORPAY_KEY_ID=$NEXT_PUBLIC_RAZORPAY_KEY_ID
@@ -40,6 +43,7 @@ FROM base AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 # Uncomment the following line in case you want to disable telemetry during runtime.
 # ENV NEXT_TELEMETRY_DISABLED 1
 

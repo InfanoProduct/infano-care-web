@@ -40,8 +40,9 @@ export function PartnershipBanner() {
         setIsSuccess(false);
         setFormData({ name: '', phone: '' });
       }, 2500);
-    } catch (error: any) {
-      toast.error(error.message || 'Something went wrong. Please try again.');
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -49,16 +50,10 @@ export function PartnershipBanner() {
 
   return (
     <>
-      <section className="py-20 relative overflow-hidden bg-[#2D1B4D]">
-        {/* Thematic Image Overlay with Gradient */}
-        <div className="absolute inset-0 z-0">
-          <div className="absolute inset-0 bg-gradient-to-br from-[#2D1B4D] via-[#4A2B8A] to-[#2D1B4D] mix-blend-multiply opacity-90" />
-          <Image
-            src="https://images.unsplash.com/photo-1523050853063-880693006d0a?auto=format&fit=crop&q=80"
-            alt="School environment"
-            fill
-            className="object-cover mix-blend-overlay opacity-30"
-          />
+      <section className="py-20 relative overflow-hidden bg-[#FFFAF6]">
+        {/* Light Thematic Background */}
+        <div className="absolute inset-0 z-0 pointer-events-none">
+          <div className="absolute inset-0 bg-gradient-to-b from-[#FFF3F5]/60 via-[#FFFAF6] to-[#FFFAF6]" />
         </div>
 
         <div className="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24 relative z-10">
@@ -66,39 +61,47 @@ export function PartnershipBanner() {
             initial={{ opacity: 0, scale: 0.95 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
-            className="max-w-5xl mx-auto bg-white rounded-3xl md:rounded-[2.5rem] p-6 sm:p-10 md:p-14 text-center shadow-[0_50px_100px_rgba(0,0,0,0.4)]"
+            className="relative overflow-hidden max-w-5xl mx-auto bg-gradient-to-br from-[#2D1B4D] via-[#4A2B8A] to-[#2D1B4D] rounded-3xl md:rounded-[2.5rem] p-6 sm:p-10 md:p-14 text-center shadow-[0_30px_80px_rgba(45,27,77,0.28)]"
           >
-            {/* Highlight Badges */}
-            <div className="flex flex-wrap justify-center gap-8 sm:gap-12 mb-10">
-              {[
-                { label: "India-Wide", value: "20+ Schools" },
-                { label: "Expert-Backed", value: "Verified Impact" },
-                { label: "Curriculum", value: "Ready to Use" }
-              ].map((item, idx) => (
-                <div key={idx} className="flex flex-col items-center">
-                  <span className="text-[10px] uppercase tracking-[0.4em] text-primary font-black mb-2 opacity-60">{item.label}</span>
-                  <span className="text-slate-900 font-bold text-base sm:text-lg">{item.value}</span>
-                </div>
-              ))}
-            </div>
+            <Image
+              src="https://images.unsplash.com/photo-1523050853063-880693006d0a?auto=format&fit=crop&q=80"
+              alt="School environment"
+              fill
+              className="object-cover mix-blend-overlay opacity-15 pointer-events-none"
+            />
+            <div className="relative z-10">
+              {/* Highlight Badges */}
+              <div className="flex flex-wrap justify-center gap-8 sm:gap-12 mb-10">
+                {[
+                  { label: "India-Wide", value: "20+ Schools" },
+                  { label: "Expert-Backed", value: "Verified Impact" },
+                  { label: "Curriculum", value: "Ready to Use" }
+                ].map((item, idx) => (
+                  <div key={idx} className="flex flex-col items-center">
+                    <span className="text-[10px] uppercase tracking-[0.4em] text-[#E3DAF5] font-black mb-2 opacity-80">{item.label}</span>
+                    <span className="text-white font-bold text-base sm:text-lg">{item.value}</span>
+                  </div>
+                ))}
+              </div>
 
-            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold font-heading mb-6 text-slate-900 leading-[1.2] tracking-tight">
-              India's most <span className="text-primary">forward-thinking</span> <br className="hidden md:inline" /> girls' wellness movement.
-            </h2>
-            <p className="text-base text-slate-500 mb-10 max-w-2xl mx-auto leading-relaxed font-medium">
-              Join our growing network of partner schools. Easy onboarding, full curriculum support, and measurable impact for every girl.
-            </p>
+              <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold font-heading mb-6 text-white leading-[1.2] tracking-tight">
+                India&apos;s most <span className="text-[#F4A3B4]">forward-thinking</span> <br className="hidden md:inline" /> girls&apos; wellness movement.
+              </h2>
+              <p className="text-base text-[#EFE6F2]/85 mb-10 max-w-2xl mx-auto leading-relaxed font-medium">
+                Join our growing network of partner schools. Easy onboarding, full curriculum support, and measurable impact for every girl.
+              </p>
 
-            <div className="flex flex-col sm:flex-row justify-center items-center gap-4 sm:gap-6">
-              <Link href="/contact" className="px-8 py-4 bg-slate-900 text-white rounded-full font-bold text-base hover:bg-primary transition-all shadow-xl active:scale-95 group">
-                Apply for Partnership <ArrowRight className="inline-block ml-2 transition-transform group-hover:translate-x-1" />
-              </Link>
-              <button
-                onClick={() => setIsModalOpen(true)}
-                className="px-8 py-4 bg-transparent border-2 border-slate-200 text-slate-900 rounded-full font-bold text-base hover:bg-slate-50 transition-all active:scale-95"
-              >
-                Download Info Pack
-              </button>
+              <div className="flex flex-col sm:flex-row justify-center items-center gap-4 sm:gap-6">
+                <Link href="/contact" className="px-8 py-4 bg-white text-[#2D1B4D] rounded-full font-bold text-base hover:bg-[#FBD3DC] transition-all shadow-xl active:scale-95 group">
+                  Apply for Partnership <ArrowRight className="inline-block ml-2 transition-transform group-hover:translate-x-1" />
+                </Link>
+                <button
+                  onClick={() => setIsModalOpen(true)}
+                  className="px-8 py-4 bg-transparent border-2 border-white/25 text-white rounded-full font-bold text-base hover:bg-white/10 transition-all active:scale-95"
+                >
+                  Download Info Pack
+                </button>
+              </div>
             </div>
           </motion.div>
         </div>
@@ -145,7 +148,7 @@ export function PartnershipBanner() {
                       <CheckCircle2 className="text-emerald-500" size={36} />
                     </div>
                     <h4 className="text-xl font-bold text-slate-800">Download Started!</h4>
-                    <p className="text-sm text-slate-500">Your Info Pack is downloading. We'll be in touch soon.</p>
+                    <p className="text-sm text-slate-500">Your Info Pack is downloading. We&apos;ll be in touch soon.</p>
                   </div>
                 ) : (
                   <>

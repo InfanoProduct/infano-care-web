@@ -107,7 +107,6 @@ export interface ParentSettingsResponse {
     id: string;
     name: string;
     age: string;
-    periodStatus?: string | null;
     completedLessons: string[];
     createdAt: string;
   }>;
@@ -174,7 +173,7 @@ export const ParentSpaceService = {
   },
 
   deleteLearner(learnerId: string) {
-    return apiClient.delete<{ success: boolean; learners: LearnerProfile[] }>(`/parent/learners/${learnerId}`);
+    return apiClient.delete<{ success: boolean; status:"pending"; requestId:string; learners: LearnerProfile[] }>(`/parent/learners/${learnerId}`);
   },
 
   submitConcern(payload: { message: string; learnerId?: string }) {

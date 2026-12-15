@@ -160,7 +160,7 @@ export function ConversationStarters() {
       ? (f.rewards.metrics['ebook.chapters_completed'] || 0) + (f.rewards.metrics['book.chapters_ticked'] || 0)
       : set === 'bubble'
       ? f.rewards.metrics['bubble.stories_read'] || 0
-      : f.state.activeDates.length;
+      : 0;
 
   const [i, setI] = useState(0);
   const storageKey = f.kid.id ? `infano_parent_talks_${f.kid.id}` : '';

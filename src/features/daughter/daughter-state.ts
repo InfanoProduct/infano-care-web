@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { privateLearnerKey, stripWorryData } from './privacy';
 import { useAuthStore, LearnerProfile } from '@/store/auth-store';
 
 export interface DiaryEntry {
@@ -39,8 +40,6 @@ export interface DaughterLocalData {
   diaryEntries: Record<string, DiaryEntry>;
   periodLogs: PeriodLog[];
   journalEntries: JournalEntry[];
-  worryJarCount: number;
-  worriesList: string[];
 }
 
 const DEFAULT_DATA: DaughterLocalData = {
@@ -53,8 +52,6 @@ const DEFAULT_DATA: DaughterLocalData = {
   diaryEntries: {},
   periodLogs: [],
   journalEntries: [],
-  worryJarCount: 0,
-  worriesList: [],
 };
 
 const LEGACY_SEEDED_DIARY_ENTRIES: Record<string, DiaryEntry> = {
@@ -88,24 +85,18 @@ export function removeLegacyDemoData(data: DaughterLocalData): {
     : [];
   if (journalEntries.length !== data.journalEntries?.length) changed = true;
 
-  const worriesList = Array.isArray(data.worriesList) ? data.worriesList : [];
-  const hasLegacyWorryCount = data.worryJarCount === 5 && worriesList.length === 0;
-  if (hasLegacyWorryCount) changed = true;
-
   return {
     data: {
       ...data,
       diaryEntries,
       journalEntries,
-      worryJarCount: hasLegacyWorryCount ? 0 : data.worryJarCount,
-      worriesList,
     },
     changed,
   };
 }
 
 export function useDaughterState() {
-  const { selectedLearnerId, learners } = useAuthStore();
+  const { selectedLearnerId, learners, activeProfile, user } = useAuthStore();
 
   const currentLearner: LearnerProfile =
     learners.find((learner) => learner.id === selectedLearnerId) ||
@@ -118,34 +109,41 @@ export function useDaughterState() {
       streakDays: 0,
     };
 
-  const storageKey = `infano_daughter_state_${currentLearner.id || 'default'}`;
+  const storageKey = privateLearnerKey(user?.id, selectedLearnerId,
+    activeProfile?.type === 'DAUGHTER' ? activeProfile.learner.id : undefined, learners);
 
   const [data, setData] = useState<DaughterLocalData>(DEFAULT_DATA);
   const [hydratedStorageKey, setHydratedStorageKey] = useState<string | null>(null);
-  const hydrated = hydratedStorageKey === storageKey;
+  const hydrated = !!storageKey && hydratedStorageKey === storageKey;
 
   useEffect(() => {
+    if (!storageKey) {
+      setData(DEFAULT_DATA);
+      setHydratedStorageKey(null);
+      return;
+    }
     try {
       const raw = localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<DaughterLocalData>;
+        const removed = stripWorryData(parsed);
         const { data: hydratedData, changed } = removeLegacyDemoData({
           ...DEFAULT_DATA,
           ...parsed,
         });
         setData(hydratedData);
-        if (changed) {
+        if (changed || removed) {
           try {
             localStorage.setItem(storageKey, JSON.stringify(hydratedData));
-          } catch (error) {
-            console.error('Unable to save cleaned learner data.', error);
+          } catch {
+            console.error('Unable to save cleaned learner data.');
           }
         }
       } else {
         setData(DEFAULT_DATA);
       }
-    } catch (error) {
-      console.error('Unable to load learner data from local storage.', error);
+    } catch {
+      console.error('Unable to load learner data from local storage.');
       setData(DEFAULT_DATA);
     } finally {
       setHydratedStorageKey(storageKey);
@@ -154,6 +152,7 @@ export function useDaughterState() {
 
   const updateData = useCallback(
     (updater: (prev: DaughterLocalData) => DaughterLocalData) => {
+      if (!storageKey || !hydrated) return;
       setData((prev) => {
         const next = updater(prev);
         try {
@@ -164,7 +163,7 @@ export function useDaughterState() {
         return next;
       });
     },
-    [storageKey]
+    [storageKey, hydrated]
   );
 
   const basePetals = currentLearner.petalsCount ?? 340;
@@ -173,7 +172,8 @@ export function useDaughterState() {
 
   return {
     currentLearner,
-    data,
+    canAccess: !!storageKey,
+    data: hydrated ? data : DEFAULT_DATA,
     hydrated,
     totalPetals,
     doneCount,

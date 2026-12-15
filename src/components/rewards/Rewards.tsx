@@ -119,7 +119,7 @@ export function BadgeDetail({ id }: { id?: string }) {
           <span className="chip bg-white" style={{ color: o.ink }}>{o.name}</span>
           <h2 className="font-display text-[34px] font-bold leading-tight">{sel.badge.name}</h2>
           <span className="font-bold text-muted">{sel.earned ? 'You earned this!' : sel.available ? 'Keep going, you’re on your way.' : `This badge lives in ${o.name}.`}</span>
-          {sel.earned && <button type="button" aria-pressed={isShared} onClick={() => f.toggleBadgeShare(sel.badge.id, !isShared)} className="btn-ghost">{isShared ? '✓ Shown to Mom/Dad' : 'Show Mom/Dad'}</button>}
+          {sel.earned && !['diary.checkin_days', 'journal.entries'].includes(sel.badge.metric) && <button type="button" aria-pressed={isShared} onClick={() => f.toggleBadgeShare(sel.badge.id, !isShared)} className="btn-ghost">{isShared ? '✓ Shown to Mom/Dad' : 'Show Mom/Dad'}</button>}
         </section>
         <div className="flex flex-col gap-3.5">
           <section className="card flex flex-col gap-2.5"><h3 className="font-extrabold">How to earn it</h3><p className="text-base">{sel.badge.howToEarn}</p>
@@ -236,7 +236,7 @@ export function HowPetalsWork() {
             <div className="flex flex-col gap-1 p-4" style={{ background: OFF[k].bg }}>
               <span className="chip self-start bg-white" style={{ color: OFF[k].ink }}>{k === 'free' ? 'FREE' : owned(k) ? 'IN MY SPACE' : 'NOT YET'}</span>
               <strong className="font-display text-[21px] leading-tight">{OFF[k].name}</strong>
-              <span className="text-[13px] font-bold text-muted">{k === 'free' ? 'Up to about 30 petals a day' : `Up to ${maxPetals(k)} petals in total`} · {BADGES.filter((b) => b.offering === k).length} badges</span>
+              <span className="text-[13px] font-bold text-muted">{k === 'free' ? 'Earn petals as you learn' : `Up to ${maxPetals(k)} petals in total`} · {BADGES.filter((b) => b.offering === k && !['diary.checkin_days', 'journal.entries'].includes(b.metric)).length} badges</span>
             </div>
             <ul className="flex flex-col px-4 pb-3.5 pt-2">
               {REWARD_RULES.filter((r) => r.offering === k).map((r) => (

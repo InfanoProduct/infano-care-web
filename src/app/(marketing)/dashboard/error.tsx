@@ -12,7 +12,7 @@ export default function DashboardError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error('[Dashboard Error Boundary]:', error);
+    console.error('[Dashboard Error Boundary]', error.digest);
   }, [error]);
 
   return (

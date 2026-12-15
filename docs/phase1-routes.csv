@@ -1,0 +1,147 @@
+Route,Provisional audience,Optional analytics,Runtime verification
+/,Public or shared,Consent required,Pending
+/about/,Public or shared,Disabled,Pending
+/admin/assets/,Staff,Disabled,Pending
+/admin/blogs/,Staff,Disabled,Pending
+/admin/blogs/authors/,Staff,Disabled,Pending
+/admin/blogs/categories/,Staff,Disabled,Pending
+/admin/blogs/ctas/,Staff,Disabled,Pending
+/admin/blogs/edit/[id]/,Staff,Disabled,Pending
+/admin/blogs/new/,Staff,Disabled,Pending
+/admin/blogs/posts/,Staff,Disabled,Pending
+/admin/blogs/posts/edit/[id]/,Staff,Disabled,Pending
+/admin/blogs/posts/new/,Staff,Disabled,Pending
+/admin/books/,Staff,Disabled,Pending
+/admin/books/[id]/edit/,Staff,Disabled,Pending
+/admin/books/new/,Staff,Disabled,Pending
+/admin/calendar/,Staff,Disabled,Pending
+/admin/connect/circles/,Staff,Disabled,Pending
+/admin/connect/events/,Staff,Disabled,Pending
+/admin/connect/friends/,Staff,Disabled,Pending
+/admin/connect/peers/,Staff,Disabled,Pending
+/admin/connect/peers/[userId]/application/,Staff,Disabled,Pending
+/admin/connect/peers/[userId]/assessment/,Staff,Disabled,Pending
+/admin/course/,Staff,Disabled,Pending
+/admin/dashboard/,Staff,Disabled,Pending
+/admin/enquiries/,Staff,Disabled,Pending
+/admin/enquiries/[id]/,Staff,Disabled,Pending
+/admin/expert-consultations/,Staff,Disabled,Pending
+/admin/expert/,Staff,Disabled,Pending
+/admin/expert/demos/[id]/,Staff,Disabled,Pending
+/admin/expert/enrollments/[id]/,Staff,Disabled,Pending
+/admin/login/,Staff,Disabled,Pending
+/admin/newsletter/,Staff,Disabled,Pending
+/admin/orders/,Staff,Disabled,Pending
+/admin/orders/[id]/,Staff,Disabled,Pending
+/admin/products/,Staff,Disabled,Pending
+/admin/products/[id]/edit/,Staff,Disabled,Pending
+/admin/products/new/,Staff,Disabled,Pending
+/admin/programs/,Staff,Disabled,Pending
+/admin/programs/batches/[id]/,Staff,Disabled,Pending
+/admin/programs/demos/[id]/,Staff,Disabled,Pending
+/admin/programs/enrollments/[id]/,Staff,Disabled,Pending
+/admin/schools/,Staff,Disabled,Pending
+/admin/schools/[id]/,Staff,Disabled,Pending
+/admin/schools/new/,Staff,Disabled,Pending
+/admin/schools/sessions-calendar/,Staff,Disabled,Pending
+/admin/settings/,Staff,Disabled,Pending
+/admin/support/,Staff,Disabled,Pending
+/admin/transactions/,Staff,Disabled,Pending
+/admin/users/,Staff,Disabled,Pending
+/admin/users/[id]/,Staff,Disabled,Pending
+/all-products/,Public or shared,Consent required,Pending
+/blog/,Public or shared,Disabled,Pending
+/blog/[slug]/,Public or shared,Disabled,Pending
+/checkout/,Parent,Consent required,Pending
+/checkout/[slug]/,Parent,Consent required,Pending
+/contact/,Public or shared,Disabled,Pending
+/course/,Child or shared,Disabled,Pending
+/course/[slug]/,Child or shared,Disabled,Pending
+/course/checkout/,Child or shared,Disabled,Pending
+/dashboard/,Child or shared,Disabled,Pending
+/dashboard/badges/,Child or shared,Disabled,Pending
+/dashboard/badges/detail/[badgeId]/,Child or shared,Disabled,Pending
+/dashboard/badges/how-petals-work/,Child or shared,Disabled,Pending
+/dashboard/badges/shop/,Child or shared,Disabled,Pending
+/dashboard/calendar/,Child or shared,Disabled,Pending
+/dashboard/courses/,Child or shared,Disabled,Pending
+/dashboard/courses/badge/[badgeId]/,Child or shared,Disabled,Pending
+/dashboard/courses/chapter/[chapterId]/,Child or shared,Disabled,Pending
+/dashboard/courses/checkin/[checkinId]/,Child or shared,Disabled,Pending
+/dashboard/courses/lesson/[lessonId]/,Child or shared,Disabled,Pending
+/dashboard/courses/lesson/[lessonId]/discover/,Child or shared,Disabled,Pending
+/dashboard/courses/lesson/[lessonId]/done/,Child or shared,Disabled,Pending
+/dashboard/courses/lesson/[lessonId]/play/,Child or shared,Disabled,Pending
+/dashboard/courses/lesson/[lessonId]/reflect/,Child or shared,Disabled,Pending
+/dashboard/courses/lesson/[lessonId]/watch/,Child or shared,Disabled,Pending
+/dashboard/diary/,Child or shared,Disabled,Pending
+/dashboard/diary/month/,Child or shared,Disabled,Pending
+/dashboard/enrolled-programs/,Child or shared,Disabled,Pending
+/dashboard/enrolled-programs/[id]/,Child or shared,Disabled,Pending
+/dashboard/expert-consultations/,Child or shared,Disabled,Pending
+/dashboard/expert-sessions/,Child or shared,Disabled,Pending
+/dashboard/help/,Child or shared,Disabled,Pending
+/dashboard/journal/,Child or shared,Disabled,Pending
+/dashboard/journal/worry-jar/,Child or shared,Disabled,Pending
+/dashboard/journal/write/,Child or shared,Disabled,Pending
+/dashboard/journey/,Child or shared,Disabled,Pending
+/dashboard/meet-gigi/,Child or shared,Disabled,Pending
+/dashboard/my-chats/,Child or shared,Disabled,Pending
+/dashboard/orders/,Child or shared,Disabled,Pending
+/dashboard/orders/[id]/,Child or shared,Disabled,Pending
+/dashboard/parent/,Parent,Disabled,Pending
+/dashboard/parent/[...section]/,Parent,Disabled,Pending
+/dashboard/parent/course-preview/,Parent,Disabled,Pending
+/dashboard/parent/preview/,Parent,Disabled,Pending
+/dashboard/parent/preview/[lessonId]/,Parent,Disabled,Pending
+/dashboard/payments/,Child or shared,Disabled,Pending
+/dashboard/peer-training/,Child or shared,Disabled,Pending
+/dashboard/peer-training/[episodeSlug]/,Child or shared,Disabled,Pending
+/dashboard/peer-training/application/,Child or shared,Disabled,Pending
+/dashboard/peer-training/assessment/,Child or shared,Disabled,Pending
+/dashboard/picker/,Child or shared,Disabled,Pending
+/dashboard/profile/,Child or shared,Disabled,Pending
+/dashboard/program-sessions/,Child or shared,Disabled,Pending
+/dashboard/program-sessions/[id]/,Child or shared,Disabled,Pending
+/dashboard/reading-space/,Child or shared,Disabled,Pending
+/dashboard/reading-space/[bookSlug]/,Child or shared,Disabled,Pending
+/dashboard/reading-space/[bookSlug]/chapters/,Child or shared,Disabled,Pending
+/dashboard/reading-space/[bookSlug]/progress/,Child or shared,Disabled,Pending
+/dashboard/resources/,Child or shared,Disabled,Pending
+/dashboard/settings/,Child or shared,Disabled,Pending
+/ecosystem/,Public or shared,Disabled,Pending
+/email-preview/,Public or shared,Disabled,Pending
+/experts/,Public or shared,Disabled,Pending
+/gigi-the-awkward-age-book/,Parent storefront,Consent required,Pending
+/gigi-the-awkward-age-ebook/,Parent storefront,Consent required,Pending
+/help/,Public or shared,Disabled,Pending
+/impact/,Public or shared,Disabled,Pending
+/legal/,Public or shared,Disabled,Pending
+/login/,Public or shared,Disabled,Pending
+/my-body-my-bubble/,Child or shared,Disabled,Pending
+/onboarding/,Child or shared,Disabled,Pending
+/parent/consent/approve/,Parent,Disabled,Pending
+/parents/,Parent,Consent required,Pending
+/parents/quiz/,Parent,Disabled,Pending
+/peerline/code-of-conduct/,Peer or shared,Disabled,Pending
+/peerline/training/,Peer or shared,Disabled,Pending
+/peerline/training/[episodeSlug]/,Peer or shared,Disabled,Pending
+/peerline/training/assessment/,Peer or shared,Disabled,Pending
+/products/[slug]/,Public or shared,Consent required,Pending
+/program-enrollment/,Parent,Consent required,Pending
+/programs/[slug]/,Parent,Consent required,Pending
+/programs/booking-success/,Parent,Consent required,Pending
+/purchase-success/,Parent,Consent required,Pending
+/report/,Public or shared,Disabled,Pending
+/safety/,Public or shared,Disabled,Pending
+/schools/,School or shared,Disabled,Pending
+/schools/[slug]/,School or shared,Disabled,Pending
+/schools/dashboard/,School or shared,Disabled,Pending
+/schools/dashboard/badge/,School or shared,Disabled,Pending
+/schools/dashboard/programme/,School or shared,Disabled,Pending
+/schools/dashboard/sessions/,School or shared,Disabled,Pending
+/schools/dashboard/students/,School or shared,Disabled,Pending
+/schools/dashboard/teachers/,School or shared,Disabled,Pending
+/schools/dashboard/wellness/,School or shared,Disabled,Pending
+/schools/login/,School or shared,Disabled,Pending
+/the-support-circle/,Public or shared,Disabled,Pending

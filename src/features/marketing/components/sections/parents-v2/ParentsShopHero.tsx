@@ -56,7 +56,7 @@ export function ParentsShopHero() {
             </span>
             <span className="inline-flex gap-1.5 items-center">
               <Check className="w-4 h-4 text-[#24735A]" strokeWidth={3} />
-              1,000+ families
+              Books and learning resources
             </span>
           </div>
         </div>

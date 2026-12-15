@@ -14,7 +14,7 @@ export function ParentsDesignSection05() {
           {"Girlhood: HerNext, the home course for girls aged 9 to 15"}
         </h2>
         <p style={cssStyle("margin: 6px 0 0")}>
-          {"15 expert video lessons, games and a private diary, plus a parent space. Completely optional, and separate from school."}
+          {"15 expert video lessons and games, plus a parent space. Completely optional, and separate from school."}
         </p>
       </div>
       <Link href="/course/girlhood-hernext" style={cssStyle("min-height: 56px; padding: 0 24px; border-radius: 999px; border: 2px solid #3D2C4A; background: transparent; color: #3D2C4A; font-weight: 800; font-size: 17px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center")}>

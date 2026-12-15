@@ -7,8 +7,6 @@ export interface LearnerProfile {
   parentId?: string;
   name: string;
   age: string;
-  periodStatus?: string | null;
-  worries?: string[];
   avatar?: string | null;
   flowersCount?: number;
   petalsCount?: number;
@@ -141,6 +139,19 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'auth-storage',
+      version: 2,
+      partialize: (state) => ({
+        ...state,
+        learners: [],
+        selectedLearnerId: null,
+        activeProfile: state.activeProfile?.type === 'PARENT' ? state.activeProfile : null,
+        user: state.user ? {...state.user, learners: []} : null,
+      }),
+      migrate: (persisted) => {
+        if (!isStoredAuthState(persisted)) return {};
+        return {...persisted, learners: [], selectedLearnerId: null, activeProfile: null,
+          user: persisted.user ? {...persisted.user, learners: []} : null};
+      },
       storage: createJSONStorage(() => localStorage),
       merge: (persistedState, currentState) => {
         const saved = isStoredAuthState(persistedState) ? persistedState : {};

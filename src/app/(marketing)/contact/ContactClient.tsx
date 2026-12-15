@@ -12,13 +12,14 @@ export function ContactClient() {
   const { region } = useRegion();
   const [selectedCard, setSelectedCard] = useState('school');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [trackingKey,setTrackingKey] = useState<string | null>(null);
   const [createdTicketCode, setCreatedTicketCode] = useState<string | null>(null);
   const [supportCategory, setSupportCategory] = useState('ORDER_PRODUCT');
   const [supportProductType, setSupportProductType] = useState<'GENERAL' | 'DIGITAL' | 'PHYSICAL'>('GENERAL');
   const [supportOrderRef, setSupportOrderRef] = useState('');
   const [lookupCode, setLookupCode] = useState('');
   const [lookupContact, setLookupContact] = useState('');
-  const [lookupResult, setLookupResult] = useState<SupportTicket | null>(null);
+  const [lookupResult, setLookupResult] = useState<Awaited<ReturnType<typeof SupportService.lookupPublicTicket>> | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
   const [formData, setFormData] = useState({
     schoolName: '',
@@ -50,6 +51,7 @@ export function ContactClient() {
     e.preventDefault();
     setIsSubmitting(true);
     setCreatedTicketCode(null);
+    setTrackingKey(null);
 
     try {
       if (selectedCard === 'support') {
@@ -67,6 +69,7 @@ export function ContactClient() {
           tags: ['contact-page', supportCategory.toLowerCase()],
         });
         setCreatedTicketCode(ticket.ticketCode);
+        setTrackingKey(ticket.statusKey);
         toast.success(`Support ticket ${ticket.ticketCode} created!`);
         setSupportOrderRef('');
         setFormData((prev) => ({ ...prev, details: '' }));
@@ -105,7 +108,7 @@ export function ContactClient() {
   const handleLookupTicket = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!lookupCode.trim() || !lookupContact.trim()) {
-      toast.error('Enter both Ticket ID and your email or phone.');
+      toast.error('Enter the ticket reference and private tracking key.');
       return;
     }
     setLookingUp(true);
@@ -234,7 +237,8 @@ export function ContactClient() {
                 <CheckCircle2 size={20} className="text-emerald-600 shrink-0 mt-0.5" />
                 <div className="text-sm">
                   <p className="font-bold m-0">
-                    Reference Ticket Created: <span className="font-mono">{createdTicketCode}</span>
+                    Ticket reference <span className="font-mono">{createdTicketCode}</span>
+                    {trackingKey && <span className="block break-all">Save your private tracking key <code>{trackingKey}</code></span>}
                   </p>
                   <p className="m-0 mt-1 text-xs text-emerald-800">
                     Save this code to track your request below or in your Parent Space Help Centre.
@@ -477,24 +481,24 @@ export function ContactClient() {
           </div>
 
           {/* Public Ticket Status Lookup */}
-          <div className="mt-8 bg-white p-6 rounded-2xl border border-slate-200">
+          <div id="track-ticket" className="mt-8 bg-white p-6 rounded-2xl border border-slate-200">
             <h3 className="text-base font-bold text-foreground mb-1">Track an existing ticket</h3>
             <p className="text-xs text-muted-foreground mb-4">
-              Enter your Ticket ID (e.g. TKT-20261204-A1B2) and the email or phone used when submitting.
+              Enter the ticket reference and private tracking key from your submission. For an older ticket, contact support with your reference.
             </p>
             <form onSubmit={handleLookupTicket} className="grid sm:grid-cols-[1fr_1fr_auto] gap-3">
               <input
                 type="text"
                 value={lookupCode}
                 onChange={(e) => setLookupCode(e.target.value)}
-                placeholder="Ticket ID (TKT-...)"
+                placeholder="Ticket reference" aria-label="Ticket reference"
                 className="p-2.5 rounded-xl border border-border text-sm font-mono"
               />
               <input
                 type="text"
                 value={lookupContact}
                 onChange={(e) => setLookupContact(e.target.value)}
-                placeholder="Email or phone number"
+                placeholder="Private tracking key" aria-label="Private tracking key" autoComplete="off"
                 className="p-2.5 rounded-xl border border-border text-sm"
               />
               <button
@@ -514,32 +518,9 @@ export function ContactClient() {
                     {lookupResult.status.replace(/_/g, ' ')}
                   </span>
                 </div>
-                <p className="font-semibold text-foreground m-0">{lookupResult.subject}</p>
-                {lookupResult.messages && lookupResult.messages.length > 0 && (
-                  <p className="text-xs text-muted-foreground mt-2 m-0">
-                    Latest update: {lookupResult.messages[lookupResult.messages.length - 1].body}
-                  </p>
-                )}
+                {lookupResult.acknowledgedAt && <p>Support has acknowledged this request.</p>}
               </div>
             )}
-          </div>
-        </div>
-      </section>
-
-      {/* Section 10.4 — Parent Enrolment CTA */}
-      <section className="py-24 bg-primary text-white text-center">
-        <div className="max-w-3xl mx-auto px-4 md:px-6">
-          <h2 className="text-3xl md:text-4xl font-bold font-heading mb-6">Ready to give your daughter the support she deserves?</h2>
-          <p className="text-lg text-primary-100 mb-10">
-            It takes less than 5 minutes to enrol. Start your 14-day free trial today — no credit card required.
-          </p>
-          <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <button className="px-8 py-4 bg-white text-primary rounded-full font-bold hover:bg-slate-100 transition-colors shadow-lg">
-              Start Free Trial &rarr;
-            </button>
-            <button className="px-8 py-4 bg-transparent border-2 border-white/30 text-white rounded-full font-bold hover:bg-white/10 transition-colors">
-              Available on iOS and Android
-            </button>
           </div>
         </div>
       </section>

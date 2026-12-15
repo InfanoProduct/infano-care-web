@@ -1,3 +1,4 @@
+import { trackMarketing, trackPaidOrder } from '@/lib/marketing-events';
 import { apiClient } from "@/lib/api-client";
 
 export interface ProgramSession {
@@ -226,14 +227,21 @@ export const ProgramsService = {
    * Submits/books a new demo session request
    */
   async bookDemoSession(data: Partial<DemoSession>): Promise<{ success: boolean; data: DemoSession; razorpay?: { orderId: string; amount: number; currency: string; keyId: string } }> {
-    return apiClient.post<{ success: boolean; data: DemoSession; razorpay?: { orderId: string; amount: number; currency: string; keyId: string } }>('/programs/demo/book', data);
+    const result = await apiClient.post<{ success: boolean; data: DemoSession; razorpay?: { orderId: string; amount: number; currency: string; keyId: string } }>('/programs/demo/book', data);
+    if (result.success && result.data?.id) trackMarketing('generate_lead');
+    return result;
   },
 
   /**
    * Verifies Razorpay payment for demo session booking
    */
   async verifyDemoPayment(data: { razorpayOrderId: string; razorpayPaymentId?: string; razorpaySignature?: string }): Promise<{ success: boolean; message: string; demo: DemoSession }> {
-    return apiClient.post<{ success: boolean; message: string; demo: DemoSession }>('/programs/demo/verify', data);
+    const result = await apiClient.post<{ success: boolean; message: string; demo: DemoSession }>('/programs/demo/verify', data);
+    if (result.success && result.demo?.razorpayOrderId === data.razorpayOrderId &&
+        data.razorpaySignature && data.razorpayPaymentId && !data.razorpayPaymentId.startsWith('pay_mock_')) {
+      void trackPaidOrder(result.demo);
+    }
+    return result;
   },
 
   /**

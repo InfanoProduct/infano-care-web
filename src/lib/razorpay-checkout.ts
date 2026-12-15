@@ -1,3 +1,4 @@
+import { trackPaidOrder } from './marketing-events';
 import { ShopService } from '@/services/shop.service';
 
 export interface OpenRazorpayOptions {
@@ -6,6 +7,7 @@ export interface OpenRazorpayOptions {
     razorpayKeyId?: string | null;
     totalAmount: number;
     currency?: string | null;
+    paymentMethod?: string;
   };
   description: string;
   prefill?: {
@@ -50,7 +52,8 @@ export async function openRazorpayCheckout({
   onDismiss,
 }: OpenRazorpayOptions): Promise<void> {
   if (!orderRes.razorpayOrderId) {
-    await onSuccess();
+    if (orderRes.paymentMethod === "COD") await onSuccess();
+    else onError("Online payment is unavailable for this order.");
     return;
   }
 
@@ -72,14 +75,29 @@ export async function openRazorpayCheckout({
     theme: { color: '#C2456A' },
     handler: async (response: any) => {
       try {
-        await ShopService.verifyPayment({
+        const confirmation = {
           razorpayOrderId: response.razorpay_order_id,
           razorpayPaymentId: response.razorpay_payment_id,
           razorpaySignature: response.razorpay_signature,
-        });
+        };
+        let verified = await ShopService.verifyPayment(confirmation);
+        for (let attempt=0; verified?.paymentStatus === "PENDING" && attempt<4; attempt++) {
+          await new Promise(resolve=>setTimeout(resolve,2000));
+          verified = await ShopService.verifyPayment(confirmation);
+        }
+        if (verified?.paymentStatus !== "COMPLETED" || verified.razorpayOrderId !== orderRes.razorpayOrderId) {
+          onError("Payment confirmation is pending. Check your orders before attempting another payment.");
+          return;
+        }
+        if (verified?.razorpayOrderId === orderRes.razorpayOrderId) {
+          void trackPaidOrder({
+            paymentStatus: verified.paymentStatus, razorpayOrderId: verified.razorpayOrderId,
+            amount: verified.totalAmount, currency: verified.currency,
+          });
+        }
         await onSuccess();
-      } catch (verifyErr: any) {
-        onError(verifyErr?.message || 'Payment verification failed.');
+      } catch {
+        onError('We could not confirm payment yet. Check your orders or contact support before paying again.');
       }
     },
     modal: {

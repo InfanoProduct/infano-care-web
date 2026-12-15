@@ -15,6 +15,7 @@ import {
 } from '@/store/cart-store';
 import { formatInvoiceId, formatProductId } from '@/lib/utils';
 import { CATALOG_TO_SHOP_SLUG } from '@/lib/catalog';
+import type { CreateOrderRequest } from '@/services/shop.service';
 import { openRazorpayCheckout } from '@/lib/razorpay-checkout';
 import { ShopService, Product } from '@/services/shop.service';
 import { useRegion } from '@/hooks/use-region';
@@ -598,7 +599,7 @@ function UnifiedCheckoutContent() {
       const formattedPhone =
         region === 'IN' && cleanPhone.length === 10 ? `+91${cleanPhone}` : `${dialCode}${cleanPhone}`;
 
-      const orderRes = await ShopService.createOrder({
+      const request: CreateOrderRequest = {
         userId: user?.id,
         guestName: fullName.trim(),
         guestEmail: trimmedEmail || undefined,
@@ -627,7 +628,19 @@ function UnifiedCheckoutContent() {
           : undefined,
         currency: currencyCode,
         country: region,
-      });
+      };
+      const quote = await ShopService.quoteOrder(request);
+      const money = (amount:number) => new Intl.NumberFormat("en-IN",{style:"currency",currency:quote.currency}).format(amount);
+      const summary = [
+        "Confirm your order and purchase terms",
+        "Subtotal " + money(quote.subtotal),
+        "Discount " + money(quote.discountAmount),
+        "Included tax " + money(quote.gstAmount),
+        "Delivery and any COD charge " + money(quote.deliveryCharge),
+        "Total " + money(quote.totalAmount),
+      ];
+      if (!window.confirm(summary.join("\n"))) { setProcessing(false); return; }
+      const orderRes = await ShopService.createOrder({...request,quoteId:quote.quoteId,termsVersion:quote.termsVersion});
 
       const hasEbookInOrder = items.some(
         (i) => i.type === 'EBOOK' || i.slug.includes('ebook') || i.slug.includes('starter-bundle')
@@ -1577,9 +1590,11 @@ function UnifiedCheckoutContent() {
                   </div>
                 </div>
 
+                {region !== "IN" && <p role="status" className="text-sm text-rose-800">Checkout is currently available for India. Please contact support@infano.care for help with an existing international order.</p>}
+                <p className="text-xs text-muted">Review our <a href="/legal#terms" target="_blank" rel="noreferrer" className="underline">purchase terms</a>, <a href="/legal#shipping" target="_blank" rel="noreferrer" className="underline">delivery policy</a> and <a href="/legal#refund" target="_blank" rel="noreferrer" className="underline">cancellations and refunds</a> before confirming.</p>
                 <button
                   type="submit"
-                  disabled={processing}
+                  disabled={processing || region !== "IN"}
                   className="w-full py-4 px-6 rounded-full bg-[#C2456A] hover:bg-[#a83658] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#C2456A]/25 transition-all disabled:opacity-60 cursor-pointer"
                 >
                   {processing ? (

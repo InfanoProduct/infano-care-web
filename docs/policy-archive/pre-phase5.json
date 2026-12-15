@@ -1,0 +1,261 @@
+{
+  "snapshotDate": "2026-12-15",
+  "status": "Workspace baseline captured before Phase 5 edits",
+  "policies": [
+    {
+      "id": "terms",
+      "t": "Terms and conditions",
+      "short": "Terms",
+      "bg": "#E3DAF5",
+      "ink": "#4A3585",
+      "icon": "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5",
+      "plain": [
+        "Infano’s books, eBooks, courses and kits are for your family’s personal use.",
+        "A parent or guardian (18+) buys and gives consent; children use Infano through a parent’s account.",
+        "We teach. We don’t diagnose. For health worries, see a doctor."
+      ],
+      "cl": [
+        [
+          "Who we are",
+          "Infano (infano.care) is run by BerryBird Technologies Private Limited (“Infano”, “we”). These terms apply to our website, the HerNext app, eBooks, printed books, kits and school programmes."
+        ],
+        [
+          "Who can buy",
+          "You must be 18 or older and a parent, legal guardian or school representative. Children use Infano only through a parent’s or school’s account, after a parent gives consent."
+        ],
+        [
+          "Your account",
+          "Your account is linked to your mobile number and you sign in with a one-time password (OTP). Keep your phone and parent PIN safe."
+        ],
+        [
+          "What you may do",
+          "Read, watch and use what you buy for your own family. Please don’t copy, record, resell, share or upload our books, videos, activities or text, or let people outside your family use your account."
+        ],
+        [
+          "Education, not medical advice",
+          "Our content is general health and life-skills education reviewed by experts. It is not a diagnosis or treatment. In an emergency call 112. For a child who needs care and protection, call Childline 1098."
+        ],
+        [
+          "Being kind and safe",
+          "Don’t misuse Infano, try to break it or use it to harm anyone. We may suspend accounts that put children at risk."
+        ],
+        [
+          "Our content",
+          "All books, illustrations, characters (including Gigi), videos and text belong to Infano or our licensors."
+        ],
+        [
+          "Our responsibility",
+          "We work hard to keep Infano accurate and available, but we can’t promise it will never have errors or downtime. Our total liability for any purchase is limited to the amount you paid for it."
+        ],
+        [
+          "Law and disputes",
+          "These terms are governed by the laws of India. Courts at Raipur, Chhattisgarh have jurisdiction. Please talk to us first: most problems are solved in a message."
+        ],
+        [
+          "Changes",
+          "If we change these terms, we’ll update the date above and tell you by email or WhatsApp if the change matters to you."
+        ]
+      ]
+    },
+    {
+      "id": "privacy",
+      "t": "Privacy policy",
+      "short": "Privacy",
+      "bg": "#D4EFE4",
+      "ink": "#1F6B50",
+      "icon": "M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3",
+      "plain": [
+        "We collect only what we need to run Infano.",
+        "We never sell your data and never show ads to children.",
+        "Diary and journal saving is paused. Parents cannot see reflection answers."
+      ],
+      "cl": [
+        [
+          "Who is responsible",
+          "BerryBird Technologies Private Limited is the Data Fiduciary for the personal data described here, under India’s Digital Personal Data Protection Act, 2023."
+        ],
+        [
+          "What we collect",
+          "About you: name, mobile number, email (optional), delivery address for printed items and payment status. Cards and UPI are handled by Razorpay; we never see your full card number. About your daughter: first name, age, avatar, a scrambled PIN, progress, badges and anything she chooses to write in her private spaces. Technical: basic device and app logs to keep things secure."
+        ],
+        [
+          "Why we use it",
+          "To deliver what you bought, show you her progress, take payments and refunds, answer support, keep accounts safe and meet legal duties. We do not profile children for advertising."
+        ],
+        [
+          "Consent for your child",
+          "Sign-in and adult verification are separate. Before learner setup, verify as an adult, confirm guardianship and review consent. Withdrawal in Settings stops access. Deletion is a separate request."
+        ],
+        [
+          "What you see, and what stays hers",
+          "You see lesson completion and shared badges. Diary, journal and cycle saving is paused. Parents cannot see reflection answers. If we learn a child may be at risk of harm, the law (including the POCSO Act) may require us to tell the authorities."
+        ],
+        [
+          "Who we share it with",
+          "Only service providers who help run Infano (hosting, payments, delivery partners, messaging), under contract and only for that purpose. Schools see only the class-level information described in their agreement."
+        ],
+        [
+          "How long we keep it",
+          "Deleting a learner removes the active profile. Other copies may require further cleanup. Check request status in Privacy. Purchase and invoice records are handled separately."
+        ],
+        [
+          "Your rights",
+          "Ask to see, correct or delete your data, withdraw consent, or nominate someone to act for you. Write to the Grievance Officer (see Report a concern)."
+        ],
+        [
+          "Optional cookies and measurement",
+          "On parent shopping pages, Cookie settings lets you accept, reject or change optional tracking. Analytics uses Mixpanel. Advertising uses Meta. Choosing both also enables Google Tag Manager for Google Analytics and advertising. Events include page category, cart activity, sign-ups, demo requests and confirmed purchases with amount, currency and a coded order reference. We store your choice and duplicate purchase markers in this browser for up to 180 days, checked when you return. Optional marketing measurement is off in Her Space."
+        ],
+        [
+          "Keeping it safe",
+          "Access controls, encryption of data in transit, and regular security reviews."
+        ]
+      ]
+    },
+    {
+      "id": "refund",
+      "t": "Cancellations and refunds",
+      "short": "Refunds",
+      "bg": "#FBD3DC",
+      "ink": "#7A1F3D",
+      "icon": "M4 5h16v14H4zM8 9h8M8 13h5",
+      "plain": [
+        "Changed your mind about something digital? Full refund within 7 days.",
+        "Printed items: cancel free before they ship, or return unopened within 7 days of delivery.",
+        "Damaged or wrong item? We replace it for free."
+      ],
+      "cl": [
+        [
+          "Digital: eBooks and HerNext",
+          "Full refund within 7 days of purchase, for any reason. Access ends when the refund is processed."
+        ],
+        [
+          "Printed books and workbooks",
+          "Cancel any time before dispatch for a full refund. After delivery, return unused, unopened items within 7 days. We arrange the pickup where available."
+        ],
+        [
+          "Bundles",
+          "If a bundle has digital and printed parts, you can return the printed part and keep the digital part (or the reverse). We refund the price of the part you return, as shown on the bundle page."
+        ],
+        [
+          "Damaged, wrong or lost",
+          "Tell us within 48 hours of delivery with a photo. We send a free replacement. A parcel lost in transit is replaced at no cost."
+        ],
+        [
+          "Gifts",
+          "A gift can be refunded to the person who paid within 7 days, if it hasn’t been redeemed."
+        ],
+        [
+          "Pre-orders and reservations",
+          "Reserving a coming-soon item is free. You pay only when it ships, and you can cancel any time before that."
+        ],
+        [
+          "Cash on delivery",
+          "COD refunds go to your bank account or UPI ID after we receive the returned item."
+        ],
+        [
+          "How to ask",
+          "Go to Orders › Request a refund, WhatsApp +91 9380228388 or email connect@infano.care. You get a reference number."
+        ],
+        [
+          "When the money arrives",
+          "Refunds go back to your original payment method within 5 to 7 working days of approval. Deducted but failed payments are reversed automatically by Razorpay."
+        ]
+      ]
+    },
+    {
+      "id": "pricing",
+      "t": "Pricing policy",
+      "short": "Pricing",
+      "bg": "#FFF4C7",
+      "ink": "#7A5A10",
+      "icon": "M4 20V10M10 20V4M16 20v-7M22 20H2",
+      "plain": [
+        "All prices are in Indian rupees, and the price you see is the price you pay.",
+        "Launch offers show the regular price crossed out, and the end date.",
+        "Prices you’ve already paid never change."
+      ],
+      "cl": [
+        [
+          "Currency",
+          "All prices are in Indian rupees (₹). We sell to customers in India."
+        ],
+        [
+          "The price you see",
+          "The price on the product page and at checkout is the final amount you pay for the item. Delivery charges, if any, are shown before you pay."
+        ],
+        [
+          "Delivery charges",
+          "Free delivery on orders of ₹699 or above. Below that, the delivery fee is shown at checkout before you pay."
+        ],
+        [
+          "Offers and launch prices",
+          "A crossed-out price is the price we have sold the item at, or will sell it at after the offer. Offers show their end date and apply only to orders placed while they run."
+        ],
+        [
+          "Bundles",
+          "Bundle prices are lower than buying items separately. The saving is shown against the items’ own prices."
+        ],
+        [
+          "School programmes",
+          "School pricing is per student per year and is confirmed in a written proposal for each school."
+        ],
+        [
+          "Price changes",
+          "We may change prices for future orders. It never affects an order you have already paid for."
+        ],
+        [
+          "Mistakes",
+          "If a price is shown wrongly because of an error, we’ll tell you before dispatch and you can cancel for a full refund."
+        ]
+      ]
+    },
+    {
+      "id": "shipping",
+      "t": "Shipping policy",
+      "short": "Shipping",
+      "bg": "#D8ECF8",
+      "ink": "#1F4F7A",
+      "icon": "M4 8h16v12H4zM4 8l2-4h12l2 4M10 12h4",
+      "plain": [
+        "Printed books ship across India and arrive in 6 to 7 days.",
+        "Discreet packaging, with nothing on the outside about what’s inside.",
+        "Digital items open the minute you pay. Nothing to ship."
+      ],
+      "cl": [
+        [
+          "Where we ship",
+          "To serviceable pincodes across India. Check your pincode at checkout."
+        ],
+        [
+          "How long it takes",
+          "Orders are packed within 1 to 2 working days and usually arrive within 6 to 7 days. Remote areas may take longer."
+        ],
+        [
+          "Delivery charges",
+          "Free on orders of ₹699 or above. Otherwise the shipping fee is shown at checkout before you pay."
+        ],
+        [
+          "Cash on delivery",
+          "Available on orders up to ₹2,000 at serviceable pincodes."
+        ],
+        [
+          "Tracking",
+          "You get a tracking link on WhatsApp and in Orders as soon as your parcel ships."
+        ],
+        [
+          "Discreet packaging",
+          "Every parcel is plain. The label doesn’t say what’s inside."
+        ],
+        [
+          "Missed delivery",
+          "The courier tries up to 3 times. If a parcel comes back to us, we’ll contact you to re-send it or refund it."
+        ],
+        [
+          "Digital items",
+          "eBooks and HerNext open instantly in your Infano account after payment. You get the sign-in link by WhatsApp and SMS."
+        ]
+      ]
+    }
+  ]
+}

@@ -1,11 +1,11 @@
 'use client';
 
+import { trackPaidOrder } from '@/lib/marketing-events';
 import React, { useEffect, useState, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import Script from 'next/script';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, Copy, AlertCircle, Loader2 } from 'lucide-react';
-import { isAnalyticsEnabled } from '@/components/common/Analytics';
 import { formatInvoiceId, formatOrderId, formatProductId } from '@/lib/utils';
 import { CATALOG_TO_SHOP_SLUG } from '@/lib/catalog';
 import { useRegion } from '@/hooks/use-region';
@@ -230,7 +230,6 @@ function PurchaseSuccessContent() {
   const { isAuthenticated, learners } = useAuthStore();
 
   const [copied, setCopied] = useState(false);
-  const [transactionId, setTransactionId] = useState<string>('');
   const [boughtCourse, setBoughtCourse] = useState(false);
   const [remindActive, setRemindActive] = useState(false);
   const [isProcessingAddon, setIsProcessingAddon] = useState(false);
@@ -436,35 +435,6 @@ function PurchaseSuccessContent() {
   const addonCoursePrice = boughtCourse ? 299 : 0;
   const finalTotal = baseTotal + addonCoursePrice;
 
-  useEffect(() => {
-    setTransactionId(rawTxId || 'INF-' + Math.floor(10000000 + Math.random() * 90000000));
-  }, [rawTxId]);
-
-  // Analytics
-  useEffect(() => {
-    if (isAnalyticsEnabled() && transactionId) {
-      const windowObj = window as any;
-      windowObj.dataLayer = windowObj.dataLayer || [];
-      windowObj.dataLayer.push({
-        event: 'purchase',
-        value: baseTotal,
-        currency: activeCurrency,
-        transaction_id: transactionId,
-        content_type: 'product',
-        ecommerce: {
-          transaction_id: transactionId,
-          currency: activeCurrency,
-          value: baseTotal,
-          items: receiptItems.map((it) => ({
-            item_name: it.title,
-            price: it.unitPrice,
-            quantity: it.quantity,
-          })),
-        },
-      });
-    }
-  }, [transactionId, baseTotal, activeCurrency, itemSummaryText]);
-
   const handleCopy = () => {
     navigator.clipboard.writeText(formattedOrderId);
     setCopied(true);
@@ -504,11 +474,17 @@ function PurchaseSuccessContent() {
           order_id: res.razorpay.orderId,
           handler: async function (response: any) {
             try {
-              await apiClient.post('/course/public/verify-purchase', {
+              const verified = await apiClient.post<{ success: boolean }>('/course/public/verify-purchase', {
                 razorpayOrderId: response.razorpay_order_id,
                 razorpayPaymentId: response.razorpay_payment_id,
                 razorpaySignature: response.razorpay_signature
               });
+              if (verified?.success && response.razorpay_order_id === res.razorpay.orderId) {
+                void trackPaidOrder({
+                  paymentStatus: 'COMPLETED', razorpayOrderId: res.razorpay.orderId,
+                  amount: res.razorpay.amount, currency: res.razorpay.currency,
+                });
+              }
               setBoughtCourse(true);
               setIsProcessingAddon(false);
             } catch (vErr: any) {
@@ -805,7 +781,7 @@ function PurchaseSuccessContent() {
                     </li>
                     <li className="flex gap-2.5">
                       <span aria-hidden="true" className="shrink-0 text-[#2F7F62] font-extrabold">✓</span>
-                      <span>A private diary and journal, just for her</span>
+                      <span>Lesson activities and reflection prompts</span>
                     </li>
                     <li className="flex gap-2.5">
                       <span aria-hidden="true" className="shrink-0 text-[#2F7F62] font-extrabold">✓</span>
@@ -938,7 +914,7 @@ function PurchaseSuccessContent() {
                       </strong>
                       <div className="text-[13.5px] text-[#5E4B6B] leading-snug">
                         {hasLearners
-                          ? 'Her lessons, badges, and private diary are ready in her space.'
+                          ? 'Her lessons and badges are ready in her space.'
                           : 'Her name, an avatar and a secret PIN. About 2 minutes.'}
                       </div>
                     </div>

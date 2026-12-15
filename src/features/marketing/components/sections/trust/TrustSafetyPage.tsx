@@ -45,7 +45,7 @@ const YOU_SEE_ITEMS = [
 ];
 
 const STAYS_HERS_ITEMS = [
-  'Her private diary and journal entries',
+  'Private writing and cycle tracking are paused',
   'Her worry jar and mood colours',
   'Her trusted circle notes',
   'Reflect answers inside lessons',
@@ -114,7 +114,7 @@ export function TrustSafetyPage() {
                 Private by design
               </h2>
               <p className="mt-2 text-[14px] leading-[1.6] text-[#4E445A]">
-                Zero ads. Zero tracking for marketing. Her private diary stays locked to her.
+                Zero ads. Zero tracking for marketing. Parents can see completed lessons and shared badges.
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <span className="rounded-full bg-[#FFF3F5] px-3 py-1 text-[12px] font-bold text-[#7A1F3D]">

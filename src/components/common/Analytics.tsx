@@ -1,100 +1,161 @@
-"use client";
+'use client';
 
-import { useEffect } from "react";
-import Script from "next/script";
-import { usePathname } from "next/navigation";
+import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useAuthStore } from '@/store/auth-store';
+import {
+  clearConversionMarkers, lifetime, marketingPage, parentAudience,
+  parseChoices, preferenceKey, trackMarketing, type Choices,
+} from '@/lib/marketing-events';
+import { startMarketing } from '@/lib/marketing-transport';
 
-export function isAnalyticsEnabled() {
-  return process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_ENABLE_ANALYTICS === "true";
+const enabled = process.env.NODE_ENV === 'production' || process.env.NEXT_PUBLIC_ENABLE_ANALYTICS === 'true';
+const none = { analytics: false, ads: false };
+const button = 'rounded-xl border border-[#6b4877] px-3 py-2 text-sm font-semibold text-[#543060] hover:bg-[#f6effa] focus-visible:outline-2 cursor-pointer';
+
+function readChoices() {
+  try { return parseChoices(localStorage.getItem(preferenceKey)); }
+  catch { return null; }
+}
+
+function eligible() {
+  const { user, activeProfile } = useAuthStore.getState();
+  return parentAudience(user?.role, activeProfile?.type) && marketingPage(window.location.pathname);
 }
 
 export function Analytics() {
-  const pathname = usePathname();
-
-  const enabled = isAnalyticsEnabled();
-
-  // Do not track on admin or dashboard pages
-  const isExcludedPath = pathname?.startsWith("/admin") || pathname?.includes("/dashboard");
-
-  // Track PageView on client-side routing changes
-  useEffect(() => {
-    if (enabled && !isExcludedPath && typeof window !== "undefined") {
-      const windowObj = window as any;
-      if (windowObj.fbq) {
-        windowObj.fbq('track', 'PageView');
-      }
-    }
-  }, [pathname, enabled, isExcludedPath]);
-
-  if (!enabled || isExcludedPath) {
-    return null;
-  }
-
-  return (
-    <>
-      {/* Mixpanel Analytics */}
-      <Script
-        id="mixpanel-analytics"
-        strategy="lazyOnload"
-        dangerouslySetInnerHTML={{
-          __html: `(function(e,c){if(!c.__SV){var l,h;window.mixpanel=c;c._i=[];c.init=function(q,r,f){function t(d,a){var g=a.split(".");2==g.length&&(d=d[g[0]],a=g[1]);d[a]=function(){d.push([a].concat(Array.prototype.slice.call(arguments,0)))}}var b=c;"undefined"!==typeof f?b=c[f]=[]:f="mixpanel";b.people=b.people||[];b.toString=function(d){var a="mixpanel";"mixpanel"!==f&&(a+="."+f);d||(a+=" (stub)");return a};b.people.toString=function(){return b.toString(1)+".people (stub)"};l="disable time_event track track_pageview track_links track_forms track_with_groups add_group set_group remove_group register register_once alias unregister identify name_tag set_config reset opt_in_tracking opt_out_tracking has_opted_in_tracking has_opted_out_tracking clear_opt_in_out_tracking start_batch_senders start_session_recording stop_session_recording people.set people.set_once people.unset people.increment people.append people.union people.track_charge people.clear_charges people.delete_user people.remove".split(" ");
-for(h=0;h<l.length;h++)t(b,l[h]);var n="set set_once union unset remove delete".split(" ");b.get_group=function(){function d(p){a[p]=function(){b.push([g,[p].concat(Array.prototype.slice.call(arguments,0))])}}for(var a={},g=["get_group"].concat(Array.prototype.slice.call(arguments,0)),m=0;m<n.length;m++)d(n[m]);return a};c._i.push([q,r,f])};c.__SV=1.2;var k=e.createElement("script");k.type="text/javascript";k.async=!0;k.src="undefined"!==typeof MIXPANEL_CUSTOM_LIB_URL?MIXPANEL_CUSTOM_LIB_URL:"file:"===
-e.location.protocol&&"//cdn.mxpnl.com/libs/mixpanel-2-latest.min.js".match(/^\\/\\//)?"https://cdn.mxpnl.com/libs/mixpanel-2-latest.min.js":"//cdn.mxpnl.com/libs/mixpanel-2-latest.min.js";e=e.getElementsByTagName("script")[0];e.parentNode.insertBefore(k,e)}})(document,window.mixpanel||[]);
-
-mixpanel.init('0beaa745cfdd0f7034129b19eca5bcc2', {
-  autocapture: true,
-  record_sessions_percent: 10,
-});`,
-        }}
-      />
-      {/* Google Tag Manager */}
-      <Script
-        id="google-tag-manager"
-        strategy="lazyOnload"
-        dangerouslySetInnerHTML={{
-          __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-TZ23QHHM');`,
-        }}
-      />
-
-
-    </>
-  );
+  const path = usePathname();
+  const role = useAuthStore(s => s.user?.role);
+  const profile = useAuthStore(s => s.activeProfile?.type);
+  if (!enabled || !path || !marketingPage(path) || !parentAudience(role, profile)) return null;
+  return <Consent path={path} />;
 }
 
-export function AnalyticsNoScript() {
-  const pathname = usePathname();
+function Consent({ path }: { path: string }) {
+  const [saved, setSaved] = useState<ReturnType<typeof parseChoices>>();
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState(false);
+  const [draft, setDraft] = useState<Choices>(none);
 
-  const enabled = isAnalyticsEnabled();
+  useEffect(() => {
+    const refresh = () => {
+      const next = readChoices();
+      setSaved(next);
+      setDraft(next ?? none);
+      setEditing(false);
+      clearConversionMarkers(!next || (!next.ads && !next.analytics));
+    };
+    const sync = (event: StorageEvent) => {
+      if (event.key === preferenceKey || event.key === null) refresh();
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) refresh();
+    };
+    refresh();
+    window.addEventListener('storage', sync);
+    window.addEventListener('pageshow', restore);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('pageshow', restore);
+    };
+  }, []);
 
-  // Do not track on admin or dashboard pages
-  const isExcludedPath = pathname?.startsWith("/admin") || pathname?.includes("/dashboard");
+  useEffect(() => {
+    if (!saved) return;
+    const expiry = window.setInterval(() => {
+      if (Date.now() >= saved.at + lifetime) {
+        clearConversionMarkers(true);
+        setSaved(null);
+        setDraft(none);
+      }
+    }, 60000);
+    return () => window.clearInterval(expiry);
+  }, [saved]);
 
-  if (!enabled || isExcludedPath) {
-    return null;
+  useEffect(() => {
+    if (!saved || (!saved.analytics && !saved.ads)) return;
+    const allowed = () => {
+      const current = readChoices();
+      return !!eligible() && current !== null && current.at === saved.at &&
+        current.analytics === saved.analytics && current.ads === saved.ads;
+    };
+    if (!allowed()) return;
+    let stop: () => void;
+    try { stop = startMarketing(saved, allowed); }
+    catch { return; }
+    window.addEventListener('pagehide', stop);
+    return () => {
+      window.removeEventListener('pagehide', stop);
+      stop();
+    };
+  }, [saved]);
+
+  useEffect(() => {
+    if (!saved || (!saved.analytics && !saved.ads)) return;
+    const page = marketingPage(path);
+    trackMarketing('page_view');
+    if (page === 'product') trackMarketing('view_item');
+    if (page === 'checkout') trackMarketing('begin_checkout');
+  }, [path, saved]);
+
+  function choose({ analytics, ads }: Choices) {
+    const choice = { version: 1, analytics, ads, at: Date.now() };
+    try {
+      localStorage.setItem(preferenceKey, JSON.stringify(choice));
+      if (!analytics && !ads) clearConversionMarkers(true);
+      setSaved(choice);
+      setDraft(choice);
+      setEditing(false);
+      setError(false);
+    } catch {
+      try { localStorage.removeItem(preferenceKey); } catch { /* Blocked storage. */ }
+      setSaved(null);
+      setError(true);
+    }
   }
 
+  if (saved === undefined) return null;
+  if (saved && !editing) return (
+    <button type="button" onClick={() => setEditing(true)}
+      className="fixed left-3 bottom-3 z-[70] rounded-full bg-white text-xs font-semibold px-3 py-2 shadow-md border border-[#e3d4e6] text-[#543060] cursor-pointer">
+      Cookie settings
+    </button>
+  );
+
   return (
-    <>
-      <noscript>
-        <iframe
-          src="https://www.googletagmanager.com/ns.html?id=GTM-TZ23QHHM"
-          height="0"
-          width="0"
-          style={{ display: "none", visibility: "hidden" }}
-        />
-      </noscript>
-      <noscript>
-        <img
-          height="1"
-          width="1"
-          style={{ display: "none", visibility: "hidden" }}
-          src="https://www.facebook.com/tr?id=870505078824287&ev=PageView&noscript=1"
-        />
-      </noscript>
-    </>
+    <section aria-label="Cookie preferences" aria-live="polite"
+      className="fixed inset-x-3 bottom-3 z-[80] mx-auto max-w-2xl max-h-[85dvh] overflow-auto rounded-2xl border border-[#e3d4e6] bg-white p-5 shadow-xl text-[#392542]">
+      <h2 className="text-lg font-bold">Your privacy choices</h2>
+      <p className="my-2 text-sm leading-relaxed">
+        Essential storage keeps your cart and sign-in working. With your permission,
+        we use Mixpanel, Google and Meta to measure shopping and advertising on parent pages. You can change
+        your choices anytime. <a className="underline" href="/legal#privacy">Privacy policy</a>
+      </p>
+      {editing && (
+        <fieldset className="grid gap-3 my-4 text-sm">
+          <legend className="sr-only">Optional purposes</legend>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" className="mt-1" checked={draft.analytics}
+              onChange={e => setDraft({ ...draft, analytics: e.target.checked })} />
+            <span><strong>Analytics</strong> — Mixpanel measures page visits, cart actions and purchases.</span>
+          </label>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" className="mt-1" checked={draft.ads}
+              onChange={e => setDraft({ ...draft, ads: e.target.checked })} />
+            <span><strong>Advertising</strong> — Meta measures ads and conversions.</span>
+          </label>
+          <p>Choosing both also enables Google Tag Manager for Google Analytics and advertising.
+            We remember your choices on this browser for 180 days.</p>
+        </fieldset>
+      )}
+      {error && <p role="alert">We couldn’t save your choice. Optional tracking is off.</p>}
+      <div className="grid gap-2 sm:grid-cols-3">
+        <button className={button} type="button" onClick={() => choose({ analytics: true, ads: true })}>Accept all</button>
+        <button className={button} type="button" onClick={() => choose(none)}>Reject all</button>
+        {editing
+          ? <button className={button} type="button" onClick={() => choose(draft)}>Save preferences</button>
+          : <button className={button} type="button" onClick={() => setEditing(true)}>Manage preferences</button>}
+      </div>
+    </section>
   );
 }

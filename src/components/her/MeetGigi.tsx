@@ -129,7 +129,7 @@ export function MeetGigi() {
             <div className="flex gap-3">{POTS.map(([c, label], k) => <Swatch key={c} c={c} label={label} on={pot === k} onClick={() => setPot(k)} />)}</div>
             {planted ? (<>
               <div className="flex animate-pop items-center gap-3 rounded-[20px] bg-butter px-4 py-3"><Icon d={ICONS.star} size={36} stroke="#F2B544" /><span className="text-left"><strong className="block">Badge unlocked: Seedling</strong><span className="text-sm">+10 petals</span></span></div>
-              <span className="flex items-center gap-2 text-sm text-muted"><Icon d={ICONS.lock} size={16} />Your diary and journal are private. Only you can read them.</span>
+              <span className="flex items-center gap-2 text-sm text-muted"><Icon d={ICONS.lock} size={16} />Your diary and journal stay on this device. Switch profiles when you finish.</span>
             </>) : <span className="font-semibold text-muted">Tap the pot to plant your first seed</span>}
           </div>
         </>)}

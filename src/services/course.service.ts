@@ -308,7 +308,7 @@ export const CourseService = {
   completeReflect(
     learnerId: string,
     lessonId: string,
-    data: { journalText?: string; quickCheckAnswers?: Record<string, any> }
+    data: { quickCheckAnswers?: Record<string, any> }
   ) {
     return apiClient.post<{
       progress: LearnerLessonProgress;

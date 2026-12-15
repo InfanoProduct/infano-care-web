@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
-import { apiClient } from '@/lib/api-client';
+import { SupportService } from '@/services/support.service';
 import { REPORT_TYPES } from './trust-data';
 import { TrustStickyNote } from './TrustDecorations';
 import './trust.css';
@@ -11,8 +11,8 @@ type ReportTypeId = (typeof REPORT_TYPES)[number]['id'];
 
 const HANDLING_STEPS = [
   { num: '1', title: 'Logged & referenced', desc: 'You get a reference number immediately.' },
-  { num: '2', title: 'Reviewed by a lead', desc: 'Safety & DPDP reports go straight to our Grievance Officer.' },
-  { num: '3', title: 'Action & update', desc: 'We investigate and reply within our published SLA.' },
+  { num: '2', title: 'Reviewed by a lead', desc: 'The support team reviews requests. Child safety concerns go to the restricted queue.' },
+  { num: '3', title: 'Action & update', desc: 'We record acknowledgements and updates on the request.' },
   { num: '4', title: 'Closed with you', desc: 'We confirm the resolution or how to escalate further.' },
 ];
 
@@ -26,7 +26,7 @@ export function TrustReportPage() {
   const [onBehalfOfChild, setOnBehalfOfChild] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [reportRef, setReportRef] = useState<string | null>(null);
+  const [report, setReport] = useState<{ticketCode:string;statusKey:string} | null>(null);
 
   const activeType = REPORT_TYPES.find((r) => r.id === selectedType) ?? REPORT_TYPES[0];
 
@@ -42,26 +42,20 @@ export function TrustReportPage() {
     setSubmitting(true);
     try {
       const isEmail = contact.includes('@');
-      await apiClient.post('/enquiry/submit', {
-        type: `grievance_${selectedType}`,
-        contactName: name.trim() || 'Anonymous Reporter',
-        email: isEmail ? contact.trim() : undefined,
-        phone: !isEmail ? contact.trim() : undefined,
-        details: [
-          `Category: ${activeType.title}`,
-          orderOrAccountId.trim() ? `Order/Account: ${orderOrAccountId.trim()}` : '',
-          dateOfIssue.trim() ? `Date: ${dateOfIssue.trim()}` : '',
-          onBehalfOfChild ? 'On behalf of a child: Yes' : '',
-          `Details: ${whatHappened.trim()}`,
-        ]
-          .filter(Boolean)
-          .join(' | '),
+      const receipt = await SupportService.createTicket({
+        category:"GRIEVANCE_"+selectedType.toUpperCase(),
+        subject:activeType.title,
+        customerName:name.trim() || undefined,
+        customerEmail:isEmail ? contact.trim() : undefined,
+        customerPhone:!isEmail ? contact.trim() : undefined,
+        orderCode:selectedType==="order" ? orderOrAccountId.trim() || undefined : undefined,
+        description:[dateOfIssue ? "Date "+dateOfIssue : "",
+          onBehalfOfChild ? "Reported on behalf of a child" : "", whatHappened.trim()].filter(Boolean).join("\n"),
       });
-      const code = Math.floor(10000 + Math.random() * 90000);
-      setReportRef(`INF-GRV-${code}`);
+      setReport(receipt);
       setWhatHappened('');
     } catch {
-      setError('Could not submit right now. Please email connect@infano.care with subject GRIEVANCE.');
+      setError('Could not submit right now. Please email connect@infano.care with a request for a safe way to follow up.');
     } finally {
       setSubmitting(false);
     }
@@ -111,12 +105,12 @@ export function TrustReportPage() {
               </p>
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="rounded-[16px] bg-white/15 px-4 py-3">
-                  <div className="text-[22px] font-extrabold">112</div>
+                  <a className="text-[22px] font-extrabold underline" href="tel:112">112</a>
                   <div className="text-[12px] text-white/90">Emergency</div>
                 </div>
                 <div className="rounded-[16px] bg-white/15 px-4 py-3">
-                  <div className="text-[22px] font-extrabold">1098</div>
-                  <div className="text-[12px] text-white/90">Childline India</div>
+                  <a className="text-[22px] font-extrabold underline" href="tel:1098">1098</a>
+                  <div className="text-[12px] text-white/90">Child Helpline India</div>
                 </div>
               </div>
             </div>
@@ -137,7 +131,7 @@ export function TrustReportPage() {
                   type="button"
                   onClick={() => {
                     setSelectedType(item.id);
-                    setReportRef(null);
+                    setReport(null);
                   }}
                   className={`rounded-[20px] border p-5 text-left transition ${
                     selected
@@ -158,7 +152,7 @@ export function TrustReportPage() {
             })}
           </div>
 
-          {/* Dynamic SLA Banner */}
+          {/* Report routing */}
           <div
             className="mt-5 flex items-center justify-between gap-4 rounded-[18px] border border-[#E7E1D7] bg-white px-5 py-3.5"
             style={{ borderLeftWidth: '5px', borderLeftColor: activeType.color }}
@@ -173,7 +167,7 @@ export function TrustReportPage() {
 
           {/* Form or Confirmation */}
           <div className="mt-6 rounded-[26px] border border-[#E7E1D7] bg-white p-6 shadow-[0_14px_34px_rgba(46,34,64,0.06)] md:p-8">
-            {reportRef ? (
+            {report ? (
               <div className="space-y-6">
                 <div className="rounded-[20px] border border-[#BFE2D2] bg-[#EAF6F0] p-6">
                   <span className="inline-block rounded-full bg-[#1F6B50] px-3 py-1 text-[11px] font-extrabold tracking-[0.12em] text-white uppercase">
@@ -183,10 +177,11 @@ export function TrustReportPage() {
                     className="mt-3 text-[24px] font-bold text-[#2E2240]"
                     style={{ fontFamily: 'Fraunces, Georgia, serif' }}
                   >
-                    Reference: {reportRef}
+                    Reference: {report.ticketCode}
                   </h2>
                   <p className="mt-2 text-[14px] text-[#4E445A]">
-                    Expected response: <strong>{activeType.sla}</strong>.
+                    Save your private tracking key to check status. <code className="block break-all">{report.statusKey}</code>
+                    <Link className="underline" href="/contact#track-ticket">Track your report</Link>
                   </p>
                 </div>
 
@@ -206,7 +201,7 @@ export function TrustReportPage() {
 
                 <button
                   type="button"
-                  onClick={() => setReportRef(null)}
+                  onClick={() => setReport(null)}
                   className="rounded-full bg-[#2E2240] px-5 py-2.5 text-[13px] font-bold text-white"
                 >
                   Submit another report
@@ -320,7 +315,7 @@ export function TrustReportPage() {
         <aside className="space-y-6 lg:col-span-4">
           <div className="rounded-[24px] border-2 border-dashed border-[#D8CEC2] bg-white p-6">
             <div className="text-[11px] font-extrabold tracking-[0.14em] text-[#C2456A] uppercase">
-              GRIEVANCE OFFICER
+              GRIEVANCE CONTACT
             </div>
             <h2
               className="mt-1.5 text-[21px] font-bold text-[#2E2240]"
@@ -333,7 +328,7 @@ export function TrustReportPage() {
               <br />
               Phone: <strong>+91 9380228388</strong>
               <br />
-              Registered office: Naya Raipur, Chhattisgarh
+              Use the report form to receive a tracking reference.
             </p>
           </div>
 
@@ -358,12 +353,9 @@ export function TrustReportPage() {
 
           <TrustStickyNote>
             <div className="text-[11px] font-extrabold tracking-[0.14em] text-[#7A5A10] uppercase">
-              DATA PROTECTION BOARD
+              PRIVACY REQUESTS
             </div>
-            <p className="mt-2 text-[13px] leading-[1.55] text-[#2E2240]">
-              If a personal data grievance under India’s DPDP Act, 2023 is not resolved to your
-              satisfaction, you also have the right to approach the Data Protection Board of India.
-            </p>
+            <p className="mt-2 text-[13px]">For help with a privacy request, contact us with your reference and ask how to escalate your case.</p>
             <Link
               href="/legal"
               className="mt-2 inline-block text-[12.5px] font-bold text-[#C2456A] underline"

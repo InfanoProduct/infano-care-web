@@ -88,8 +88,9 @@ const STORM_TOOLS = [
 const SPOTS = [[6, 8], [56, 4], [30, 26], [66, 30], [4, 44], [44, 52], [74, 58]];
 
 export function StormActivity({ store, onUpdateStore, onDone, onGo }: ActivityCommonProps) {
-  const saved = store.st_storm as { w?: Array<{ t: string; d: number }> } | undefined;
-  const worries = saved?.w?.length ? saved.w : WORRIES.map((t) => ({ t, d: 0 }));
+  // Keep custom clouds in this activity only. Sync just the completion flag.
+  const freshClouds = () => WORRIES.map((t) => ({ t, d: 0 }));
+  const [worries, setWorries] = useState(freshClouds);
   const [sel, setSel] = useState<number | null>(null);
   const [activeTool, setActiveTool] = useState<string | null>(null);
   const [addingWorry, setAddingWorry] = useState(false);
@@ -117,12 +118,11 @@ export function StormActivity({ store, onUpdateStore, onDone, onGo }: ActivityCo
     soundEngine.chime();
     const nextW = worries.map((w, idx) => (idx === sel ? { ...w, d: 1 } : w));
     const nowLeft = nextW.filter((w) => !w.d).length;
-    onUpdateStore((prev) => ({
-      ...prev,
-      st_storm: { w: nextW },
-      done: nowLeft === 0 ? { ...prev.done, storm: 1 } : prev.done,
-    }));
-    if (nowLeft === 0) onDone('storm');
+    setWorries(nextW);
+    if (nowLeft === 0) {
+      onUpdateStore((prev) => ({ ...prev, done: { ...prev.done, storm: 1 } }));
+      onDone('storm');
+    }
     setSel(null);
     setActiveTool(null);
     setRihaReply(null);
@@ -416,7 +416,7 @@ export function StormActivity({ store, onUpdateStore, onDone, onGo }: ActivityCo
               onClick={() => {
                 const v = newWorryText.trim();
                 if (!v) return;
-                onUpdateStore((prev) => ({ ...prev, st_storm: { w: [...worries, { t: v, d: 0 }] } }));
+                setWorries([...worries, { t: v, d: 0 }]);
                 setNewWorryText('');
                 setAddingWorry(false);
               }}
@@ -457,7 +457,7 @@ export function StormActivity({ store, onUpdateStore, onDone, onGo }: ActivityCo
             <button
               type="button"
               className="btn ghost"
-              onClick={() => onUpdateStore((prev) => ({ ...prev, st_storm: undefined }))}
+              onClick={() => setWorries(freshClouds())}
             >
               Play again
             </button>
@@ -478,7 +478,7 @@ export function StormActivity({ store, onUpdateStore, onDone, onGo }: ActivityCo
           onClick={() => {
             setSel(null);
             setActiveTool(null);
-            onUpdateStore((prev) => ({ ...prev, st_storm: undefined }));
+            setWorries(freshClouds());
           }}
         >
           Start over

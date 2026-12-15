@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { QueryProvider } from "@/providers/query-provider";
-import { Analytics, AnalyticsNoScript } from "@/components/common/Analytics";
+import { LegacyPrivacyCleanup } from "@/features/daughter/LegacyPrivacyCleanup";
 import { DeferredGigiChatWidget } from "@/providers/deferred-gigi-chat-widget";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://infano.care";
@@ -85,11 +85,8 @@ export default function RootLayout({
       className="h-full antialiased"
       suppressHydrationWarning
     >
-      <head>
-        <Analytics />
-      </head>
       <body className="min-h-full flex flex-col bg-background" suppressHydrationWarning>
-        <AnalyticsNoScript />
+        <LegacyPrivacyCleanup />
         <QueryProvider>
           <Toaster position="top-right" />
           {children}

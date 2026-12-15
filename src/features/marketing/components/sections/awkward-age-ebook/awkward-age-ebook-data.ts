@@ -160,7 +160,7 @@ export const CHOOSE_CARDS = [
     pts: [
       'Everything in the eBook',
       '15 expert video lessons in Hinglish',
-      'Games, badges, a private diary, a certificate',
+      'Games, badges and a certificate',
       'Lifetime access to both',
     ],
     bg: '#FDEFF0',

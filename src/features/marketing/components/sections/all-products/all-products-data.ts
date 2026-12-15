@@ -78,7 +78,7 @@ export const PRODUCTS: ProductItem[] = [
     pts: [
       ['play', '4 worlds · 15 Hinglish video lessons'],
       ['star', 'Games, badges and a certificate'],
-      ['lock', 'A private diary · lifetime access'],
+      ['lock', 'Course activities · lifetime access'],
     ],
     look: [
       ['What she gets', 'Short expert videos, a game after every lesson, badges and her own garden to grow.'],

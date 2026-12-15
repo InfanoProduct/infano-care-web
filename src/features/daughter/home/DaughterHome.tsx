@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { DaughterShell } from '../DaughterShell';
-import { useDaughterState } from '../daughter-state';
 import {
   resolveResumeStepPath,
   useCourseCurriculum,
@@ -24,8 +23,9 @@ import { BadgesSummaryModule, type SummaryBadgeItem } from './BadgesSummaryModul
 import { BonusPreviewBanner } from './BonusPreviewBanner';
 
 export function DaughterHome() {
-  const { user } = useAuthStore();
-  const { currentLearner, doneCount: localDoneCount } = useDaughterState();
+  const { user, selectedLearnerId, learners } = useAuthStore();
+  const currentLearner = learners.find(item => item.id === selectedLearnerId) ?? learners[0];
+  const localDoneCount = currentLearner?.flowersCount ?? 0;
   const { data: curriculum } = useCourseCurriculum();
   const { data: learnerState } = useLearnerCourseState();
   const { data: ebookLibrary } = useEbookLibrary();
@@ -147,7 +147,7 @@ export function DaughterHome() {
   const handleFlipMyth = async () => {
     const nextOpen = !mythOpen;
     setMythOpen(nextOpen);
-    if (nextOpen && currentLearner.id && currentLearner.id !== 'default') {
+    if (nextOpen && currentLearner?.id && currentLearner.id !== 'default') {
       try {
         const res = await CourseService.recordMythAnswered(currentLearner.id);
         if (res.petalsAwarded > 0) {
@@ -205,7 +205,7 @@ export function DaughterHome() {
         }
       `}</style>
 
-      <HomeGreetingHeader name={currentLearner.name} subtitle={subtitle} />
+      <HomeGreetingHeader name={currentLearner?.name ?? 'Learner'} subtitle={subtitle} />
 
       {/* Primary Hero: Course Continue Hero (when enrolled) OR eBook Summary Hero (when eBook-only) */}
       {hasCourse ? (
@@ -247,7 +247,7 @@ export function DaughterHome() {
 
       {/* Interactive Daily Sparks (Myth Flip, Persistent Mood, Gigi + Journal) */}
       <DailySparksModule
-        learnerId={currentLearner.id}
+        key={currentLearner?.id}
         todayMyth={todayMyth}
         mythOpen={mythOpen}
         onFlipMyth={handleFlipMyth}

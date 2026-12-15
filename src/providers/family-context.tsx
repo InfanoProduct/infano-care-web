@@ -130,7 +130,8 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
     (selectedLearnerId && learners.some((l) => l.id === selectedLearnerId)
       ? selectedLearnerId
       : learners[0]?.id) ?? undefined;
-  const parentView = isParentDashboardPath(usePathname());
+  const pathname = usePathname();
+  const parentView = isParentDashboardPath(pathname);
 
   useEffect(() => {
     if (selectedChildId && selectedChildId !== selectedLearnerId) {
@@ -145,7 +146,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
   const query = useQuery({
     queryKey,
     queryFn: ({ signal }) => rewardsService.getState(selectedChildId, signal, parentView),
-    enabled: Boolean(token && selectedChildId && (!parentView || activeProfile?.type === "PARENT")),
+    enabled: Boolean(token && selectedChildId && pathname !== "/dashboard/picker" && (parentView ? activeProfile?.type === "PARENT" : activeProfile?.type === "DAUGHTER")),
     retry: (failureCount, err: any) => err?.status !== 403 && failureCount < 2,
   });
   const data = query.data?.child.id === selectedChildId ? query.data : undefined;

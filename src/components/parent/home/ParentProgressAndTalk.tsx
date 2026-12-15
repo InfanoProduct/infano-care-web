@@ -65,18 +65,12 @@ export function ParentProgressAndTalk() {
     !hasDigital &&
     shelf.every((k) => f.entitlements.some((e) => e.offering === k && e.status === 'awaiting_delivery'));
 
-  const lastActive = f.state.activeDates.length
-    ? f.state.activeDates[f.state.activeDates.length - 1]
-    : '–';
-
   const pstats = [
     f.has('course') && course?.metrics
       ? { k: 'Lessons', v: `${course.metrics.completedLessons} of ${course.metrics.totalLessons}` }
       : bookSummary
       ? { k: 'Chapters', v: `${bookSummary.chaptersFinished} of 9` }
       : { k: 'On shelf', v: String(shelf.length) },
-    { k: 'Active days', v: String(f.state.activeDates.length) },
-    { k: 'Last active', v: lastActive },
     { k: 'Badges', v: `${Object.keys(f.rewards.earnedBadges).length} shared` },
   ];
 

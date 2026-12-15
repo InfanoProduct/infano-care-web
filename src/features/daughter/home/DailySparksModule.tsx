@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, RotateCw } from 'lucide-react';
 
@@ -8,11 +8,10 @@ const MOODS = [
   { label: 'Happy', bg: '#FFF4C7', reply: 'Love that! Keep shining.' },
   { label: 'Tired', bg: '#E3DAF5', reply: 'Rest is part of growing. Be kind to yourself today.' },
   { label: 'Crampy', bg: '#FFE3CC', reply: 'Try a warm water bottle and gentle stretches.' },
-  { label: 'Worried', bg: '#D8ECF8', reply: "That's okay. Want to write about it in your private journal?" },
+  { label: 'Worried', bg: '#D8ECF8', reply: "That's okay. Take a moment to breathe." },
 ];
 
 interface DailySparksModuleProps {
-  learnerId?: string;
   todayMyth: {
     statement: string;
     truth: string;
@@ -22,33 +21,11 @@ interface DailySparksModuleProps {
 }
 
 export function DailySparksModule({
-  learnerId,
   todayMyth,
   mythOpen,
   onFlipMyth,
 }: DailySparksModuleProps) {
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const storageKey = `infano_mood_${learnerId || 'learner'}_${todayKey}`;
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) setSelectedMood(saved);
-    } catch {
-      // ignore
-    }
-  }, [storageKey]);
-
-  const handleSelectMood = (label: string) => {
-    setSelectedMood(label);
-    try {
-      localStorage.setItem(storageKey, label);
-    } catch {
-      // ignore
-    }
-  };
-
   const moodHit = MOODS.find((m) => m.label === selectedMood);
 
   return (
@@ -77,7 +54,7 @@ export function DailySparksModule({
         </span>
       </button>
 
-      {/* Persistent Daily Mood Check-in */}
+      {/* In-memory mood check-in */}
       <div className="bg-white border border-[#EDE2E9] rounded-[24px] p-5 flex flex-col gap-3 justify-between">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-bold tracking-wider text-[#6E5B7A] uppercase">
@@ -95,7 +72,7 @@ export function DailySparksModule({
               <button
                 key={m.label}
                 type="button"
-                onClick={() => handleSelectMood(m.label)}
+                onClick={() => setSelectedMood(m.label)}
                 style={{ backgroundColor: m.bg }}
                 className={`min-h-[42px] rounded-xl font-bold text-xs text-[#3D2C4A] transition-all cursor-pointer ${
                   on ? 'ring-2 ring-[#3D2C4A]' : 'hover:opacity-90'
@@ -108,7 +85,7 @@ export function DailySparksModule({
         </div>
 
         <div className="text-xs font-semibold text-[#5E4B6B] min-h-[28px] leading-relaxed">
-          {moodHit ? moodHit.reply : 'Tap one — your check-in is saved for today.'}
+          {moodHit ? moodHit.reply : 'Tap one. Your choice stays on this screen.'}
         </div>
       </div>
 

@@ -10,7 +10,6 @@ import { Cover, Icon, ICONS } from '@/components/ui/primitives';
 import { useCartStore } from '@/store/cart-store';
 import { useAuthStore } from '@/store/auth-store';
 import { ShopService } from '@/services/shop.service';
-import { openRazorpayCheckout } from '@/lib/razorpay-checkout';
 import { parentOrdersSummaryQueryKey } from '@/hooks/use-parent-space-data';
 import { dashboardOverviewQueryKey } from '@/hooks/use-dashboard-data';
 import { useCatalogProducts } from '@/hooks/use-shop-products';
@@ -66,56 +65,9 @@ export function PurchaseSheet() {
     }
   };
 
-  const handleInstantDigitalPay = async () => {
-    if (busyAction || !user?.id) return;
-    setBusyAction('checkout');
-    try {
-      const dbProduct = await ShopService.getProduct(shopSlug);
-      if (!dbProduct?.id) {
-        toast.error('Could not load product details. Opening checkout instead.');
-        f.closePurchase();
-        router.push(`/checkout?product=${encodeURIComponent(shopSlug)}`);
-        return;
-      }
-
-      const displayName = user.profile?.displayName || user.username || 'Parent';
-      const orderRes = await ShopService.createOrder({
-        userId: user.id,
-        guestName: displayName,
-        guestEmail: user.email || undefined,
-        guestPhone: user.phone || undefined,
-        paymentMethod: 'ONLINE',
-        items: [{ productId: dbProduct.id, bookId: dbProduct.id, quantity: 1 }],
-        currency: 'INR',
-        country: 'IN',
-      });
-
-      await openRazorpayCheckout({
-        orderRes,
-        description: dbProduct.title,
-        prefill: {
-          name: displayName,
-          email: user.email || undefined,
-          contact: user.phone || undefined,
-        },
-        onSuccess: async () => {
-          queryClient.invalidateQueries({ queryKey: parentOrdersSummaryQueryKey(user.id) });
-          queryClient.invalidateQueries({ queryKey: dashboardOverviewQueryKey(user.id) });
-          queryClient.invalidateQueries({ queryKey: ['ebooks-library'] });
-          await f.refresh();
-          setBusyAction(null);
-          f.pay();
-        },
-        onError: (message) => {
-          toast.error(message);
-          setBusyAction(null);
-        },
-        onDismiss: () => setBusyAction(null),
-      });
-    } catch (err: any) {
-      toast.error(err?.message || 'Unable to start payment. Please try again.');
-      setBusyAction(null);
-    }
+  const handleInstantDigitalPay = () => {
+    f.closePurchase();
+    router.push("/checkout?product=" + encodeURIComponent(shopSlug));
   };
 
   const handleProceedToCheckout = async () => {

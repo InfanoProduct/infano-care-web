@@ -5,10 +5,10 @@ export const metadata: Metadata = {
   title: {
     absolute: 'Contact Us | School & Parent Enquiries | Infano Care',
   },
-  description: 'Reach out to the Infano Care team. Whether you represent a school looking to run health workshops or are a parent seeking adolescent advice, we respond within 24 hours.',
+  description: 'Reach out to the Infano Care team. Whether you represent a school looking to run health workshops or are a parent seeking adolescent advice, you can submit and track a support request.',
   openGraph: {
     title: 'Contact Us | School & Parent Enquiries | Infano Care',
-    description: 'Reach out to the Infano Care team. Whether you represent a school looking to run health workshops or are a parent seeking adolescent advice, we respond within 24 hours.',
+    description: 'Reach out to the Infano Care team. Whether you represent a school looking to run health workshops or are a parent seeking adolescent advice, you can submit and track a support request.',
     url: 'https://infano.care/contact',
     images: [
       {
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Contact Us | School & Parent Enquiries | Infano Care',
-    description: 'Reach out to the Infano Care team. Whether you represent a school looking to run health workshops or are a parent seeking adolescent advice, we respond within 24 hours.',
+    description: 'Reach out to the Infano Care team. Whether you represent a school looking to run health workshops or are a parent seeking adolescent advice, you can submit and track a support request.',
     images: ['/og-images/landing-og.png'],
   },
 };

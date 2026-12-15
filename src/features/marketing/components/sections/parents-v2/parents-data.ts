@@ -578,7 +578,7 @@ export const FALLBACK_STAGE_PRODUCTS = [
     id: 'fallback-girlhood-hernext-foundation',
     slug: 'girlhood-hernext-foundation',
     title: 'Girlhood: HerNext Course',
-    subtitle: 'Ages 10–14 · Gamified course + private diary',
+    subtitle: 'Ages 10–14 · Course with games and badges',
     description: 'Interactive lessons, badges and a private space just for her.',
     type: 'COURSE' as const,
     format: 'DIGITAL' as const,

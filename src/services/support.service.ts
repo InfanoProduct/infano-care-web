@@ -57,6 +57,12 @@ export interface SupportTicket {
   assignedToName?: string | null;
   tags: string[];
   metadata?: Record<string, any> | null;
+  requestType?: string;
+  acknowledgeDueAt?: string | null;
+  acknowledgedAt?: string | null;
+  resolutionDueAt?: string | null;
+  outerDueAt?: string | null;
+  history?: Array<{id:string;status:string;actorId?:string;assignedToId?:string;createdAt:string}>;
   slaDueAt?: string | null;
   firstResponseAt?: string | null;
   resolvedAt?: string | null;
@@ -86,19 +92,14 @@ export interface CreateSupportTicketPayload {
 }
 
 export const SupportService = {
-  async createTicket(payload: CreateSupportTicketPayload): Promise<SupportTicket> {
-    const res = await apiClient.post<{ ticket: SupportTicket }>("/support/tickets", payload);
+  async createTicket(payload: CreateSupportTicketPayload) {
+    const res = await apiClient.post<{ticket:{id:string;ticketCode:string;status:SupportStatus;statusKey:string}}>("/support/tickets",payload);
     return res.ticket;
   },
 
-  async lookupPublicTicket(ticketCode: string, contact: string): Promise<SupportTicket> {
-    const params = new URLSearchParams({
-      ticketCode: ticketCode.trim(),
-      contact: contact.trim(),
-    });
-    const res = await apiClient.get<{ ticket: SupportTicket }>(
-      `/support/tickets/lookup?${params.toString()}`
-    );
+  async lookupPublicTicket(ticketCode:string,statusKey:string) {
+    const res = await apiClient.post<{ticket:{ticketCode:string;status:SupportStatus;acknowledgedAt:string|null;resolvedAt:string|null}}>("/support/tickets/lookup",
+      {ticketCode:ticketCode.trim(),statusKey:statusKey.trim()});
     return res.ticket;
   },
 
@@ -121,6 +122,7 @@ export const SupportService = {
   },
 
   async adminListTickets(filters: {
+    queue?: "safeguarding";
     source?: string;
     productCategory?: string;
     status?: string;
@@ -128,6 +130,7 @@ export const SupportService = {
     search?: string;
   } = {}) {
     const params = new URLSearchParams();
+    if (filters.queue) params.set("queue",filters.queue);
     if (filters.source && filters.source !== "ALL") params.set("source", filters.source);
     if (filters.productCategory && filters.productCategory !== "ALL")
       params.set("productCategory", filters.productCategory);
@@ -175,6 +178,7 @@ export const SupportService = {
       priority?: SupportPriority;
       assignedToId?: string | null;
       assignedToName?: string | null;
+      acknowledge?: true;
       tags?: string[];
     }
   ) {

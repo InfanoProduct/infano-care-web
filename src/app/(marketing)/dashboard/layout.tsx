@@ -8,6 +8,7 @@ import { AuthService } from '@/services/auth.service';
 import { apiClient } from '@/lib/api-client';
 import { dashboardLearnersQueryKey } from '@/hooks/use-dashboard-data';
 import { DashboardFrame } from '@/components/shell/DashboardFrame';
+import { FamilyGate } from '@/components/shell/FamilyGate';
 import { FamilyProvider } from '@/providers/family-context';
 
 export default function CustomerDashboardLayout({
@@ -83,7 +84,7 @@ export default function CustomerDashboardLayout({
           }
         }
       } catch (err) {
-        console.warn('[Dashboard] Failed to fetch user profile:', err);
+        console.warn('[Dashboard] Failed to fetch user profile');
       }
     };
 
@@ -136,10 +137,10 @@ export default function CustomerDashboardLayout({
   }
 
   return (
-    <FamilyProvider>
+
       <Suspense fallback={<div role="status" className="p-6">Opening dashboard…</div>}>
-        <DashboardFrame>{children}</DashboardFrame>
+        <FamilyGate><FamilyProvider><DashboardFrame>{children}</DashboardFrame></FamilyProvider></FamilyGate>
       </Suspense>
-    </FamilyProvider>
+
   );
 }

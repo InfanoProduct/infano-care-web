@@ -80,7 +80,7 @@ export default function LessonHubPage() {
       key: "reflect",
       n: 4,
       title: "Reflect",
-      sub: "Your private journal + 3 quick questions",
+      sub: "A reflection prompt and quick questions",
       href: `/dashboard/courses/lesson/${lesson.id}/reflect`,
       bg: "#E3DAF5",
       ink: "#5A4385",

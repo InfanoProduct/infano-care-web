@@ -11,6 +11,7 @@ type ResetStage = 'idle' | 'sending' | 'otp' | 'newpin' | 'done';
 export interface ParentPinModalProps {
   open: boolean;
   userId?: string;
+  deleteLearnerId?: string;
   onSuccess: () => void | Promise<void>;
   onClose?: () => void;
   secondaryActionLabel?: string;
@@ -20,6 +21,7 @@ export interface ParentPinModalProps {
 export function ParentPinModal({
   open,
   userId,
+  deleteLearnerId,
   onSuccess,
   onClose,
   secondaryActionLabel,
@@ -66,7 +68,7 @@ export function ParentPinModal({
     setPinVerifying(true);
     setPinError('');
     try {
-      const res = await OnboardingService.verifyParentPin(code);
+      const res = await OnboardingService.verifyParentPin(code,deleteLearnerId);
       if (res.verified && useAuthStore.getState().user?.id === userId) {
         saveParentGrant({ userId, token: res.token, remember: res.remember });
         await onSuccess();
@@ -190,7 +192,7 @@ export function ParentPinModal({
 
             <div>
               <strong className="block font-display text-2xl font-bold text-ink">Parent space</strong>
-              <p className="mt-0.5 text-sm text-muted-plum">Enter your 4-digit parent PIN</p>
+              <p className="mt-0.5 text-sm text-muted-plum">{deleteLearnerId ? 'Confirm profile deletion with your parent PIN' : 'Enter your 4-digit parent PIN'}</p>
             </div>
 
             {(pinError || resetError) && (

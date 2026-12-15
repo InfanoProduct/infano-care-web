@@ -1,3 +1,4 @@
+import { trackMarketing } from '@/lib/marketing-events';
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { Product, ProductFormat, ProductType, BundleItem } from "@/services/shop.service";
@@ -118,6 +119,7 @@ export const useCartStore = create<CartState>()(
             ? { ...productOrItem, quantity: Math.max(1, quantity) }
             : productToCartItem(productOrItem, Math.max(1, quantity));
 
+        const before = get().items;
         set((state) => {
           const existing = state.items.find(
             (i) => i.productId === incoming.productId || i.slug === incoming.slug
@@ -133,6 +135,8 @@ export const useCartStore = create<CartState>()(
           }
           return { items: [...state.items, incoming] };
         });
+        const count = (items: CartItem[]) => items.reduce((total, item) => total + item.quantity, 0);
+        if (count(get().items) > count(before)) trackMarketing('add_to_cart');
       },
 
       removeItem: (productId) => {

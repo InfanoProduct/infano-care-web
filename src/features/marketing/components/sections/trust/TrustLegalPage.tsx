@@ -3,16 +3,12 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { LEGAL_POLICIES, type LegalPolicyItem } from './trust-data';
+import { phaseFivePolicies,policyRevision } from './phase5-policies';
 import { TrustStickyNote } from './TrustDecorations';
 import './trust.css';
 
-const VALID_POLICY_IDS = new Set<LegalPolicyItem['id']>([
-  'terms',
-  'privacy',
-  'refund',
-  'pricing',
-  'shipping',
-]);
+const policies = [...LEGAL_POLICIES,...phaseFivePolicies];
+const VALID_POLICY_IDS = new Set(policies.map(policy=>policy.id));
 
 export function TrustLegalPage() {
   const [activeId, setActiveId] = useState<LegalPolicyItem['id']>('terms');
@@ -38,7 +34,7 @@ export function TrustLegalPage() {
   }, []);
 
   const activePolicy = useMemo(
-    () => LEGAL_POLICIES.find((p) => p.id === activeId) ?? LEGAL_POLICIES[0],
+    () => policies.find((p) => p.id === activeId) ?? LEGAL_POLICIES[0],
     [activeId],
   );
 
@@ -55,6 +51,8 @@ export function TrustLegalPage() {
   }, [activePolicy, search]);
 
   const handleSelectPolicy = (id: LegalPolicyItem['id']) => {
+    window.history.replaceState(null,"","#"+id);
+    setSearch("");
     setActiveId(id);
     setOpenClauses({ 0: true, 1: true });
     setFeedback(null);
@@ -134,7 +132,7 @@ export function TrustLegalPage() {
 
           {/* 5 Policy Cards */}
           <div className="mt-9 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
-            {LEGAL_POLICIES.map((pol) => {
+            {policies.map((pol) => {
               const isSelected = pol.id === activePolicy.id;
               return (
                 <button
@@ -175,7 +173,7 @@ export function TrustLegalPage() {
       </section>
 
       {/* Main Content + Sticky TOC */}
-      <section className="mx-auto grid max-w-[1160px] grid-cols-1 gap-8 px-6 py-12 lg:grid-cols-12">
+      <section lang={activeId.endsWith("-hi")?"hi":"en"} className="mx-auto grid max-w-[1160px] grid-cols-1 gap-8 px-6 py-12 lg:grid-cols-12">
         {/* Sticky Sidebar */}
         <aside className="space-y-6 lg:col-span-4">
           <div className="rounded-[22px] border border-[#E7E1D7] bg-white p-6 shadow-[0_10px_26px_rgba(46,34,64,0.05)] lg:sticky lg:top-24">
@@ -188,6 +186,7 @@ export function TrustLegalPage() {
             >
               {activePolicy.t}
             </h3>
+            <p className="mt-2 text-xs text-[#5B5266]">Revision {policyRevision}</p>
             <ul className="mt-4 space-y-1.5">
               {activePolicy.cl.map((clause, idx) => (
                 <li key={clause[0]}>

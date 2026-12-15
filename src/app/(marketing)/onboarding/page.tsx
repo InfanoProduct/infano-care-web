@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import { FamilyConsent } from '@/components/shell/FamilyGate';
 import Image from 'next/image';
 import { useAuthStore } from '@/store/auth-store';
 import { OnboardingService } from '@/services/onboarding.service';
@@ -18,17 +19,7 @@ import {
 import { toast } from 'react-hot-toast';
 import { dashboardLearnersQueryKey } from '@/hooks/use-dashboard-data';
 
-const AGES = ['9', '10', '11', '12', '13', '14', '15+'];
-const PERIOD_STATUSES = ['Yes', 'Not yet', 'Not sure', 'Prefer not to say'];
-const WORRIES = [
-  'First period at school',
-  'Cramps',
-  'Body changes',
-  'Friendships',
-  'Moods',
-  'Online safety'
-];
-
+const AGES = ['9-11', '12-14', '15-17'];
 const LEARNING_STYLES = [
   {
     id: 'side_by_side',
@@ -56,6 +47,7 @@ function OnboardingWizard() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, isAuthenticated, setAuth, setActiveProfile, setLearners } = useAuthStore();
+  const [mounted, setMounted] = useState(false);
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [loadingStatus, setLoadingStatus] = useState(true);
@@ -63,15 +55,10 @@ function OnboardingWizard() {
 
   // Step 1: Welcome & Consent
   const parentName = user?.profile?.displayName || user?.username || '';
-  const [consentGuardian, setConsentGuardian] = useState(false);
-  const [consentChildData, setConsentChildData] = useState(false);
-  const [consentAnalytics, setConsentAnalytics] = useState(false);
 
   // Step 2: Daughter profile
   const [daughterName, setDaughterName] = useState('');
-  const [daughterAge, setDaughterAge] = useState('11');
-  const [periodStatus, setPeriodStatus] = useState<string | null>(null);
-  const [selectedWorries, setSelectedWorries] = useState<string[]>([]);
+  const [daughterAge, setDaughterAge] = useState('');
 
   // Step 3: Parent space
   const [parentPin, setParentPin] = useState('');
@@ -81,9 +68,11 @@ function OnboardingWizard() {
   const [showPin, setShowPin] = useState(false);
   const pinInputRef = useRef<HTMLInputElement>(null);
   const [learningStyle, setLearningStyle] = useState('side_by_side');
-  const [weeklySummary, setWeeklySummary] = useState(true);
-  const [lessonNudge, setLessonNudge] = useState(true);
-  const [nudgeTime, setNudgeTime] = useState('6:30 PM');
+
+  // The persisted browser session is unavailable in the server-rendered snapshot.
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Auto-focus PIN input when navigating to step 3
   useEffect(() => {
@@ -95,30 +84,13 @@ function OnboardingWizard() {
     }
   }, [step]);
 
-  const alreadyOnboarded = Boolean(user?.learners?.length) && Boolean(
-    user?.isOnboardingCompleted ||
-    user?.onboardingCompletedAt ||
-    (typeof user?.onboardingStep === 'number' && user.onboardingStep >= 4)
-  );
-
-  // Load existing data from backend and resume exact step (once per session mount)
-  const statusFetchedRef = useRef(false);
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.replace('/login');
-      return;
-    }
+    if (!mounted) return;
 
-    if (alreadyOnboarded && step !== 4) {
-      router.replace('/dashboard/parent');
+    if (!isAuthenticated || !user?.id) {
+      router.replace('/login?redirect=%2Fonboarding');
       return;
     }
-
-    if (statusFetchedRef.current) {
-      setLoadingStatus(false);
-      return;
-    }
-    statusFetchedRef.current = true;
 
     let isMounted = true;
 
@@ -130,7 +102,7 @@ function OnboardingWizard() {
 
         // If user is already fully onboarded, do not allow visiting /onboarding
         if (res.learners?.length && (res.isOnboardingCompleted || res.onboardingStep >= 4)) {
-          router.replace('/dashboard/parent');
+          router.replace('/dashboard/picker');
           return;
         }
 
@@ -139,41 +111,21 @@ function OnboardingWizard() {
           setStep(res.onboardingStep as 1 | 2 | 3 | 4);
         }
 
-        // Populate previously saved consent
-        if (res.parentConsent) {
-          setConsentGuardian(true);
-          setConsentChildData(true);
-        }
+
 
         // Populate previously saved daughter profile
         if (res.learners && res.learners.length > 0) {
           const first = res.learners[0];
           if (first.name) setDaughterName(first.name);
           if (first.age) setDaughterAge(first.age);
-          if (first.periodStatus) setPeriodStatus(first.periodStatus);
-          if (first.worries && first.worries.length > 0) setSelectedWorries(first.worries);
           setLearners(res.learners);
           queryClient.setQueryData(dashboardLearnersQueryKey(user?.id), res.learners);
         }
 
         // Populate previously saved parent preferences
         if (res.learningStyle) setLearningStyle(res.learningStyle);
-        if (typeof res.whatsappWeeklySummary === 'boolean') setWeeklySummary(res.whatsappWeeklySummary);
-        if (typeof res.whatsappLessonNudge === 'boolean') setLessonNudge(res.whatsappLessonNudge);
-        if (res.whatsappNudgeTime) setNudgeTime(res.whatsappNudgeTime);
       } catch {
-        // Fallback to local auth store if backend status check encounters network issue
-        const latestUser = useAuthStore.getState().user;
-        if (latestUser?.onboardingStep && latestUser.onboardingStep >= 1 && latestUser.onboardingStep <= 4) {
-          setStep(latestUser.onboardingStep as 1 | 2 | 3 | 4);
-        }
-        if (latestUser?.learners && latestUser.learners.length > 0) {
-          const first = latestUser.learners[0];
-          if (first.name) setDaughterName(first.name);
-          if (first.age) setDaughterAge(first.age);
-          if (first.periodStatus) setPeriodStatus(first.periodStatus);
-          if (first.worries) setSelectedWorries(first.worries);
-        }
+        if (isMounted) setStep(1);
       } finally {
         if (isMounted) setLoadingStatus(false);
       }
@@ -184,49 +136,12 @@ function OnboardingWizard() {
     return () => {
       isMounted = false;
     };
-  }, [isAuthenticated, user?.id, router, setLearners, queryClient]);
-
-  const toggleWorry = (item: string) => {
-    setSelectedWorries((prev) =>
-      prev.includes(item) ? prev.filter((w) => w !== item) : [...prev, item]
-    );
-  };
-
-  // Step 1 Submit: Save Consent
-  const handleConsentSubmit = async () => {
-    if (!consentGuardian || !consentChildData) return;
-    setSubmitting(true);
-    try {
-      await OnboardingService.saveParentConsent({
-        consentGuardian,
-        consentChildData,
-        consentAnalytics,
-        parentName
-      });
-      // Update local auth store so it remains synchronized
-      if (user) {
-        setAuth(
-          useAuthStore.getState().accessToken || '',
-          useAuthStore.getState().refreshToken || '',
-          {
-            ...user,
-            onboardingStep: 2,
-            parentConsent: true
-          }
-        );
-      }
-      setStep(2);
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to save consent.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  }, [mounted, isAuthenticated, user?.id, router, setLearners, queryClient]);
 
   // Step 2 Submit: Save Daughter Profile
   const handleDaughterSubmit = async () => {
-    if (!daughterName.trim()) {
-      toast.error("Please enter your daughter's name.");
+    if (!daughterName.trim() || !daughterAge) {
+      toast.error("Please enter her nickname and choose her age band.");
       return;
     }
 
@@ -235,8 +150,6 @@ function OnboardingWizard() {
       const res = await OnboardingService.saveDaughterProfile({
         name: daughterName.trim(),
         age: daughterAge,
-        periodStatus: periodStatus || undefined,
-        worries: selectedWorries
       });
 
       const updatedLearners = res.learner ? [res.learner] : user?.learners || [];
@@ -280,9 +193,7 @@ function OnboardingWizard() {
       const res = await OnboardingService.saveParentSpace({
         parentPin: hasParentPin ? undefined : parentPin,
         learningStyle,
-        whatsappWeeklySummary: weeklySummary,
-        whatsappLessonNudge: lessonNudge,
-        whatsappNudgeTime: nudgeTime
+        whatsappWeeklySummary:false, whatsappLessonNudge:false, whatsappNudgeTime:""
       });
 
       if (res.user) {
@@ -324,7 +235,7 @@ function OnboardingWizard() {
 
   const stepTitles = ['Welcome & Consent', 'Her Profile', 'Parent Space'];
 
-  if (!isAuthenticated || (alreadyOnboarded && step !== 4)) {
+  if (!mounted || !isAuthenticated || !user) {
     return null;
   }
 
@@ -367,7 +278,7 @@ function OnboardingWizard() {
             <button
               type="button"
               onClick={() => setStep((s) => (s > 1 ? ((s - 1) as any) : s))}
-              disabled={step === 1}
+              disabled={step <= 3}
               className="w-10 h-10 rounded-lg border border-[#EDE2E9] bg-white flex items-center justify-center text-[#3D2C4A] disabled:opacity-0 hover:bg-[#FFFAF6] transition-all cursor-pointer"
             >
               <ArrowLeft size={18} />
@@ -471,81 +382,9 @@ function OnboardingWizard() {
               </div>
             </div>
 
-            {/* Right Column: Consent Card & CTA */}
-            <div className="flex flex-col gap-4">
-              <section aria-labelledby="consent-h" className="bg-[#EAF7F1] rounded-xl p-5 sm:p-6 flex flex-col gap-3.5 border border-[#C6E8D8]">
-                <h2 id="consent-h" className="text-base sm:text-lg font-bold text-[#24533F] flex items-center gap-2 m-0">
-                  <Shield size={20} className="text-[#2F7F62]" />
-                  <span>Your consent, for her safety</span>
-                </h2>
-
-                <label className="flex gap-3.5 items-start bg-white rounded-lg p-3.5 sm:p-4 text-xs sm:text-sm text-[#3D2C4A] cursor-pointer hover:border-[#2F7F62]/40 border border-[#D8ECE2] transition-colors">
-                  <input
-                    type="checkbox"
-                    checked={consentGuardian}
-                    onChange={(e) => setConsentGuardian(e.target.checked)}
-                    className="w-5 h-5 rounded accent-[#2F7F62] shrink-0 mt-0.5 cursor-pointer"
-                  />
-                  <span>
-                    I am the parent or legal guardian of the child who will use this course, and I am 18 or older.{' '}
-                    <strong className="text-[#A8365A] block sm:inline font-bold">Required</strong>
-                  </span>
-                </label>
-
-                <label className="flex gap-3.5 items-start bg-white rounded-lg p-3.5 sm:p-4 text-xs sm:text-sm text-[#3D2C4A] cursor-pointer hover:border-[#2F7F62]/40 border border-[#D8ECE2] transition-colors">
-                  <input
-                    type="checkbox"
-                    checked={consentChildData}
-                    onChange={(e) => setConsentChildData(e.target.checked)}
-                    className="w-5 h-5 rounded accent-[#2F7F62] shrink-0 mt-0.5 cursor-pointer"
-                  />
-                  <span>
-                    I consent to Infano using my child's first name, age, learning activity and any optional health details I share, only to run this course and show her progress to me.{' '}
-                    <strong className="text-[#A8365A] block sm:inline font-bold">Required</strong>
-                  </span>
-                </label>
-
-                <label className="flex gap-3.5 items-start bg-white rounded-lg p-3.5 sm:p-4 text-xs sm:text-sm text-[#3D2C4A] cursor-pointer hover:border-[#2F7F62]/40 border border-[#D8ECE2] transition-colors">
-                  <input
-                    type="checkbox"
-                    checked={consentAnalytics}
-                    onChange={(e) => setConsentAnalytics(e.target.checked)}
-                    className="w-5 h-5 rounded accent-[#2F7F62] shrink-0 mt-0.5 cursor-pointer"
-                  />
-                  <span>
-                    Use anonymised, combined quiz results to improve the course. I can turn this off anytime.{' '}
-                    <span className="text-[#6E5B7A] font-bold">Optional</span>
-                  </span>
-                </label>
-
-                <p className="text-xs text-[#24533F] leading-relaxed m-0 pt-1">
-                  We never sell data, show ads, or track her on other sites. Her journal stays private to her. You can view, download or delete her data anytime in Parent space settings.
-                </p>
-              </section>
-
-              {/* Continue Button */}
-              <div className="pt-2 flex flex-col gap-2">
-                <button
-                  type="button"
-                  disabled={!consentGuardian || !consentChildData || submitting}
-                  onClick={handleConsentSubmit}
-                  className="w-full min-h-[52px] rounded-lg bg-[#C2456A] hover:bg-[#A8365A] active:scale-[0.99] text-white font-bold text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer transition-all disabled:bg-[#EADDE4] disabled:text-[#6E5B7A] disabled:cursor-not-allowed"
-                >
-                  {submitting ? <Loader2 size={20} className="animate-spin" /> : 'Continue'}
-                </button>
-                {(!consentGuardian || !consentChildData) && (
-                  <div className="text-center text-xs font-semibold text-[#6E5B7A]">
-                    Tick the two required boxes to continue
-                  </div>
-                )}
-              </div>
-            </div>
+            <FamilyConsent />
           </div>
         )}
-
-        {/* ══════════════════════════════════════════════════════════════════════
-            STEP 2: Add Her Profile (Responsive Desktop 12-Col Layout)
-        ══════════════════════════════════════════════════════════════════════ */}
         {step === 2 && (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-10 items-start">
             {/* Left Column: Live Interactive Garden Preview (5 cols) */}
@@ -559,7 +398,7 @@ function OnboardingWizard() {
                     {daughterName.trim() ? `${daughterName.trim()}'s Garden` : "Her Garden"}
                   </div>
                   <div className="text-xs font-semibold text-[#24533F] mt-0.5">
-                    Age {daughterAge} · {periodStatus || 'Exploring body changes'}
+                    {daughterAge ? 'Age ' + daughterAge : 'Choose her age band'}
                   </div>
                 </div>
 
@@ -634,62 +473,11 @@ function OnboardingWizard() {
                 </div>
               </fieldset>
 
-              {/* Field: Period Status */}
-              <fieldset className="border border-[#F1E4E8] bg-white rounded-2xl p-4 m-0 flex flex-col gap-2.5">
-                <legend className="text-sm font-bold text-[#3D2C4A] px-2">Has she started her periods?</legend>
-                <div className="text-xs text-[#6E5B7A] font-semibold flex items-center gap-1.5 -mt-1">
-                  <Lock size={13} />
-                  <span>Optional and private. Used only to personalise tips and pacing.</span>
-                </div>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {PERIOD_STATUSES.map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setPeriodStatus(periodStatus === p ? null : p)}
-                      className={`min-h-[42px] px-4 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                        periodStatus === p
-                          ? 'bg-[#E3DAF5] text-[#3D2C4A] border-2 border-[#A992D6] font-bold shadow-xs'
-                          : 'bg-[#FFFAF6] text-[#3D2C4A] border border-[#E9DDE6] hover:border-[#A992D6]'
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-
-              {/* Field: Worries Pills */}
-              <fieldset className="border-none p-0 m-0 flex flex-col gap-2">
-                <legend className="text-sm font-bold text-[#3D2C4A]">
-                  Anything on her mind? <span className="font-semibold text-xs text-[#6E5B7A]">(pick any)</span>
-                </legend>
-                <div className="flex flex-wrap gap-2">
-                  {WORRIES.map((w) => {
-                    const on = selectedWorries.includes(w);
-                    return (
-                      <button
-                        key={w}
-                        type="button"
-                        onClick={() => toggleWorry(w)}
-                        className={`min-h-[42px] px-4 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                          on
-                            ? 'bg-[#FFE3CC] text-[#3D2C4A] border-2 border-[#F0AF7E] font-bold shadow-xs'
-                            : 'bg-white text-[#3D2C4A] border border-[#E9DDE6] hover:border-[#F0AF7E]'
-                        }`}
-                      >
-                        {w}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-
               {/* Continue Button */}
               <div className="pt-2">
                 <button
                   type="button"
-                  disabled={!daughterName.trim() || submitting}
+                  disabled={!daughterName.trim() || !daughterAge || submitting}
                   onClick={handleDaughterSubmit}
                   className="w-full min-h-[56px] rounded-full bg-[#C2456A] hover:bg-[#A8365A] active:scale-[0.99] text-white font-bold text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-40 shadow-md"
                 >
@@ -712,7 +500,7 @@ function OnboardingWizard() {
                   Parent space
                 </h1>
                 <p className="text-xs sm:text-sm text-[#5E4B6B] mt-1 m-0">
-                  {hasParentPin ? 'Choose your WhatsApp preferences.' : 'Set your PIN and WhatsApp preferences.'}
+                  {hasParentPin ? 'Confirm your settings.' : 'Set your parent PIN.'}
                 </p>
               </div>
 
@@ -839,64 +627,7 @@ function OnboardingWizard() {
               )}
 
               {/* Reminders on WhatsApp */}
-              <section className="bg-white border border-[#F1E4E8] rounded-3xl p-5 flex flex-col gap-3 shadow-xs">
-                <h2 className="text-sm font-bold text-[#3D2C4A] m-0">Reminders on WhatsApp</h2>
 
-                <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#F3E9EE]">
-                  <div>
-                    <strong className="block text-xs sm:text-sm font-bold text-[#3D2C4A]">Weekly progress summary</strong>
-                    <span className="text-xs text-[#5E4B6B]">Sundays, to your registered phone</span>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={weeklySummary}
-                    onClick={() => setWeeklySummary(!weeklySummary)}
-                    className={`w-12 h-7 rounded-full p-0.5 transition-colors cursor-pointer flex items-center ${
-                      weeklySummary ? 'bg-[#2F7F62] justify-end' : 'bg-[#E9DDE6] justify-start'
-                    }`}
-                  >
-                    <span className="w-6 h-6 rounded-full bg-white shadow-sm" />
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <strong className="block text-xs sm:text-sm font-bold text-[#3D2C4A]">Gentle lesson nudge for her</strong>
-                    <span className="text-xs text-[#5E4B6B]">Sent to your phone</span>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={lessonNudge}
-                    onClick={() => setLessonNudge(!lessonNudge)}
-                    className={`w-12 h-7 rounded-full p-0.5 transition-colors cursor-pointer flex items-center ${
-                      lessonNudge ? 'bg-[#2F7F62] justify-end' : 'bg-[#E9DDE6] justify-start'
-                    }`}
-                  >
-                    <span className="w-6 h-6 rounded-full bg-white shadow-sm" />
-                  </button>
-                </div>
-
-                {lessonNudge && (
-                  <div className="flex gap-1.5 flex-wrap pt-1">
-                    {NUDGE_TIMES.map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setNudgeTime(t)}
-                        className={`min-h-[34px] px-3.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                          nudgeTime === t
-                            ? 'bg-[#3D2C4A] text-white font-bold'
-                            : 'bg-[#FFFAF6] text-[#3D2C4A] border border-[#E9DDE6]'
-                        }`}
-                      >
-                        {t}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </section>
             </div>
 
             {/* Right Column: Learning Style & Companion Guide (7 cols) */}

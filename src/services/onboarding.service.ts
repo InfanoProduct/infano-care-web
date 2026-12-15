@@ -4,15 +4,12 @@ import type { LearnerProfile } from '@/store/auth-store';
 export interface ParentConsentPayload {
   consentGuardian: boolean;
   consentChildData: boolean;
-  consentAnalytics?: boolean;
   parentName?: string;
 }
 
 export interface DaughterProfilePayload {
   name: string;
   age: string;
-  periodStatus?: string | null;
-  worries?: string[];
 }
 
 export interface ParentSpacePayload {
@@ -54,8 +51,8 @@ export const OnboardingService = {
     return apiClient.post('/onboarding/parent-space', data);
   },
 
-  async verifyParentPin(pin: string): Promise<{ success: boolean; verified: boolean; token: string; remember: boolean }> {
-    return apiClient.post('/onboarding/verify-pin', { pin });
+  async verifyParentPin(pin: string, deleteLearnerId?:string): Promise<{ success: boolean; verified: boolean; token: string; remember: boolean }> {
+    return apiClient.post('/onboarding/verify-pin', { pin, deleteLearnerId });
   },
 
   async getParentAccess(signal?: AbortSignal) {

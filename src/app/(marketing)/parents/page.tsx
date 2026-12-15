@@ -33,7 +33,7 @@ const parentServiceSchema = {
   "@type": "Service",
   "name": "Infano Care Parents Programme",
   "alternateName": "Infano For Families & Caregivers",
-  "description": "A safe, expert-supported digital companion that helps parents support their daughters through puberty, emotional wellness, and adolescent growth. Includes the Infano app for girls aged 10–21, a non-intrusive parent dashboard, weekly learning summaries, wellness flags, curated conversation prompts, and access to expert-led circles. Trusted by 2,000+ families across India.",
+  "description": "Explore learning resources about puberty and growing up, with a parent space for lesson completion and shared badges.",
   "url": "https://infano.care/parents",
   "image": "https://infano.care/api/og?title=Parents+Programme&category=Parents&author=Infano+Care",
   "serviceType": "Adolescent Girl Wellness & Parent Support Programme",

@@ -23,7 +23,7 @@ export function ParentGreeting() {
     shelf.length > 0 &&
     shelf.every((k) => f.entitlements.some((e) => e.offering === k && e.status === 'awaiting_delivery'));
 
-  const headline = !shelf.length && f.state.activeDates.length === 0
+  const headline = !shelf.length
     ? parentName
       ? `Welcome to the family, ${parentName}`
       : `${f.kid.name}’s space is ready to begin`
@@ -66,11 +66,6 @@ export function FamilyBanner() {
   const awaitingOnly =
     shelf.length > 0 &&
     shelf.every((k) => f.entitlements.some((e) => e.offering === k && e.status === 'awaiting_delivery'));
-
-  const weekAgo = new Date();
-  weekAgo.setDate(weekAgo.getDate() - 6);
-  const weekCutoff = weekAgo.toISOString().slice(0, 10);
-  const daysThisWeek = f.state.activeDates.filter((d) => d >= weekCutoff).length;
 
   const statusKicker = !shelf.length
     ? 'ACCOUNT READY'
@@ -168,11 +163,10 @@ export function FamilyBanner() {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-3 gap-2">
             {[
               [String(w.balance), 'petals'],
               [String(badges), 'shared badges'],
-              [`${daysThisWeek}d`, 'this week'],
               [String(shelf.length), 'on her shelf'],
             ].map(([v, k]) => (
               <div key={k} className="rounded-2xl bg-white/80 p-3 text-center">

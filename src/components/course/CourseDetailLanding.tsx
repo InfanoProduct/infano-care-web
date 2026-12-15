@@ -43,8 +43,6 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
   const [enrollForm, setEnrollForm] = useState({ name: "", phone: "", email: "" });
   const [isEnrolling, setIsEnrolling] = useState(false);
 
-  // Countdown timer state (seconds remaining)
-  const [secs, setSecs] = useState(2 * 86400 + 14 * 3600 + 33 * 60 + 8);
 
   // Video preview player state
   const previewPlayerRef = React.useRef<HlsCourseVideoPlayerHandle | null>(null);
@@ -107,14 +105,6 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
   const [bkPhone, setBkPhone] = useState("");
   const [bkOtp, setBkOtp] = useState("");
   const [bkErr, setBkErr] = useState("");
-
-  // Countdown effect
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setSecs((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Fetch course details
   useEffect(() => {
@@ -305,15 +295,6 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
     } finally {
       setIsEnrolling(false);
     }
-  };
-
-  // Timer helpers
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const cd = {
-    d: pad(Math.floor(secs / 86400)),
-    h: pad(Math.floor((secs % 86400) / 3600)),
-    m: pad(Math.floor((secs % 3600) / 60)),
-    s: pad(secs % 60),
   };
 
   // Myth or fact data
@@ -582,7 +563,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
         },
         {
           q: "Can I see her progress?",
-          a: "Yes. Your parent view shows completed lessons, quiz scores and badges. Her journal entries stay private to her.",
+          a: "Yes. Your parent view shows lesson completion and shared badges. Journal saving is paused.",
         },
         {
           q: "Is it useful for fathers too?",
@@ -664,7 +645,6 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
     course?.description ||
     "Periods, body, safety and feelings. A doctor-designed, story-led course with games, activities and quizzes that help your daughter understand her changing body and stay safe, while giving you the words to support her.";
   const coursePrice = course?.isFree ? 0 : course?.price ?? 499;
-  const coursePriceOriginal = Math.round(coursePrice * 2);
   const totalModulesCount = course?.modules?.length || 4;
   const totalChaptersCount =
     (course?.modules || []).reduce(
@@ -769,10 +749,9 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
             <span style={{ color: "#A8365A" }}>
               {course?.isFree ? "FREE" : `₹${coursePrice}`}
             </span>{" "}
-            {!course?.isFree && <s style={{ opacity: 0.6 }}>₹{coursePriceOriginal}</s>}
           </span>
           <span style={{ display: "inline-flex", gap: "4px", alignItems: "center", background: "#3D2C4A", color: "#FFF4C7", borderRadius: "999px", padding: "3px 12px", fontVariantNumeric: "tabular-nums" }}>
-            Ends in {cd.d}d : {cd.h}h : {cd.m}m : {cd.s}s
+            Review the total at checkout
           </span>
           <Link href="/checkout?product=girlhood-hernext-foundation" style={{ color: "#3D2C4A", fontWeight: 800 }}>
             Own the Gigi book? Unlock it for ₹299 →
@@ -903,11 +882,6 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                     {course?.isFree
                       ? "Start her journey · Free"
                       : `Start her journey · ₹${coursePrice}`}
-                    {!course?.isFree && (
-                      <s style={{ opacity: 0.75, fontWeight: 700, fontSize: "15px" }}>
-                        ₹{coursePriceOriginal}
-                      </s>
-                    )}
                   </button>
                 )}
                 <a
@@ -926,7 +900,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="#F2B544" aria-hidden="true">
                     <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />
                   </svg>
-                  [4.9] from [1,200] parents
+                  Course information
                 </span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F8F6B" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -2066,7 +2040,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 <ul style={{ margin: 0, paddingLeft: "18px", display: "flex", flexDirection: "column", gap: "8px" }}>
                   <li>A Parent Companion Guide for each module</li>
                   <li>Conversation starter cards: 3 questions after each module</li>
-                  <li>Progress view: lessons, quiz scores, badges (her journal stays private)</li>
+                  <li>Progress view for completed lessons and shared badges</li>
                   <li>Signs to watch for, and when to see a doctor</li>
                   <li>Direct help from the Infano support team</li>
                 </ul>
@@ -2446,7 +2420,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               {/* Card 1: The Course */}
               <div style={{ position: "relative", background: "#FFFFFF", borderRadius: "28px", padding: "28px", border: "1.5px solid #F1E4E8", display: "flex", flexDirection: "column", gap: "14px" }}>
                 <span style={{ alignSelf: "flex-start", background: "#F9D5D3", color: "#A8365A", borderRadius: "999px", padding: "4px 12px", fontSize: "12px", fontWeight: 900, letterSpacing: ".06em" }}>
-                  LAUNCH OFFER · 50% OFF
+                  COURSE PRICE
                 </span>
                 <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "26px", fontWeight: 800 }}>
                   The Course
@@ -2455,15 +2429,13 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "52px", fontWeight: 700, lineHeight: 1 }}>
                     {course?.isFree ? "FREE" : `₹${coursePrice}`}
                   </span>
-                  {!course?.isFree && (
-                    <s style={{ fontSize: "20px", color: "#8A7896" }}>₹{coursePriceOriginal}</s>
-                  )}
+
                 </div>
                 <ul style={{ margin: 0, paddingLeft: "18px", display: "flex", flexDirection: "column", gap: "6px", fontSize: "15px" }}>
                   <li>All {totalModulesCount} modules · {totalChaptersCount} video lessons (Hinglish)</li>
                   <li>[40+] activities, games &amp; {totalModulesCount} assessments</li>
                   <li>Parent Companion Guide &amp; conversation cards</li>
-                  <li>Cycle diary, badges &amp; certificate</li>
+                  <li>Badges &amp; certificate</li>
                   <li>Lifetime access</li>
                 </ul>
                 <button
@@ -2643,7 +2615,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
             {/* Pricing Trust Badges */}
             <div style={{ marginTop: "28px", display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "12px 28px", fontSize: "14px", fontWeight: 800, color: "#4A3A57" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", background: "#3D2C4A", color: "#FFF4C7", borderRadius: "999px", padding: "6px 14px", fontVariantNumeric: "tabular-nums" }}>
-                Launch price ends in {cd.d} : {cd.h} : {cd.m} : {cd.s}
+            Review the total at checkout
               </span>
               <span>UPI · Cards · Net banking</span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
@@ -2689,7 +2661,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   >
                     Start her journey · ₹{coursePrice}
                   </button>
-                  <span style={{ fontWeight: 800 }}>Join 1000+ families</span>
+                  <span style={{ fontWeight: 800 }}>Explore HerNext</span>
                 </div>
               </div>
               <div style={{ position: "relative", flex: "0 1 300px", display: "flex", justifyContent: "center" }}>
@@ -2806,7 +2778,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 </svg>
                 <h3 style={{ margin: "10px 0 6px", fontSize: "18px", fontWeight: 900 }}>Private &amp; ad-free</h3>
                 <p style={{ margin: 0, fontSize: "15px", color: "#3F5E50" }}>
-                  No ads, no public comments. Her journal stays private, and her data is never sold.
+                  No ads or public comments in the course.
                 </p>
               </div>
 
@@ -2953,7 +2925,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               She's growing up. <em style={{ color: "#C2456A" }}>Let her grow up confident.</em>
             </h2>
             <p style={{ margin: 0, fontSize: "19px", color: "#5E4B6B" }}>
-              Join 1000+ families on the Infano journey.
+              Explore the Infano course.
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "12px" }}>
               <button

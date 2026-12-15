@@ -6,10 +6,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { useFamily } from '@/components/shell/family-context';
 import { KidAvatar } from '@/components/her/Avatar';
-import { parentOrdersSummaryQueryKey, useParentSettings } from '@/hooks/use-parent-space-data';
+import { useParentSettings } from '@/hooks/use-parent-space-data';
 import { dashboardLearnersQueryKey } from '@/hooks/use-dashboard-data';
 import { ParentSpaceService } from '@/services/parent-space.service';
 import { useAuthStore } from '@/store/auth-store';
+import { ParentPinModal } from '@/components/shell/ParentPinModal';
+import { DeletionStatus, MessageChoices, WithdrawConsent } from '@/components/shell/FamilyGate';
 import { SectionSkeleton } from '@/components/common/SectionSkeleton';
 
 type SettingsTab = 'profiles' | 'account' | 'pin' | 'notifications' | 'privacy';
@@ -21,38 +23,6 @@ const TABS: Array<{ id: SettingsTab; label: string }> = [
   { id: 'notifications', label: 'Notifications' },
   { id: 'privacy', label: 'Privacy & her data' },
 ];
-
-function Switch({
-  checked,
-  onChange,
-  disabled,
-  label,
-}: {
-  checked: boolean;
-  onChange: (next: boolean) => void;
-  disabled?: boolean;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-8 w-[54px] flex-none items-center rounded-full p-[3px] transition-colors ${
-        checked ? 'bg-mint-deep' : 'bg-[#D9CFE0]'
-      } ${disabled ? 'opacity-50' : 'cursor-pointer'}`}
-    >
-      <span
-        className={`inline-block h-[26px] w-[26px] transform rounded-full bg-white shadow transition-transform ${
-          checked ? 'translate-x-[22px]' : 'translate-x-0'
-        }`}
-      />
-    </button>
-  );
-}
 
 export function ParentSettings() {
   const f = useFamily();
@@ -84,25 +54,13 @@ export function ParentSettings() {
 
   const [deletingProfile, setDeletingProfile] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deleteTarget,setDeleteTarget] = useState<string | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
 
   useEffect(() => {
     setDisplayName(settings?.profile?.displayName || user?.profile?.displayName || '');
     setEmail(settings?.email || settings?.parentEmail || user?.email || '');
   }, [settings?.profile?.displayName, settings?.email, settings?.parentEmail, user?.profile?.displayName, user?.email]);
-
-  const toggle = async (
-    key: 'notifyOrderUpdates' | 'whatsappWeeklySummary' | 'whatsappLessonNudge' | 'marketingOptIn' | 'improveCourseOptIn',
-    next: boolean
-  ) => {
-    try {
-      await ParentSpaceService.updateSettings({ [key]: next });
-      await refetch();
-      toast.success('Settings updated');
-    } catch {
-      toast.error('Could not update setting');
-    }
-  };
 
   const handleSaveAccount = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -254,14 +212,14 @@ export function ParentSettings() {
                     <div className="flex flex-col gap-1.5">
                       <span className="text-xs font-bold">Age</span>
                       <div className="flex flex-wrap gap-1.5">
-                        {['7', '8', '9', '10', '11', '12', '13', '14', '15+'].map((a) => {
-                          const active = learnerAge === a || (a === '15+' && Number(learnerAge) >= 15);
+                        {['9-11','12-14','15-17'].map((a) => {
+                          const active = learnerAge === a;
                           return (
                             <button
                               key={a}
                               type="button"
                               aria-pressed={active}
-                              onClick={() => setLearnerAge(a === '15+' ? '15' : a)}
+                              onClick={() => setLearnerAge(a)}
                               className={`min-h-[40px] min-w-[44px] rounded-xl px-2.5 text-sm font-bold ${
                                 active ? 'bg-ink text-white' : 'border border-line2 bg-white text-ink'
                               }`}
@@ -428,59 +386,7 @@ export function ParentSettings() {
             </div>
           )}
 
-          {tab === 'notifications' && (
-            <div className="flex flex-col">
-              <h3 className="h-display mb-2 text-xl">Notifications</h3>
-              <div className="flex min-h-[60px] items-center justify-between gap-4 border-b border-line py-3">
-                <span>
-                  <strong className="block text-sm font-semibold">Weekly progress summary</strong>
-                  <span className="text-xs text-muted">Sundays on WhatsApp</span>
-                </span>
-                <Switch
-                  checked={Boolean(settings?.whatsappWeeklySummary)}
-                  onChange={(next) => void toggle('whatsappWeeklySummary', next)}
-                  label="Weekly progress summary"
-                />
-              </div>
-              <div className="flex min-h-[60px] items-center justify-between gap-4 border-b border-line py-3">
-                <span>
-                  <strong className="block text-sm font-semibold">Gentle lesson nudge for her</strong>
-                  <span className="text-xs text-muted">Weekdays for {f.kid.name}&apos;s weekly progress</span>
-                </span>
-                <Switch
-                  checked={Boolean(settings?.whatsappLessonNudge)}
-                  onChange={(next) => void toggle('whatsappLessonNudge', next)}
-                  label="Gentle lesson nudge for her"
-                />
-              </div>
-              <div className="flex min-h-[60px] items-center justify-between gap-4 border-b border-line py-3">
-                <span>
-                  <strong className="block text-sm font-semibold">Orders, deliveries &amp; chapter updates</strong>
-                  <span className="text-xs text-muted">Parcel tracking and new conversation cards</span>
-                </span>
-                <Switch
-                  checked={Boolean(settings?.notifyOrderUpdates)}
-                  onChange={(next) => void toggle('notifyOrderUpdates', next)}
-                  label="Orders, deliveries and chapter updates"
-                />
-              </div>
-              <div className="flex min-h-[60px] items-center justify-between gap-4 border-b border-line py-3">
-                <span>
-                  <strong className="block text-sm font-semibold">News and offers from Infano</strong>
-                  <span className="text-xs text-muted">New courses and events, now and then</span>
-                </span>
-                <Switch
-                  checked={Boolean(settings?.marketingOptIn)}
-                  onChange={(next) => void toggle('marketingOptIn', next)}
-                  label="News and offers from Infano"
-                />
-              </div>
-              <p className="pt-3 text-xs text-muted">
-                Everything comes to your phone, since she learns on it. Payment and security messages are always sent.
-              </p>
-            </div>
-          )}
-
+          {tab === 'notifications' && <MessageChoices />}
           {tab === 'privacy' && (
             <div className="flex flex-col gap-3.5">
               <div>
@@ -506,17 +412,31 @@ export function ParentSettings() {
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-4 py-1">
-                <span>
-                  <strong className="block text-sm font-semibold">Help improve the course</strong>
-                  <span className="text-xs text-muted">Use anonymised, combined quiz results.</span>
-                </span>
-                <Switch
-                  checked={Boolean(settings?.improveCourseOptIn)}
-                  onChange={(next) => void toggle('improveCourseOptIn', next)}
-                  label="Help improve the course"
-                />
-              </div>
+              <WithdrawConsent />
+              <DeletionStatus />
+              {deleteTarget && <ParentPinModal open userId={user?.id} deleteLearnerId={deleteTarget}
+                onClose={()=>setDeleteTarget(null)}
+                onSuccess={async()=>{
+                  setDeletingBusy(true);
+                  try {
+                    const result = await ParentSpaceService.deleteLearner(deleteTarget);
+                    try {
+                      localStorage.removeItem("infano_daughter_state_" + deleteTarget);
+                    } catch {
+                      // Browser storage may be unavailable. Server deletion is already recorded.
+                    }
+                    await queryClient.cancelQueries();
+                    queryClient.clear();
+                    setLearners(result.learners);
+                    useAuthStore.getState().setParentProfile();
+                    window.location.replace(result.learners.length ? '/dashboard/parent/settings?tab=privacy' : '/onboarding');
+                  } catch {
+                    toast.error('Could not confirm deletion. Check request status before trying again.');
+                  } finally {
+                    setDeleteTarget(null);
+                    setDeletingBusy(false);
+                  }
+                }} />}
 
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <button
@@ -546,7 +466,7 @@ export function ParentSettings() {
                 <div className="flex flex-col gap-2.5 rounded-[18px] border border-[#F2C9CF] p-4">
                   <strong className="text-sm">Delete {f.kid.name}&apos;s profile and data</strong>
                   <p className="text-xs text-muted">
-                    Removes her garden, progress, journal and diary, and withdraws your consent for her. Your purchase stays; you can create a fresh profile anytime.
+                    This stops access and removes her learning profile. Further cleanup is tracked separately. Purchases and sibling profiles stay available.
                   </p>
                   {!deletingProfile ? (
                     <button
@@ -578,38 +498,7 @@ export function ParentSettings() {
                             deletingBusy ||
                             deleteConfirm.trim().toLowerCase() !== f.kid.name.trim().toLowerCase()
                           }
-                          onClick={() => {
-                            void (async () => {
-                              try {
-                                setDeletingBusy(true);
-                                const { learners: remaining } = await ParentSpaceService.deleteLearner(f.kid.id);
-                                const learnersKey = dashboardLearnersQueryKey(user?.id);
-                                await queryClient.cancelQueries({ queryKey: learnersKey });
-                                queryClient.setQueryData(learnersKey, remaining);
-                                setLearners(remaining);
-                                if (!remaining.length) {
-                                  useAuthStore.setState(({ user }) => ({
-                                    user: user && { ...user, onboardingStep: 0, onboardingCompletedAt: null, isOnboardingCompleted: false },
-                                    activeProfile: { type: 'PARENT' },
-                                  }));
-                                  router.replace('/dashboard/parent');
-                                }
-                                setDeletingProfile(false);
-                                setDeleteConfirm('');
-                                await Promise.all([
-                                  refetch(),
-                                  queryClient.invalidateQueries({
-                                    queryKey: parentOrdersSummaryQueryKey(user?.id),
-                                  }),
-                                ]);
-                                toast.success('Learner profile deleted');
-                              } catch (err: any) {
-                                toast.error(err?.message || 'Could not delete profile');
-                              } finally {
-                                setDeletingBusy(false);
-                              }
-                            })();
-                          }}
+                          onClick={() => setDeleteTarget(f.kid.id)}
                           className="min-h-[42px] rounded-full bg-rose-deep px-4 text-xs font-bold text-white disabled:bg-[#EADDE4] disabled:text-muted2"
                         >
                           {deletingBusy ? 'Deleting…' : 'Delete her profile'}

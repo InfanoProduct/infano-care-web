@@ -32,7 +32,7 @@ const PROMISES = [
   },
   {
     title: 'Her privacy is real',
-    desc: 'Her diary, mood colours and trusted circle stay strictly hers — never shown to parents, never sold.',
+    desc: 'Diary, journal and cycle saving are paused. Parents see lesson completion and shared badges.',
     bg: '#FFFBEB',
     border: '#FFD86B',
   },

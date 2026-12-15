@@ -64,6 +64,7 @@ export default function AdminSupportConsolePage() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [restricted,setRestricted] = useState(false);
 
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [counts, setCounts] = useState({
@@ -93,6 +94,7 @@ export default function AdminSupportConsolePage() {
     try {
       const tabDef = QUEUE_TABS.find((t) => t.id === activeTab);
       const res = await SupportService.adminListTickets({
+        queue:restricted?"safeguarding":undefined,
         source: tabDef?.filterType === 'source' ? tabDef.id : undefined,
         productCategory: tabDef?.filterType === 'productCategory' ? tabDef.id : undefined,
         status: statusFilter,
@@ -105,6 +107,7 @@ export default function AdminSupportConsolePage() {
         setSelectedId(res.tickets[0].id);
       }
     } catch (err: any) {
+      setTickets([]);
       toast.error(err?.message || 'Failed to load support tickets');
     } finally {
       setLoadingList(false);
@@ -126,7 +129,7 @@ export default function AdminSupportConsolePage() {
   useEffect(() => {
     fetchTickets();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, statusFilter, priorityFilter]);
+  }, [activeTab, statusFilter, priorityFilter, restricted]);
 
   useEffect(() => {
     if (selectedId) {
@@ -152,7 +155,7 @@ export default function AdminSupportConsolePage() {
     }
   };
 
-  const handleUpdateTicket = async (patch: { status?: SupportStatus; priority?: SupportPriority }) => {
+  const handleUpdateTicket = async (patch: { status?: SupportStatus; priority?: SupportPriority; acknowledge?:true; assignedToId?:string|null }) => {
     if (!detail?.ticket) return;
     setUpdatingMeta(true);
     try {
@@ -197,7 +200,7 @@ export default function AdminSupportConsolePage() {
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <Clock size={14} />
-            Auto-Close Stale (7d)
+            Close resolved general tickets
           </button>
           <button
             type="button"
@@ -217,7 +220,7 @@ export default function AdminSupportConsolePage() {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
           { label: 'Open / Active', val: counts.open, color: 'text-amber-700 bg-amber-50 border-amber-200' },
-          { label: 'Urgent SLA', val: counts.urgent, color: 'text-red-700 bg-red-50 border-red-200' },
+          { label: 'Urgent', val: counts.urgent, color: 'text-red-700 bg-red-50 border-red-200' },
           { label: 'Digital Products', val: counts.digital, color: 'text-purple-700 bg-purple-50 border-purple-200' },
           { label: 'Physical Orders', val: counts.physical, color: 'text-blue-700 bg-blue-50 border-blue-200' },
           { label: 'Refunds', val: counts.refunds, color: 'text-rose-700 bg-rose-50 border-rose-200' },
@@ -310,6 +313,12 @@ export default function AdminSupportConsolePage() {
 
       {/* 3-Column Split Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="lg:col-span-12 flex gap-3">
+          <button type="button" className="rounded border px-3 py-2 text-sm" aria-pressed={restricted}
+            onClick={()=>{setDetail(null);setSelectedId(null);setTickets([]);setRestricted(value=>!value);}}>
+            {restricted ? "Switch to general support" : "Open restricted safeguarding queue"}
+          </button>
+        </div>
         {/* Left: Ticket Queue */}
         <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -385,20 +394,27 @@ export default function AdminSupportConsolePage() {
             </div>
           ) : (
             <>
+              <div className="flex flex-wrap gap-2 border-b p-3 text-xs">
+                <button type="button" className="rounded border px-2 py-1" disabled={updatingMeta || !!activeTicket.acknowledgedAt}
+                  onClick={()=>void handleUpdateTicket({acknowledge:true})}>{activeTicket.acknowledgedAt?"Acknowledged":"Record acknowledgement"}</button>
+                <span>Owner {activeTicket.assignedToId || "Unassigned"}</span>
+                <button type="button" className="rounded border px-2 py-1" disabled={updatingMeta}
+                  onClick={()=>{const id=window.prompt("Support staff account ID");if(id?.trim()) void handleUpdateTicket({assignedToId:id.trim()});}}>Assign owner</button>
+              </div>
+              {!!activeTicket.history?.length && <details className="border-b p-3 text-xs">
+                <summary>Case history</summary>
+                {activeTicket.history.map(event=><p key={event.id}>{new Date(event.createdAt).toLocaleString("en-IN")} ? {event.status.replaceAll("_"," ")}{event.assignedToId ? " ? Owner "+event.assignedToId : ""}</p>)}
+              </details>}
               <div className="px-5 py-4 border-b border-slate-100">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-1">
                   <span className="font-mono font-bold text-slate-900">{activeTicket.ticketCode}</span>
                   <span>·</span>
                   <span>{activeTicket.source.replace(/_/g, ' ')}</span>
-                  {activeTicket.slaDueAt && (
-                    <>
-                      <span>·</span>
-                      <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
-                        <Clock size={12} />
-                        SLA {new Date(activeTicket.slaDueAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </>
-                  )}
+                  <span>{activeTicket.requestType}</span>
+                  {activeTicket.acknowledgeDueAt && !activeTicket.acknowledgedAt &&
+                    <span>Acknowledge by {new Date(activeTicket.acknowledgeDueAt).toLocaleString("en-IN")}</span>}
+                  {activeTicket.resolutionDueAt && <span>Resolve by {new Date(activeTicket.resolutionDueAt).toLocaleString("en-IN")}</span>}
+                  {activeTicket.outerDueAt && <span>Outer deadline {new Date(activeTicket.outerDueAt).toLocaleString("en-IN")}</span>}
                 </div>
                 <h2 className="text-base font-bold text-slate-900 m-0">{activeTicket.subject}</h2>
               </div>
@@ -716,7 +732,7 @@ export default function AdminSupportConsolePage() {
               {activeTicket.priority === 'URGENT' && activeTicket.status === 'OPEN' && (
                 <div className="bg-red-50 border border-red-200 rounded-2xl p-3.5 text-xs text-red-900 flex items-start gap-2">
                   <AlertTriangle size={15} className="text-red-600 shrink-0 mt-0.5" />
-                  <span>Urgent SLA ticket — target first response within 4 hours.</span>
+                  <span>Urgent ticket — target first response within 4 hours.</span>
                 </div>
               )}
             </>

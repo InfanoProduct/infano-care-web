@@ -122,7 +122,7 @@ export default function SchoolCoordinatorDashboardPage() {
             <h4 className="text-sm font-black text-slate-800">Dynamic Action Prompt</h4>
             <p className="text-xs font-semibold text-slate-500 mt-1 leading-relaxed">
               {enrolledStudents === 0 ? (
-                "Your student roster is empty! Upload your class CSV roll in the Student Funnel tab to begin student app activations."
+                "Student import is paused. You can still review your programme schedule."
               ) : totalSessions === 0 ? (
                 "Let's schedule your first physical physical curriculum session in the Sessions Schedule tab!"
               ) : (

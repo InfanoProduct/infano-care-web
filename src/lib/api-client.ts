@@ -73,7 +73,7 @@ class ApiClient {
       } catch (error: any) {
         // Only log serious errors, not routine auth failures
         if (error.message !== 'Unauthorized' && !error.message?.includes('401')) {
-          console.warn('Token refresh system notice:', error.message || error);
+          console.warn('Token refresh failed');
         }
 
         useAuthStore.getState().clearAuth();
@@ -119,7 +119,7 @@ class ApiClient {
       if (!endpoint.startsWith('http') && typeof window !== 'undefined') {
         const { user, activeProfile } = useAuthStore.getState();
         const parentRequest = activeProfile?.type === 'PARENT' && isParentDashboardPath(window.location.pathname);
-        if (!requestHeaders.has('X-Parent-Access') && (endpoint === '/onboarding/parent-access' || parentRequest)) {
+        if (!requestHeaders.has('X-Parent-Access') && (endpoint === '/parent/deletions' || endpoint.startsWith('/family/') || endpoint.startsWith('/onboarding/') || parentRequest)) {
           const grant = readParentGrant(user?.id);
           if (grant) requestHeaders.set('X-Parent-Access', grant.token);
         }
@@ -143,7 +143,7 @@ class ApiClient {
     } catch (err: any) {
       if (init.signal?.aborted) throw err;
       // Log network issue as warning so Next.js dev overlay does not flag it as an unhandled Console TypeError
-      console.warn(`[ApiClient] Network unavailable when fetching ${url}:`, err?.message || err);
+      console.warn('[ApiClient] Network unavailable');
       throw new Error(`Network Error: Unable to reach the server at ${url}. Please check if the backend is running.`);
     }
 
@@ -179,6 +179,7 @@ class ApiClient {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
+      if (errorData.code === 'LEARNER_LOCKED' && typeof window !== 'undefined') window.dispatchEvent(new Event('learner-locked'));
       if (errorData.code === 'PARENT_UNLOCK_REQUIRED' && typeof window !== 'undefined') {
         window.dispatchEvent(new Event(parentAccessRequiredEvent));
       }

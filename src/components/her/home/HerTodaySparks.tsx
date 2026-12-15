@@ -8,7 +8,7 @@ const MOODS = [
   { label: 'Happy', bg: '#FFF4C7', reply: 'Love that! Keep shining.' },
   { label: 'Tired', bg: '#E3DAF5', reply: 'Rest is part of growing. Be kind to yourself today.' },
   { label: 'Crampy', bg: '#FFE3CC', reply: 'Try a warm water bottle and a little stretch.' },
-  { label: 'Worried', bg: '#D8ECF8', reply: 'That’s okay. Want to write about it in your private diary?' },
+  { label: 'Worried', bg: '#D8ECF8', reply: 'That’s okay. Take a moment to breathe.' },
 ] as const;
 
 export function HerTodaySparks() {
@@ -32,7 +32,7 @@ export function HerTodaySparks() {
     ? 'Drink water and stretch a little today. Your body will thank you!'
     : f.has('ebook')
     ? 'Every chapter you finish plants new blooms in your garden.'
-    : 'Write one line in your diary tonight. Just for you.';
+    : 'Take a moment to think about something good from today.';
 
   const selectedMood = MOODS.find((m) => m.label === mood);
 
@@ -49,10 +49,6 @@ export function HerTodaySparks() {
 
   const handlePickMood = (label: string) => {
     setMood(label);
-    const todayKey = new Date().toISOString().slice(0, 10);
-    f.recordEvent('diary.checkin', { mood: label.toLowerCase() }, `daily_mood_${f.kid.id}_${todayKey}`).catch(
-      () => {}
-    );
   };
 
   return (
@@ -104,7 +100,7 @@ export function HerTodaySparks() {
           })}
         </div>
         <div className="min-h-[40px] text-sm text-muted-plum">
-          {selectedMood ? `${selectedMood.reply} (Saved to your diary)` : 'Tap one. It goes to your private diary.'}
+          {selectedMood ? selectedMood.reply : 'Tap one. Your choice stays on this screen.'}
         </div>
       </div>
 

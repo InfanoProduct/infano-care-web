@@ -22,7 +22,6 @@ import {
   useDashboardOverview,
 } from '@/hooks/use-dashboard-data';
 import Script from 'next/script';
-import { isAnalyticsEnabled } from '@/components/common/Analytics';
 import { getCurrencySymbol } from '@/lib/utils';
 import { HerBloomGarden } from '@/features/daughter/HerBloomGarden';
 import { DaughterShell } from '@/features/daughter/DaughterShell';
@@ -252,40 +251,6 @@ export default function CustomerDashboardOverview() {
                   razorpaySignature: response.razorpay_signature || ''
                 });
 
-                // Fire DataLayer Purchase Event
-                if (typeof window !== 'undefined') {
-                  const windowObj = window as any;
-                  windowObj.dataLayer = windowObj.dataLayer || [];
-                  windowObj.dataLayer.push({ ecommerce: null });
-                  const purchaseData = {
-                    event: 'purchase',
-                    value: 9,
-                    currency: 'INR',
-                    transaction_id: response.razorpay_payment_id || `demo_txn_${Date.now()}`,
-                    content_ids: [`demo_${demoModalProg.id || 'program'}`],
-                    content_name: `${demoModalProg.title} - Demo Session`,
-                    content_type: 'product',
-                    ecommerce: {
-                      transaction_id: response.razorpay_payment_id || `demo_txn_${Date.now()}`,
-                      currency: 'INR',
-                      value: 9,
-                      items: [{
-                        item_id: `demo_${demoModalProg.id || 'program'}`,
-                        item_name: `${demoModalProg.title} - Demo Session`,
-                        item_category: 'Demo Session',
-                        price: 9,
-                        quantity: 1
-                      }]
-                    }
-                  };
-
-                  if (isAnalyticsEnabled()) {
-                    windowObj.dataLayer.push(purchaseData);
-                  } else {
-                    console.log("Analytics disabled. Simulated dataLayer push for 'purchase' (Demo Session):", purchaseData);
-                  }
-                }
-
                 setDemoSuccess(true);
                 toast.success('Demo session booked successfully! (Paid ₹9)');
                 void queryClient.invalidateQueries({
@@ -324,38 +289,6 @@ export default function CustomerDashboardOverview() {
               razorpayPaymentId: 'pay_mock_' + Date.now(),
               razorpaySignature: 'mock_signature'
             });
-          }
-
-          if (typeof window !== 'undefined') {
-            const windowObj = window as any;
-            windowObj.dataLayer = windowObj.dataLayer || [];
-            windowObj.dataLayer.push({ ecommerce: null });
-            const purchaseData = {
-              event: 'purchase',
-              value: 9,
-              currency: 'INR',
-              transaction_id: `demo_mock_${Date.now()}`,
-              content_ids: [`demo_${demoModalProg.id || 'program'}`],
-              content_name: `${demoModalProg.title} - Demo Session`,
-              content_type: 'product',
-              ecommerce: {
-                transaction_id: `demo_mock_${Date.now()}`,
-                currency: 'INR',
-                value: 9,
-                items: [{
-                  item_id: `demo_${demoModalProg.id || 'program'}`,
-                  item_name: `${demoModalProg.title} - Demo Session`,
-                  item_category: 'Demo Session',
-                  price: 9,
-                  quantity: 1
-                }]
-              }
-            };
-            if (isAnalyticsEnabled()) {
-              windowObj.dataLayer.push(purchaseData);
-            } else {
-              console.log("Analytics disabled. Simulated dataLayer push for 'purchase' (Demo Session):", purchaseData);
-            }
           }
 
           setDemoSuccess(true);
@@ -834,13 +767,7 @@ export default function CustomerDashboardOverview() {
         </div>
       </div>
 
-      {/* 4-Card Overview Summary matching reference design */}
-      <DashboardSummary
-        enrollments={enrollments}
-        demoSessions={demoSessions}
-        learningJourneys={[]}
-        learningProgress={[]}
-      />
+      <DashboardSummary />
 
       {/* Peer Mentor Stats (if PEER) */}
       {user?.role === 'PEER' && (

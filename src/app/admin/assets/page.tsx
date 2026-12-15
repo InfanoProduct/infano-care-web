@@ -212,13 +212,9 @@ export default function AssetsManagement() {
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       
-      // Image, PDF, or Video check
-      const isImg = file.type.startsWith('image/');
-      const isPdf = file.type === 'application/pdf';
-      const isVid = file.type.startsWith('video/');
-
-      if (!isImg && !isPdf && !isVid) {
-        toast.error(`${file.name} is not a supported file type (Image, PDF, or Video)`);
+      const supported = ["image/jpeg","image/png","image/webp"].includes(file.type);
+      if (!supported || file.size>8*1024*1024) {
+        toast.error("Choose a JPEG, PNG or WebP image up to 8 MB.");
         failCount++;
         continue;
       }
@@ -242,15 +238,6 @@ export default function AssetsManagement() {
 
       if (existsInAssets || uploadedInBatch.has(fullSanitizedName)) {
         toast.error(`A file named "${file.name}" already exists`);
-        failCount++;
-        continue;
-      }
-
-      // Size validation (Max 200MB for videos, 50MB for images/PDFs)
-      const maxLimit = isVid ? 200 * 1024 * 1024 : 50 * 1024 * 1024;
-      if (file.size > maxLimit) {
-        const limitStr = isVid ? '200MB' : '50MB';
-        toast.error(`${file.name} exceeds the maximum size limit of ${limitStr}`);
         failCount++;
         continue;
       }
@@ -348,7 +335,7 @@ export default function AssetsManagement() {
           ref={fileInputRef}
           className="hidden"
           multiple
-          accept="image/*,application/pdf,video/*"
+          accept="image/jpeg,image/png,image/webp"
           onChange={(e) => e.target.files && handleUploadFiles(e.target.files)}
         />
       </div>

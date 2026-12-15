@@ -1,5 +1,6 @@
 'use client';
 
+import { trackMarketing } from '@/lib/marketing-events';
 import { useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
@@ -108,6 +109,9 @@ const LEGAL_LINKS = [
   { label: 'Refunds', href: '/legal#refund' },
   { label: 'Pricing', href: '/legal#pricing' },
   { label: 'Shipping', href: '/legal#shipping' },
+  { label: 'Privacy in Hindi', href: '/legal#privacy-hi' },
+  { label: 'Refunds in Hindi', href: '/legal#refund-hi' },
+  { label: 'Complaints and rights', href: '/legal#grievance' },
 ];
 
 export function MarketingFooter() {
@@ -126,6 +130,7 @@ export function MarketingFooter() {
     setIsSubmitting(true);
     try {
       await apiClient.post('/enquiry/subscribe', { email: trimmed });
+      trackMarketing('sign_up');
       setSubscribed(true);
       toast.success("You're subscribed to Gigi's monthly growing-up letter!");
     } catch (error) {

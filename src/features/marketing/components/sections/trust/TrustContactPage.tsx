@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { type FormEvent, useEffect, useState } from 'react';
-import { apiClient } from '@/lib/api-client';
+import { SupportService } from '@/services/support.service';
 import { TrustStickyNote } from './TrustDecorations';
 import './trust.css';
 
@@ -77,10 +77,15 @@ export function TrustContactPage() {
   const [email, setEmail] = useState('');
   const [callTime, setCallTime] = useState(CALL_TIMES[0]);
   const [message, setMessage] = useState('');
-  const [consent, setConsent] = useState(true);
+  const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [referenceId, setReferenceId] = useState<string | null>(null);
+  const [statusKey,setStatusKey] = useState<string | null>(null);
+  const [lookupCode,setLookupCode] = useState("");
+  const [lookupKey,setLookupKey] = useState("");
+  const [lookupStatus,setLookupStatus] = useState("");
+  const [checking,setChecking] = useState(false);
   const [istStatus, setIstStatus] = useState<{ isOpen: boolean; label: string }>({
     isOpen: true,
     label: 'IST Mon–Sat 9:30 AM – 6:30 PM',
@@ -106,6 +111,8 @@ export function TrustContactPage() {
     setTopic(TAB_CONFIG[nextTab].topics[0]);
     setError(null);
     setReferenceId(null);
+    setStatusKey(null);
+    setConsent(false);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -123,17 +130,15 @@ export function TrustContactPage() {
 
     setSubmitting(true);
     try {
-      await apiClient.post('/enquiry/submit', {
-        type: currentTab.enquiryType,
-        contactName: name.trim(),
-        schoolName: tab === 'school' ? schoolName.trim() || undefined : undefined,
-        phone: phone.trim() || undefined,
-        email: email.trim() || undefined,
-        details: `[${topic}] ${message.trim()}`,
-        preferredTime: callTime,
+      const ticket = await SupportService.createTicket({
+        source:"CONTACT_FORM",category:currentTab.enquiryType.toUpperCase(),subject:topic,
+        customerName:name.trim(),customerEmail:email.trim() || undefined,customerPhone:phone.trim() || undefined,
+        description:[tab==="school" && schoolName.trim() ? "School "+schoolName.trim() : "",
+          "Preferred contact "+callTime,message.trim()].filter(Boolean).join("\n"),
       });
-      const randomCode = Math.floor(10000 + Math.random() * 90000);
-      setReferenceId(`${currentTab.prefix}-${randomCode}`);
+      setReferenceId(ticket.ticketCode);
+      setStatusKey(ticket.statusKey);
+      setConsent(false);
       setMessage('');
     } catch {
       setError('Could not send right now. Please WhatsApp +91 9380228388 or email connect@infano.care.');
@@ -141,6 +146,19 @@ export function TrustContactPage() {
       setSubmitting(false);
     }
   };
+
+  async function checkTicket(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setChecking(true);
+    setLookupStatus("");
+    try {
+      const ticket = await SupportService.lookupPublicTicket(lookupCode,lookupKey);
+      setLookupStatus(ticket.status.replaceAll("_"," ").toLowerCase() +
+        (ticket.acknowledgedAt ? " ? Acknowledged by support" : ""));
+      setLookupKey("");
+    } catch { setLookupStatus("Could not verify this ticket and tracking key."); }
+    finally {setChecking(false);}
+  }
 
   return (
     <div className="tr bg-[#FFFAF6] text-[#2E2240]">
@@ -262,6 +280,7 @@ export function TrustContactPage() {
               })}
             </div>
 
+            {statusKey && <p className="my-3 break-all text-sm">Save your private tracking key <code>{statusKey}</code> with your ticket reference.</p>}
             {referenceId ? (
               <div className="mt-6 rounded-[22px] border border-[#BFE2D2] bg-[#EAF6F0] p-7">
                 <span className="inline-block rounded-full bg-[#1F6B50] px-3 py-1 text-[11px] font-extrabold tracking-[0.12em] text-white uppercase">
@@ -275,12 +294,11 @@ export function TrustContactPage() {
                 </h2>
                 <p className="mt-2 text-[14.5px] text-[#4E445A]">
                   Your reference number is{' '}
-                  <strong className="font-extrabold text-[#2E2240]">{referenceId}</strong>. We
-                  typically reply within one working day.
+                  <strong className="font-extrabold text-[#2E2240]">{referenceId}</strong>. Use it with your private key to track this request.
                 </p>
                 <button
                   type="button"
-                  onClick={() => setReferenceId(null)}
+                  onClick={() => { setReferenceId(null); setStatusKey(null); }}
                   className="mt-5 rounded-full bg-[#2E2240] px-5 py-2.5 text-[13px] font-bold text-white"
                 >
                   Send another message
@@ -447,6 +465,16 @@ export function TrustContactPage() {
 
         {/* Sidebar */}
         <aside className="space-y-6 lg:col-span-4">
+          <div id="track-ticket" className="rounded-[24px] border border-[#E7E1D7] bg-white p-5">
+            <h2 className="text-lg font-bold">Track your request</h2>
+            <p className="my-2 text-sm">Use the ticket reference and private tracking key from your submission. Contact support for older tickets.</p>
+            <form onSubmit={checkTicket} className="space-y-3 text-sm">
+              <label className="block">Ticket reference<input required maxLength={64} className="block w-full rounded border p-2" value={lookupCode} onChange={event=>setLookupCode(event.target.value)} /></label>
+              <label className="block">Private tracking key<input required type="password" maxLength={32} autoComplete="off" className="block w-full rounded border p-2" value={lookupKey} onChange={event=>setLookupKey(event.target.value)} /></label>
+              <button className="rounded-full bg-[#2E2240] px-4 py-2 text-white" disabled={checking}>{checking?"Checking":"Check status"}</button>
+              <p role="status" className="capitalize">{lookupStatus}</p>
+            </form>
+          </div>
           <div className="rounded-[24px] bg-[#2E2240] p-7 text-white shadow-[0_16px_34px_rgba(46,34,64,0.16)]">
             <div className="text-[11px] font-extrabold tracking-[0.14em] text-[#E3DAF5] uppercase">
               SUPPORT HOURS
@@ -458,7 +486,7 @@ export function TrustContactPage() {
               Mon – Sat, 9:30 AM – 6:30 PM IST
             </h2>
             <p className="mt-2.5 text-[13.5px] leading-[1.6] text-white/80">
-              We answer every parent and school message within one working day.
+              Use your request reference when following up.
             </p>
           </div>
 

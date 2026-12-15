@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, HelpCircle, Loader2, X } from "lucide-react";
 import { toast } from "react-hot-toast";
 import type { UnifiedParentOrder } from "@/features/parent/lib/orders-utils";
-import { SupportService, type SupportTicket } from "@/services/support.service";
+import { SupportService } from "@/services/support.service";
 
 const DIGITAL_OPTIONS = [
   { id: "ACCESS_NOT_UNLOCKED", label: "Paid, but course or eBook didn't unlock", urgent: true },
@@ -36,7 +36,7 @@ export function OrderSupportModal({ order, onClose }: OrderSupportModalProps) {
   const [selectedCategory, setSelectedCategory] = useState(options[0].id);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [createdTicket, setCreatedTicket] = useState<SupportTicket | null>(null);
+  const [createdTicket, setCreatedTicket] = useState<Awaited<ReturnType<typeof SupportService.createTicket>> | null>(null);
 
   const selectedOption = options.find((o) => o.id === selectedCategory) || options[0];
 
@@ -123,6 +123,7 @@ export function OrderSupportModal({ order, onClose }: OrderSupportModalProps) {
               <div className="text-sm text-[#3D2C4A]">
                 <p className="m-0 font-bold">
                   Ticket <span className="font-mono">{createdTicket.ticketCode}</span> is open
+                  <span className="block break-all text-xs">Private tracking key <code>{createdTicket.statusKey}</code></span>
                 </p>
                 <p className="m-0 mt-1 text-xs text-[#4A3A57] leading-relaxed">
                   Our support team has all your order details attached and will reply shortly. You can track and reply anytime in Help Centre.

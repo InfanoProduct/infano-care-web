@@ -66,6 +66,8 @@ export interface OrderItem {
 }
 
 export interface CreateOrderRequest {
+  quoteId?: string;
+  termsVersion?: string;
   userId?: string;
   guestEmail?: string;
   guestName?: string;
@@ -165,6 +167,10 @@ export const ShopService = {
 
   async validateCoupon(code: string, items: { bookId: string; quantity: number; price: number }[]): Promise<{ coupon: any, discountAmount: number }> {
     return apiClient.post('/shop/coupons/validate', { code, items });
+  },
+
+  async quoteOrder(data: CreateOrderRequest) {
+    return apiClient.post<{quoteId:string;termsVersion:string;totalAmount:number;subtotal:number;deliveryCharge:number;gstAmount:number;discountAmount:number;currency:string}>("/shop/orders",{...data,quoteOnly:true});
   },
 
   async createOrder(data: CreateOrderRequest): Promise<OrderResponse> {

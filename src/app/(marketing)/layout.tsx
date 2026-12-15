@@ -1,5 +1,6 @@
 "use client";
 
+import { Analytics } from '@/components/common/Analytics';
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { MarketingNavbar } from "@/components/marketing/navbar";
@@ -43,6 +44,7 @@ export default function MarketingLayout({
 
   return (
     <div className="flex flex-col min-h-screen">
+      <Suspense fallback={null}><Analytics /></Suspense>
       {!isPortal && !isSchoolLanding && (
         <Suspense fallback={null}>
           <MarketingNavbar />

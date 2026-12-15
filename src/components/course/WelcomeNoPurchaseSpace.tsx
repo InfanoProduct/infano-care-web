@@ -81,7 +81,7 @@ const FALLBACK_DIGITAL_PRODUCTS: Product[] = [
     slug: "girlhood-hernext-foundation",
     title: "Girlhood: HerNext (Foundation)",
     subtitle: "Gamified expert puberty & confidence course",
-    description: "4 worlds, 15 Hinglish video lessons, games, badges & private diary.",
+    description: "4 worlds, 15 Hinglish video lessons, games and badges.",
     type: "COURSE",
     format: "DIGITAL",
     price: 499,

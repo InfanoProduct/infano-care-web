@@ -50,8 +50,7 @@ export function ParentSetupAndFree() {
 
   const hasProfile = Boolean(f.kid.id && f.kid.name !== 'Learner');
   const isOnboarded = hasProfile && Boolean(user?.isOnboardingCompleted || user?.onboardingCompletedAt);
-  const hasSeedOrActivity = f.state.activeDates.length > 0 || f.badges.some((b) => b.earned);
-  const hasMoodCheckin = (f.rewards.metrics['diary.checkins'] || 0) > 0;
+  const hasSeedOrActivity = Object.values(f.rewards.metrics).some(value => value > 0) || f.badges.some((b) => b.earned);
 
   const steps = [
     {
@@ -69,13 +68,6 @@ export function ParentSetupAndFree() {
       requiresProfile: true,
     },
     {
-      label: 'Try a free mood check-in',
-      done: hasMoodCheckin,
-      href: '/dashboard?space=her',
-      cta: 'Open garden',
-      requiresProfile: true,
-    },
-    {
       label: 'Pick her first book or course',
       done: false,
       href: '/dashboard/parent/shop',
@@ -89,7 +81,7 @@ export function ParentSetupAndFree() {
 
   const freebies = [
     { t: 'Mood check-in', d: 'Daily feelings & energy' },
-    { t: 'Private diary', d: 'Just for her, always' },
+    { t: 'Learning activities', d: 'In her space' },
     { t: 'Lesson 1.1 preview', d: 'Watch together free' },
     { t: 'Bloom Garden', d: 'Grows with every step' },
   ];
@@ -142,7 +134,7 @@ export function ParentSetupAndFree() {
         </div>
         <div className="mt-auto flex items-start gap-2 text-[13px] text-[#1F4A38]">
           <Icon d={ICONS.lock} size={16} className="mt-0.5 flex-none" />
-          <span>Her diary, journal and mood check-ins work without buying anything, and stay private.</span>
+          <span>Explore the free learning activities in her space.</span>
         </div>
       </section>
     </div>

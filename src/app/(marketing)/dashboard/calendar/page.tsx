@@ -42,7 +42,7 @@ export default function ExpertCalendarPage() {
         }
       }
     } catch (err) {
-      console.error(err);
+      console.error("Could not load calendar settings.");
       toast.error("Failed to fetch calendar settings.");
     }
   };
@@ -69,7 +69,6 @@ export default function ExpertCalendarPage() {
         toast.success("Calendar settings saved successfully!");
       } else {
         const errorText = await res.text();
-        console.error("Save failed:", errorText);
         toast.error(`Failed to save settings: ${errorText}`);
       }
     } catch (err: any) {

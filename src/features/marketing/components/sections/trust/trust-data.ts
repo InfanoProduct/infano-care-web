@@ -94,7 +94,7 @@ export const ABOUT_TIMELINE = [
     year: '2026',
     dot: '#FFD86B',
     title: 'Girlhood: HerNext',
-    desc: 'A gamified course with a private diary, badges and a parent space that never shows her diary.',
+    desc: 'A course with badges and a parent space for learning progress.',
   },
   {
     year: 'NEXT',
@@ -119,7 +119,7 @@ export const SAFETY_RULES = [
   { num: '5', title: 'Least data', desc: 'We ask only for what we need, like her first name, never her surname or school.', bg: '#C2456A' },
   { num: '6', title: 'Secure payments', desc: 'Cards and UPI are handled by Razorpay. We never see your card number.', bg: '#8E73C9' },
   { num: '7', title: 'Discreet delivery', desc: 'Plain parcels. Nothing on the label says what’s inside.', bg: '#2F7F62' },
-  { num: '8', title: 'Delete any time', desc: 'Withdraw consent and her profile is deleted.', bg: '#E0A100' },
+  { num: '8', title: 'Delete any time', desc: 'Stop access in Settings. Request deletion separately.', bg: '#E0A100' },
 ];
 
 export const SAFETY_DATA_TABLE = [
@@ -128,12 +128,12 @@ export const SAFETY_DATA_TABLE = [
   { what: 'Payment status', why: 'Orders, refunds, invoices', when: 'As required by law' },
   { what: 'Her first name, age, avatar', why: 'Her space and certificates', when: 'Until you delete her profile' },
   { what: 'Her progress and badges', why: 'Her journey and your parent view', when: 'Until you delete her profile' },
-  { what: 'Her diary, journal, reflect', why: 'Only for her to read', when: 'Until she or you delete it' },
+  { what: 'Diary and journal', why: 'Saving is paused', when: 'Ask support about older entries' },
   { what: 'Device logs', why: 'Security and fixing bugs', when: 'Up to 90 days' },
 ];
 
 export interface LegalPolicyItem {
-  id: 'terms' | 'privacy' | 'refund' | 'pricing' | 'shipping';
+  id: 'terms' | 'privacy' | 'refund' | 'pricing' | 'shipping' | 'child' | 'cookies' | 'grievance' | 'safeguarding' | 'content-review' | 'communications' | 'privacy-hi' | 'refund-hi';
   t: string;
   short: string;
   bg: string;
@@ -179,17 +179,18 @@ export const LEGAL_POLICIES: LegalPolicyItem[] = [
     plain: [
       'We collect only what we need to run Infano.',
       'We never sell your data and never show ads to children.',
-      'Her diary, journal and reflect answers stay private to her, even from you.',
+      'Diary and journal saving is paused. Parents cannot see reflection answers.',
     ],
     cl: [
       ['Who is responsible', 'BerryBird Technologies Private Limited is the Data Fiduciary for the personal data described here, under India’s Digital Personal Data Protection Act, 2023.'],
-      ['What we collect', 'About you: name, mobile number, email (optional), delivery address for printed items and payment status. Cards and UPI are handled by Razorpay; we never see your full card number. About your daughter: first name, age, avatar, a scrambled PIN, progress, badges and anything she chooses to write in her private spaces. Technical: basic device and app logs to keep things secure.'],
+      ['What we collect', 'About you: name, mobile number, email (optional), delivery address for printed items and payment status. Indian online shop payments are handled by Razorpay checkout. For a learner, we use a nickname, age band, avatar, progress and rewards. The parent sets a PIN for parent controls. Private diary, journal and cycle saving are paused. We also retain technical logs and support case records to operate the service.'],
       ['Why we use it', 'To deliver what you bought, show you her progress, take payments and refunds, answer support, keep accounts safe and meet legal duties. We do not profile children for advertising.'],
-      ['Consent for your child', 'Before her profile is created you verify your phone with an OTP and give consent. You can withdraw consent any time in Settings, which deletes her profile.'],
-      ['What you see, and what stays hers', 'You see chapters and lessons finished, activities done, badges and certificates. Her diary, journal, worry jar, mood colours, trusted circle and reflect answers are never shown to parents, and our staff do not read them. If we learn a child may be at risk of harm, the law (including the POCSO Act) may require us to tell the authorities.'],
-      ['Who we share it with', 'Only service providers who help run Infano (hosting, payments, delivery partners, messaging), under contract and only for that purpose. Schools see only the class-level information described in their agreement.'],
-      ['How long we keep it', 'While your account is active, and up to 30 days after you delete it, except where the law requires longer (for example, invoices).'],
+      ['Consent for your child', 'Sign-in and adult verification are separate. Before learner setup, verify as an adult, confirm guardianship and review consent. Withdrawal in Settings stops access. Deletion is a separate request.'],
+      ['What you see, and what stays hers', 'You see lesson completion and shared badges. Diary, journal and cycle saving is paused. Parents cannot see reflection answers. If we learn a child may be at risk of harm, the law (including the POCSO Act) may require us to tell the authorities.'],
+      ['Who we share it with', 'We use service providers for hosting, payments, delivery and messages. Contact us to ask which providers handle data for a service you use. School services are described in their programme agreements.'],
+      ['How long we keep it', 'Deleting a learner removes the active profile. Other copies may require further cleanup. Check request status in Privacy. Purchase and invoice records are handled separately.'],
       ['Your rights', 'Ask to see, correct or delete your data, withdraw consent, or nominate someone to act for you. Write to the Grievance Officer (see Report a concern).'],
+      ['Optional cookies and measurement', 'On parent shopping pages, Cookie settings lets you accept, reject or change optional tracking. Analytics uses Mixpanel. Advertising uses Meta. Choosing both also enables Google Tag Manager for Google Analytics and advertising. Events include page category, cart activity, sign-ups, demo requests and confirmed purchases with amount, currency and a coded order reference. We store your choice and duplicate purchase markers in this browser for up to 180 days, checked when you return. Optional marketing measurement is off in Her Space.'],
       ['Keeping it safe', 'Access controls, encryption of data in transit, and regular security reviews.'],
     ],
   },
@@ -201,20 +202,20 @@ export const LEGAL_POLICIES: LegalPolicyItem[] = [
     ink: '#7A1F3D',
     icon: 'M4 5h16v14H4zM8 9h8M8 13h5',
     plain: [
-      'Changed your mind about something digital? Full refund within 7 days.',
+      'Request a digital purchase refund within seven days.',
       'Printed items: cancel free before they ship, or return unopened within 7 days of delivery.',
       'Damaged or wrong item? We replace it for free.',
     ],
     cl: [
-      ['Digital: eBooks and HerNext', 'Full refund within 7 days of purchase, for any reason. Access ends when the refund is processed.'],
+      ['Digital: eBooks and HerNext', 'Request a refund within seven days of purchase. Support reviews the order and confirms the payment and access changes.'],
       ['Printed books and workbooks', 'Cancel any time before dispatch for a full refund. After delivery, return unused, unopened items within 7 days. We arrange the pickup where available.'],
-      ['Bundles', 'If a bundle has digital and printed parts, you can return the printed part and keep the digital part (or the reverse). We refund the price of the part you return, as shown on the bundle page.'],
+      ['Bundles', 'Contact support with the order reference and the component you want to return. Support confirms the amount and access changes before processing.'],
       ['Damaged, wrong or lost', 'Tell us within 48 hours of delivery with a photo. We send a free replacement. A parcel lost in transit is replaced at no cost.'],
       ['Gifts', 'A gift can be refunded to the person who paid within 7 days, if it hasn’t been redeemed.'],
       ['Pre-orders and reservations', 'Reserving a coming-soon item is free. You pay only when it ships, and you can cancel any time before that.'],
-      ['Cash on delivery', 'COD refunds go to your bank account or UPI ID after we receive the returned item.'],
+      ['Cash on delivery', 'Support confirms the refund method after reviewing the return. Keep bank details out of the public form.'],
       ['How to ask', 'Go to Orders › Request a refund, WhatsApp +91 9380228388 or email connect@infano.care. You get a reference number.'],
-      ['When the money arrives', 'Refunds go back to your original payment method within 5 to 7 working days of approval. Deducted but failed payments are reversed automatically by Razorpay.'],
+      ['When the money arrives', 'Support confirms the method and expected timing when a refund is approved. Contact support before retrying a payment that has been debited.'],
     ],
   },
   {
@@ -298,7 +299,7 @@ export const HELP_FAQS: { cat: string; q: string; a: string }[] = [
   {
     cat: 'access',
     q: 'How does she open the eBook?',
-    a: 'After payment, sign in with your phone number and OTP, give consent once, then switch to her space. The book is in her Library tab on any phone, tablet or laptop.',
+    a: 'After payment, sign in with your phone number and OTP, complete adult verification and consent, then switch to her space. The book is in her Library tab on any phone, tablet or laptop.',
   },
   {
     cat: 'access',
@@ -313,12 +314,12 @@ export const HELP_FAQS: { cat: string; q: string; a: string }[] = [
   {
     cat: 'consent',
     q: 'Can I see her diary or reflect answers?',
-    a: 'No. You see chapters finished, activities done and badges. Her diary, journal and reflect answers stay private to her.',
+    a: 'Parents see lesson completion and shared badges. Diary and journal saving is paused.',
   },
   {
     cat: 'consent',
     q: 'How do I delete her profile?',
-    a: 'Go to Settings › Privacy & her data › Delete profile. This withdraws consent and deletes her data.',
+    a: 'Withdraw consent under Parent Settings and Privacy. Contact support@infano.care separately for deletion.',
   },
   {
     cat: 'consent',
@@ -358,27 +359,27 @@ export const REPORT_TYPES = [
     title: 'A child’s safety',
     desc: 'Someone may be at risk, or something unsafe happened.',
     color: '#C2456A',
-    sla: 'Read within 24 hours, every day',
+    sla: 'Restricted safeguarding queue',
   },
   {
     id: 'content',
     title: 'Content or a mistake',
     desc: 'Something in a book, lesson or activity seems wrong or hurtful.',
     color: '#8E73C9',
-    sla: 'Reply within 3 working days',
+    sla: 'Content review queue',
   },
   {
     id: 'data',
     title: 'My data or privacy',
     desc: 'See, correct or delete data, or withdraw consent.',
     color: '#2F7F62',
-    sla: 'Acknowledged in 24 hours, resolved within 15 days',
+    sla: 'Privacy request queue',
   },
   {
     id: 'order',
     title: 'An order or payment',
     desc: 'A refund, a delivery or a charge you don’t recognise.',
     color: '#E0A100',
-    sla: 'Reply within one working day',
+    sla: 'Consumer complaint queue',
   },
 ] as const;

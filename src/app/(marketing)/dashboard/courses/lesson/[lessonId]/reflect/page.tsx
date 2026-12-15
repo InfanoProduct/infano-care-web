@@ -17,19 +17,12 @@ export default function LessonReflectPage() {
   const invalidateCourse = useInvalidateCourse();
   const { data, isLoading, isError, error, refetch } = useLessonDetail(lessonId);
 
-  const [journalText, setJournalText] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const hydratedRef = useRef(false);
 
   useEffect(() => {
     if (!data || hydratedRef.current) return;
-    if (data.progress?.reflectAnswers && typeof data.progress.reflectAnswers === "object") {
-      setAnswers(data.progress.reflectAnswers);
-    }
-    if (data.journalEntry?.text) {
-      setJournalText(data.journalEntry.text);
-    }
     hydratedRef.current = true;
   }, [data]);
 
@@ -52,13 +45,10 @@ export default function LessonReflectPage() {
   const { lesson } = data;
   const reflect = lesson.reflect;
   const questions = reflect?.quick_check || [];
-  const starters = reflect?.sentence_starters || [];
   const answeredCount = Object.keys(answers).length;
   const allDone = answeredCount === questions.length && questions.length > 0;
 
-  const handleAddStarter = (starter: string) => {
-    setJournalText((prev) => `${prev ? `${prev}\n` : ""}${starter} `);
-  };
+
 
   const handlePickOption = (qId: string, optId: string) => {
     if (answers[qId] !== undefined) return;
@@ -70,8 +60,6 @@ export default function LessonReflectPage() {
     try {
       if (learnerId && learnerId !== "default") {
         const res = await CourseService.completeReflect(learnerId, lesson.id, {
-          journalText,
-          quickCheckAnswers: answers,
         });
         await invalidateCourse();
         if (res.petalsAwarded > 0) {
@@ -102,7 +90,7 @@ export default function LessonReflectPage() {
       stepsDone={data?.progress?.stepsDone || []}
       colors={lesson.chapter?.colors}
       calmMode={Boolean(lesson.calmMode)}
-      gigiTip="Your journal entries are 100% private — only you can ever read them."
+      gigiTip="Take a moment to think. Your quick check answers stay on this screen."
       maxWidthClass="max-w-5xl"
     >
       <div className="w-full flex flex-col gap-5">
@@ -118,68 +106,10 @@ export default function LessonReflectPage() {
 
         {/* Desktop 2-Col / Mobile Stack */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Private Journal Card */}
-          <section
-            aria-labelledby="jr-h"
-            className="lg:col-span-6 relative bg-[#F1ECFA] rounded-[28px] p-5 sm:p-6 pl-8 sm:pl-9 flex flex-col gap-3.5 overflow-hidden shadow-xs"
-          >
-            <div
-              aria-hidden="true"
-              className="absolute left-3 top-0 bottom-0 w-1.5"
-              style={{
-                background: "repeating-linear-gradient(#D6C9F0 0 10px, transparent 10px 18px)",
-              }}
-            />
-
-            <div className="flex justify-between items-center gap-2">
-              <span className="text-xs font-extrabold tracking-wider text-[#5A4385] uppercase">
-                MY JOURNAL
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#5A4385]">
-                <Lock size={12} />
-                Only you can read this
-              </span>
-            </div>
-
-            <h2 id="jr-h" className="m-0 font-['Baloo_2',sans-serif] font-bold text-xl sm:text-2xl leading-snug text-[#3D2C4A]">
-              {reflect?.journal_prompt}
-            </h2>
-
-            {starters.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {starters.map((st, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => handleAddStarter(st)}
-                    className="min-h-[34px] px-3 rounded-full border border-[#D6C9F0] bg-white hover:bg-[#FFFAF6] text-[#3D2C4A] text-xs font-semibold cursor-pointer transition-colors"
-                  >
-                    + {st}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <label className="sr-only" htmlFor="rf-text">
-              Your journal entry
-            </label>
-            <textarea
-              id="rf-text"
-              rows={6}
-              value={journalText}
-              onChange={(e) => setJournalText(e.target.value)}
-              placeholder="Write anything. There are no wrong answers."
-              className="w-full rounded-2xl border-none p-3.5 text-base leading-relaxed resize-none bg-white text-[#3D2C4A] focus:outline-none focus:ring-2 focus:ring-[#A992D6]"
-              style={{
-                backgroundImage: "repeating-linear-gradient(transparent 0 25px, #F1ECFA 25px 26px)",
-              }}
-            />
-
-            <div className="text-xs font-medium text-[#5A4385]">
-              {journalText.trim()
-                ? "Will be saved privately to your journal ✓"
-                : "Optional, but it's nice to look back on later."}
-            </div>
+          <section className="lg:col-span-6 rounded-3xl bg-white p-6">
+            <h2 className="text-xl font-bold">A moment to think</h2>
+            <p className="my-4">{reflect?.journal_prompt}</p>
+            <p>Keep your thoughts to yourself or write them on paper. Journal saving is paused.</p>
           </section>
 
           {/* Quick Check Questions */}

@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
 import { PRODUCTS, type ProductKey } from '@/lib/catalog';
 import { useFamily } from '@/components/shell/family-context';
 import { Bar, GigiFace, Medal, SectionTitle } from '@/components/ui/primitives';
@@ -19,29 +18,8 @@ const SKILLS: [string, Partial<Record<ProductKey, number>>, string][] = [
   ['Self-care & hygiene', { course: 55, ebook: 20, book: 10 }, '#E0A100'],
 ];
 
-function computeStreak(dates: string[]): number {
-  if (!dates.length) return 0;
-  const set = new Set(dates);
-  const cursor = new Date();
-  let streak = 0;
-  for (let i = 0; i < 60; i++) {
-    const iso = cursor.toISOString().slice(0, 10);
-    if (set.has(iso)) {
-      streak++;
-      cursor.setDate(cursor.getDate() - 1);
-    } else if (i === 0) {
-      cursor.setDate(cursor.getDate() - 1);
-    } else {
-      break;
-    }
-  }
-  return streak;
-}
-
-/** Parent progress: rings, KPIs, weekly minutes, activity grid, skills, milestones, Gigi's note. Never shows private answers. */
 export function GrowthReport({ ebookOnly = false }: { ebookOnly?: boolean }) {
   const f = useFamily();
-  const [range, setRange] = useState<'week' | 'month' | 'all'>('week');
   const showCourse = !ebookOnly && f.has('course');
   const course = useParentCourseProgress(showCourse);
   const library = useEbookLibrary();
@@ -101,7 +79,7 @@ export function GrowthReport({ ebookOnly = false }: { ebookOnly?: boolean }) {
   const hasError = Boolean(f.error || library.isError || (showCourse && course.isError));
   if (hasError) return <TemporaryUnavailable onRetry={retry} />;
   const badges = f.badges
-    .filter((badge) => badge.earned)
+    .filter((badge) => badge.earned && f.rewards.sharedBadges.includes(badge.badge.id))
     .sort((a, b) => (b.earnedAt ?? '').localeCompare(a.earnedAt ?? ''));
 
   if (!hasError && !keys.length && !courseProgress && !reading && (ebookOnly || !badges.length)) {
@@ -227,49 +205,11 @@ export function GrowthReport({ ebookOnly = false }: { ebookOnly?: boolean }) {
 
   const overall = keys.length ? Math.round(keys.reduce((a, k) => a + pct(k), 0) / keys.length) : 0;
   const radii = [86, 70, 54, 38];
-  const streak = computeStreak(f.state.activeDates);
   const activitiesCount =
     (f.rewards.metrics['ebook.activities_completed'] || 0) +
     (f.rewards.metrics['bubble.activities_completed'] || 0);
-  const totalMinutes = courseProgress?.estimatedMinutesLearned ?? f.state.activeDates.length * 10;
-
-  // Build 28-day activity heatmap & 7-day bar chart from real activeDates
-  const activeSet = new Set(f.state.activeDates);
-  const today = new Date();
-  const last28: boolean[] = [];
-  for (let offset = 27; offset >= 0; offset--) {
-    const d = new Date(today);
-    d.setDate(today.getDate() - offset);
-    last28.push(activeSet.has(d.toISOString().slice(0, 10)));
-  }
-
-  const weekBars = last28.slice(-7).map((active, idx) => {
-    const d = new Date(today);
-    d.setDate(today.getDate() - (6 - idx));
-    const dayLabel = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][d.getDay()];
-    return { active, dayLabel };
-  });
-
-  const mult = range === 'week' ? 1 : range === 'month' ? 4 : 9;
-  const displayMinutes = range === 'all' ? totalMinutes : Math.min(totalMinutes, f.state.activeDates.slice(-7 * mult).length * 12);
-
   return (
     <div className="flex flex-col gap-5">
-      <div role="tablist" className="flex gap-1 self-start rounded-full bg-white p-1 shadow-card">
-        {(['week', 'month', 'all'] as const).map((r) => (
-          <button
-            key={r}
-            type="button"
-            role="tab"
-            aria-selected={r === range}
-            onClick={() => setRange(r)}
-            className={`min-h-[44px] rounded-full px-4 font-bold ${r === range ? 'bg-ink text-white' : ''}`}
-          >
-            {r === 'week' ? 'This week' : r === 'month' ? 'This month' : 'All time'}
-          </button>
-        ))}
-      </div>
-
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <section className="card flex flex-wrap items-center gap-6">
           <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label={`${overall} percent overall`}>
@@ -303,7 +243,7 @@ export function GrowthReport({ ebookOnly = false }: { ebookOnly?: boolean }) {
               {overall >= 50
                 ? 'More than halfway, and blooming'
                 : overall > 0
-                ? 'Steady steps, every week'
+                ? 'Making progress'
                 : 'Ready to begin'}
             </h2>
             {keys.map((k) => (
@@ -323,12 +263,9 @@ export function GrowthReport({ ebookOnly = false }: { ebookOnly?: boolean }) {
 
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {[
-            [displayMinutes, 'minutes'],
-            [streak, 'day streak'],
             [activitiesCount, 'activities'],
             [courseProgress?.completedLessons ?? 0, 'lessons done'],
             [badges.length, 'shared badges'],
-            [f.wallet.balance, 'petals'],
           ].map(([v, k]) => (
             <div key={String(k)} className="card p-4">
               <strong className="block font-display text-3xl">{v}</strong>
@@ -338,34 +275,7 @@ export function GrowthReport({ ebookOnly = false }: { ebookOnly?: boolean }) {
         </section>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-2">
-        <section className="card flex flex-col gap-3">
-          <SectionTitle aside={`${f.state.activeDates.length} active days`}>Activity</SectionTitle>
-          <div className="flex h-36 items-end gap-3">
-            {weekBars.map((b, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center gap-1">
-                <div
-                  className="w-full rounded-t-lg transition-all"
-                  style={{
-                    height: b.active ? '78%' : '12%',
-                    background: b.active ? (i === 6 ? '#C2456A' : '#F4A3B4') : '#F3E9EE',
-                  }}
-                />
-                <span className="text-xs font-bold">{b.dayLabel}</span>
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-[repeat(14,minmax(0,1fr))] gap-1" aria-label="Last four weeks of activity">
-            {last28.map((active, i) => (
-              <span
-                key={i}
-                className="aspect-square rounded"
-                style={{ background: active ? '#C2456A' : '#F3E9EE' }}
-              />
-            ))}
-          </div>
-        </section>
-
+      <div>
         <section className="card flex flex-col gap-3">
           <SectionTitle>Skills she’s building</SectionTitle>
           {SKILLS.map(([t, src, c]) => {
@@ -491,7 +401,7 @@ export function GrowthReport({ ebookOnly = false }: { ebookOnly?: boolean }) {
           <span className="text-xs font-extrabold uppercase tracking-[.08em] text-sky-ink">YOU SEE</span>
           <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm">
             <li>Chapters, lessons and activities finished</li>
-            <li>Active days, streak and shared badges</li>
+            <li>Badges she chooses to share</li>
             <li>Skill areas she has covered</li>
           </ul>
         </div>

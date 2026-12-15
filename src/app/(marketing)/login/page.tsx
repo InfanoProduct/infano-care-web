@@ -363,6 +363,7 @@ function LoginFormContent() {
                 </div>
               )}
 
+              <p className="text-xs leading-relaxed">We use your number to send a sign-in code and manage your account. A parent or guardian must verify separately before learner setup. <a className="underline" href="/legal#privacy">Privacy policy</a></p>
               <button
                 type="submit"
                 disabled={isLoading || phone.length < minDigits}

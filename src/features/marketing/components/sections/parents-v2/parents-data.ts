@@ -544,7 +544,7 @@ export const FALLBACK_STAGE_PRODUCTS = [
   {
     id: 'fallback-the-awkward-age-book',
     slug: 'the-awkward-age-book',
-    title: 'The Awkward Age (Print)',
+    title: 'The Awkward Age (Paperback)',
     subtitle: 'Ages 10–14 · 230 illustrated pages',
     description: 'Puberty, periods, feelings and friendships with Gigi.',
     type: 'BOOK' as const,
@@ -559,7 +559,7 @@ export const FALLBACK_STAGE_PRODUCTS = [
   {
     id: 'fallback-print-reader-bundle',
     slug: 'print-reader-bundle',
-    title: 'Print Reader Bundle',
+    title: 'Paperback Reader Bundle',
     subtitle: 'Book + Field Guide Workbook · Ages 10–14',
     description: 'The Awkward Age print book paired with the Field Guide workbook.',
     type: 'COMBO' as const,

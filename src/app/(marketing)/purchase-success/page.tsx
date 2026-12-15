@@ -852,10 +852,10 @@ function PurchaseSuccessContent() {
                   )}
 
                   {O.codWait && (
-                    <div className="flex flex-col gap-2 mt-1">
+                    <div className="flex flex-col gap-2.5 mt-1">
                       <button
                         type="button"
-                        onClick={() => setRemindActive(!remindActive)}
+                        onClick={handleBuyCourseNow}
                         style={{
                           fontFamily: "'Noto Sans', system-ui, sans-serif",
                           minHeight: '54px',
@@ -869,14 +869,26 @@ function PurchaseSuccessContent() {
                         }}
                         className="w-full hover:bg-[#A8365A] active:bg-[#942C4E] active:scale-[0.99] transition-all flex items-center justify-center cursor-pointer shadow-none px-6 py-3.5"
                       >
-                        {remindActive ? '✓ We’ll remind you on WhatsApp' : 'Remind me on WhatsApp'}
+                        Can’t wait? Start now at ₹299
                       </button>
                       <button
                         type="button"
-                        onClick={handleBuyCourseNow}
-                        className="text-center font-bold text-[#C2456A] hover:text-[#A8365A] text-sm sm:text-base underline bg-transparent border-none cursor-pointer py-1"
+                        onClick={() => setRemindActive(!remindActive)}
+                        style={{
+                          fontFamily: "'Noto Sans', system-ui, sans-serif",
+                          minHeight: '48px',
+                          borderRadius: '999px',
+                          fontWeight: 700,
+                          fontSize: '15px',
+                          lineHeight: 1.2,
+                        }}
+                        className={`w-full transition-all flex items-center justify-center cursor-pointer px-6 py-3 border ${
+                          remindActive
+                            ? 'border-[#2F7F62]/40 bg-[#EAF7F1] text-[#24735A]'
+                            : 'border-[#E2D6DE] bg-white text-[#3D2C4A] hover:bg-[#FFFAF6]'
+                        }`}
                       >
-                        Can’t wait? Start now at ₹299
+                        {remindActive ? '✓ We’ll remind you on WhatsApp' : 'Remind me on WhatsApp'}
                       </button>
                     </div>
                   )}

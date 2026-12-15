@@ -13,11 +13,13 @@ export interface InvoiceLine {
 export interface Invoice {
   number: string; date: string; orderId: string; paymentId: string; placeOfSupply: string; paidAt: string; method: string; learner?: string; currency: 'INR';
   seller: { legalName: string; address: string; cin: string; pan: string; gstin: string; email: string; phone: string };
-  billTo: { name: string; contact: string; address: string };
+  billTo: { name: string; contact: string; address: string; gstin?: string };
   shipTo: { heading: string; name: string; line1: string; line2: string };
   lines: InvoiceLine[];
   bundle?: { name: string; price: number; credit?: number; creditFrom?: string };
+  discount?: number;
   shipping: number | null; // null = not applicable
+  gstOverride?: { taxable: number; cgst: number; sgst: number };
 }
 
 const SELLER = { legalName: '[Infano legal entity name] Pvt. Ltd.', address: '[Registered office address, City, State, PIN]', cin: '[U00000XX0000PTC000000]', pan: '[XXXXX0000X]', gstin: '[GSTIN, or “Not registered”]', email: 'care@infano.care', phone: '+91 9380228388' };
@@ -44,6 +46,7 @@ export interface InvoiceTotals {
   bundleSaving: number;
   bundlePrice?: number;
   credit: number;
+  discount: number;
   shipping: number | null;
   taxable: number;
   cgst: number;
@@ -54,18 +57,26 @@ export interface InvoiceTotals {
 export function totals(inv: Invoice): InvoiceTotals {
   const list = inv.lines.reduce((a, l) => a + l.rate * l.qty, 0);
   const credit = inv.bundle?.credit || 0;
+  const discount = inv.discount || 0;
   const afterBundle = inv.bundle ? inv.bundle.price : list;
   const bundleSaving = inv.bundle && !credit ? list - inv.bundle.price : 0;
-  const total = afterBundle - credit + (inv.shipping || 0);
-  const taxable = inv.lines.reduce((a, l) => a + (l.taxableVal ?? l.rate * l.qty), 0);
-  const cgst = Math.round(inv.lines.reduce((a, l) => a + (l.cgstAmt ?? 0), 0) * 100) / 100;
-  const sgst = Math.round(inv.lines.reduce((a, l) => a + (l.sgstAmt ?? 0), 0) * 100) / 100;
+  const total = Math.max(0, afterBundle - credit - discount + (inv.shipping || 0));
+  const taxable = inv.gstOverride
+    ? inv.gstOverride.taxable
+    : inv.lines.reduce((a, l) => a + (l.taxableVal ?? l.rate * l.qty), 0);
+  const cgst = inv.gstOverride
+    ? inv.gstOverride.cgst
+    : Math.round(inv.lines.reduce((a, l) => a + (l.cgstAmt ?? 0), 0) * 100) / 100;
+  const sgst = inv.gstOverride
+    ? inv.gstOverride.sgst
+    : Math.round(inv.lines.reduce((a, l) => a + (l.sgstAmt ?? 0), 0) * 100) / 100;
   const tax = Math.round((cgst + sgst) * 100) / 100;
   return {
     list,
     bundleSaving,
     bundlePrice: credit ? inv.bundle?.price : undefined,
     credit,
+    discount,
     shipping: inv.shipping,
     taxable: Math.round(taxable * 100) / 100,
     cgst,
@@ -92,8 +103,19 @@ export function buildInvoiceFromOrder(
     invoiceId: string;
     orderCode: string;
     title: string;
-    items: Array<{ title: string; subtitle?: string; qty?: number; price?: number }>;
+    items: Array<{
+      title: string;
+      subtitle?: string;
+      qty?: number;
+      quantity?: number;
+      price?: number;
+      unitPrice?: number;
+      type?: string;
+      format?: string;
+    }>;
     amount: number;
+    subtotal?: number;
+    discountAmount?: number;
     shippingCharge?: number;
     dateLabel: string;
     paymentLabel: string;
@@ -101,12 +123,40 @@ export function buildInvoiceFromOrder(
     hasPhysical?: boolean;
     addressText?: string;
     awbNumber?: string | null;
+    raw?: {
+      deliveryCharge?: number;
+      discountAmount?: number;
+      taxableAmount?: number;
+      cgstAmount?: number;
+      sgstAmount?: number;
+      gstAmount?: number;
+      gstNumber?: string | null;
+      state?: string | null;
+    };
   },
   customer: { name?: string; contact?: string; address?: string },
   learnerLabel?: string
 ): Invoice {
-  const mapLine = (name: string, description: string, qty: number, rate: number): InvoiceLine => {
-    const isPrintBook = !ord.hasPhysical ? false : /book|workbook|field guide/i.test(name) && !/ebook|course/i.test(name);
+  const discount = Number(ord.discountAmount ?? ord.raw?.discountAmount ?? 0);
+  const shipping = ord.hasPhysical
+    ? Number(ord.shippingCharge ?? ord.raw?.deliveryCharge ?? 0)
+    : null;
+
+  const mapLine = (
+    name: string,
+    description: string,
+    qty: number,
+    rate: number,
+    itemType?: string,
+    itemFormat?: string
+  ): InvoiceLine => {
+    const normalizedType = String(itemType || '').toUpperCase();
+    const normalizedFormat = String(itemFormat || '').toUpperCase();
+    const isPrintBook =
+      normalizedType === 'BOOK' ||
+      normalizedType === 'WORKBOOK' ||
+      (normalizedFormat === 'PHYSICAL' && normalizedType !== 'COMBO') ||
+      (Boolean(ord.hasPhysical) && /book|workbook|field guide/i.test(name) && !/ebook|course/i.test(name));
     const gstRate = isPrintBook ? 0 : 18;
     const lineTotal = rate * qty;
     const taxableVal = gstRate > 0 ? Math.round((lineTotal / 1.18) * 100) / 100 : lineTotal;
@@ -132,35 +182,47 @@ export function buildInvoiceFromOrder(
           mapLine(
             it.title || ord.title,
             it.subtitle || ord.accessText,
-            it.qty || 1,
-            Number(it.price ?? ord.amount) || 0
+            it.qty ?? it.quantity ?? 1,
+            Number(it.unitPrice ?? it.price ?? ord.amount) || 0,
+            it.type,
+            it.format
           )
         )
       : [mapLine(ord.title, ord.accessText, 1, Number(ord.amount) || 0)];
+
+  const rawTaxable = ord.raw?.taxableAmount;
+  const rawCgst = ord.raw?.cgstAmount;
+  const rawSgst = ord.raw?.sgstAmount;
+  const hasServerGst =
+    rawTaxable !== undefined &&
+    rawCgst !== undefined &&
+    rawSgst !== undefined &&
+    (Number(rawTaxable) > 0 || Number(rawCgst) > 0 || Number(rawSgst) > 0);
 
   return {
     number: ord.invoiceId || ord.orderCode,
     date: ord.dateLabel,
     orderId: ord.orderCode,
     paymentId: ord.id.slice(0, 14),
-    placeOfSupply: 'India',
+    placeOfSupply: ord.raw?.state ? `${ord.raw.state}, India` : 'India',
     paidAt: ord.dateLabel,
     method: ord.paymentLabel || 'Razorpay',
     learner: learnerLabel,
     currency: 'INR',
     seller: {
-      legalName: 'Infano Care Pvt. Ltd.',
-      address: 'Bengaluru, Karnataka, India',
+      legalName: 'Berry Bird Technologies Pvt Ltd',
+      address: 'Koramangala, Bengaluru, Karnataka, India',
       cin: 'Infano Care',
       pan: 'Verified',
-      gstin: 'Not applicable',
-      email: 'care@infano.care',
+      gstin: '29AAFCI8765A1Z2',
+      email: 'connect@infano.care',
       phone: '+91 9380228388',
     },
     billTo: {
       name: customer.name || 'Parent',
       contact: customer.contact || '',
       address: customer.address || ord.addressText || 'India',
+      gstin: ord.raw?.gstNumber || undefined,
     },
     shipTo: ord.hasPhysical
       ? {
@@ -176,6 +238,14 @@ export function buildInvoiceFromOrder(
           line2: customer.contact || '',
         },
     lines,
-    shipping: ord.hasPhysical ? Number(ord.shippingCharge ?? 0) : null,
+    discount: discount > 0 ? discount : undefined,
+    shipping,
+    gstOverride: hasServerGst
+      ? {
+          taxable: Number(rawTaxable),
+          cgst: Number(rawCgst),
+          sgst: Number(rawSgst),
+        }
+      : undefined,
   };
 }

@@ -185,7 +185,7 @@ export function HomeChapterThreeBentoSection() {
               My Body, My Bubble
             </strong>
             <span className="relative z-10 text-[15px] max-w-[300px]">
-              Tara’s picture story about body safety: No, Go, Tell. Print set coming soon.
+              Tara’s picture story about body safety: No, Go, Tell. Paperback set coming soon.
             </span>
             <span className="relative z-10 mt-auto font-black text-[#9A4A16]">Meet Tara →</span>
             <img

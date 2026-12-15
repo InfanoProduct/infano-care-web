@@ -29,7 +29,7 @@ interface ProductFormProps {
 }
 
 const PRODUCT_TYPES: { value: ProductType; label: string }[] = [
-  { value: 'BOOK', label: 'Print Book' },
+  { value: 'BOOK', label: 'Paperback Book' },
   { value: 'WORKBOOK', label: 'Workbook' },
   { value: 'EBOOK', label: 'eBook' },
   { value: 'COURSE', label: 'Course' },
@@ -37,9 +37,9 @@ const PRODUCT_TYPES: { value: ProductType; label: string }[] = [
 ];
 
 const PRODUCT_FORMATS: { value: ProductFormat; label: string }[] = [
-  { value: 'PHYSICAL', label: 'PRINT' },
+  { value: 'PHYSICAL', label: 'PAPERBACK' },
   { value: 'DIGITAL', label: 'DIGITAL' },
-  { value: 'HYBRID', label: 'PRINT + DIGITAL' },
+  { value: 'HYBRID', label: 'PAPERBACK + DIGITAL' },
 ];
 
 export default function ProductForm({ productId }: ProductFormProps) {

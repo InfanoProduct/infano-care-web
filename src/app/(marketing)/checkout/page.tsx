@@ -321,7 +321,7 @@ function UnifiedCheckoutContent() {
       const wbPrice = getPrice('the-awkward-age-workbook', 349);
       return {
         title: 'Add The Awkward Age Workbook',
-        subtitle: 'Upgrade to Print Reader Bundle · Hands-on 90-page activity guide',
+        subtitle: 'Upgrade to Paperback Reader Bundle · Hands-on 90-page activity guide',
         imageUrl: getImage('the-awkward-age-workbook', '/all-products-template/img/cover-fg.webp'),
         format: 'PHYSICAL' as const,
         addonPrice: Math.max(0, targetPrice - bookPrice),
@@ -330,7 +330,7 @@ function UnifiedCheckoutContent() {
         targetSlug: 'print-reader-bundle',
         revertSlug: 'the-awkward-age-book',
         removeSlugs: ['the-awkward-age-book'],
-        bundleName: 'Print Reader Bundle',
+        bundleName: 'Paperback Reader Bundle',
         bundlePrice: targetPrice,
       };
     }
@@ -342,7 +342,7 @@ function UnifiedCheckoutContent() {
       const wbPrice = getPrice('the-awkward-age-workbook', 349);
       return {
         title: 'Add The Awkward Age Book',
-        subtitle: 'Upgrade to Print Reader Bundle · 230-page illustrated paperback',
+        subtitle: 'Upgrade to Paperback Reader Bundle · 230-page illustrated paperback',
         imageUrl: getImage('the-awkward-age-book', '/all-products-template/img/cover-aa.webp'),
         format: 'PHYSICAL' as const,
         addonPrice: Math.max(0, targetPrice - wbPrice),
@@ -351,7 +351,7 @@ function UnifiedCheckoutContent() {
         targetSlug: 'print-reader-bundle',
         revertSlug: 'the-awkward-age-workbook',
         removeSlugs: ['the-awkward-age-workbook'],
-        bundleName: 'Print Reader Bundle',
+        bundleName: 'Paperback Reader Bundle',
         bundlePrice: targetPrice,
       };
     }

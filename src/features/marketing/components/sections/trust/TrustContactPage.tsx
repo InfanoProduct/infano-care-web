@@ -483,7 +483,7 @@ export function TrustContactPage() {
               BerryBird Technologies Private Limited
             </h3>
             <p className="mt-2 text-[13.5px] leading-[1.6] text-[#5B5266]">
-              <span className="block">Sarjapur, Bangalore, Karnataka</span>
+              <span className="block">Koramangala, Bangalore, Karnataka</span>
               <span className="block">Naya Raipur, Chhattisgarh</span>
             </p>
             <p className="mt-2 text-[13.5px] font-semibold text-[#C2456A]">connect@infano.care</p>

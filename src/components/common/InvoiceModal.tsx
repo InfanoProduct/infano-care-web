@@ -166,11 +166,15 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
   } else {
     // Domestic India Book Order: 5% inclusive GST for books, 18% for programs
     const items = data.items || [];
-    
+    deliveryCharge = Number(data.deliveryCharge ?? data.shippingCharge ?? 0);
+
     items.forEach((item: any) => {
-      const itemPrice = item.price != null ? item.price : (item.book?.price || 0);
-      const itemTotal = itemPrice * item.quantity;
-      const itemDiscount = data.subtotal > 0 ? (itemTotal / data.subtotal) * discountAmt : 0;
+      const prod = item.product || item.book || {};
+      const itemPrice = item.price != null ? Number(item.price) : Number(prod.price || 0);
+      const qty = Number(item.quantity || 1);
+      const itemTotal = itemPrice * qty;
+      const baseSubtotal = Number(data.subtotal) > 0 ? Number(data.subtotal) : items.reduce((s: number, it: any) => s + Number(it.price ?? it.product?.price ?? it.book?.price ?? 0) * Number(it.quantity || 1), 0);
+      const itemDiscount = baseSubtotal > 0 ? (itemTotal / baseSubtotal) * discountAmt : 0;
       const finalItemTotal = itemTotal - itemDiscount;
       
       const isProg = isItemProgram(item);
@@ -183,10 +187,10 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
       const sgstAmt = Math.round((gstAmt / 2) * 100) / 100;
 
       domesticLineItems.push({
-        name: item.book?.title || item.bookTitle || 'The Awkward Age Book',
-        productCode: item.productCode || formatProductId(item.productId || item.bookId || item.product?.id || item.book?.id || data.id, item.product?.type || item.book?.type || (isProg ? 'PROGRAM' : 'BOOK')),
+        name: prod.title || item.bookTitle || 'The Awkward Age Book',
+        productCode: item.productCode || formatProductId(item.productId || item.bookId || prod.id || data.id, prod.type || (isProg ? 'PROGRAM' : 'BOOK')),
         hsn: isProg ? '999299' : '4901',
-        qty: item.quantity,
+        qty,
         rate: Math.round((itemPrice / (1 + taxRate)) * 100) / 100,
         taxableVal,
         cgstRate: gstPercent / 2,
@@ -205,7 +209,9 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
     subtotal = Math.round(subtotal * 100) / 100;
     cgstTotal = Math.round(cgstTotal * 100) / 100;
     sgstTotal = Math.round(sgstTotal * 100) / 100;
-    grandTotal = Math.round(grandTotal * 100) / 100;
+    grandTotal = data.totalAmount != null
+      ? Number(data.totalAmount)
+      : Math.round((grandTotal + deliveryCharge) * 100) / 100;
   }
 
   const handlePrint = () => {
@@ -388,6 +394,9 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
                 <p className="text-slate-600 font-semibold">Phone: <span className="text-slate-800 font-bold">{buyerPhone}</span></p>
               )}
               <p className="text-slate-600 font-semibold">Email: <span className="text-slate-800 font-bold">{buyerEmail}</span></p>
+              {!isInternational && data.gstNumber && (
+                <p className="text-slate-600 font-semibold">GSTIN: <span className="text-slate-800 font-bold">{data.gstNumber}</span></p>
+              )}
               {isInternational && orderCountry && (
                 <p className="text-slate-600 font-semibold">Country: <span className="text-slate-800 font-bold">{orderCountry}</span></p>
               )}
@@ -516,6 +525,18 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
                   <div className="flex justify-between text-[10px]">
                     <span>SGST Total:</span>
                     <span className="font-mono text-slate-800">{currencySymbol}{sgstTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                  </div>
+                  {discountAmt > 0 && (
+                    <div className="flex justify-between text-[10px] text-emerald-600">
+                      <span>Discount:</span>
+                      <span className="font-mono">-{currencySymbol}{Number(discountAmt).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-[10px]">
+                    <span>Shipping Charge:</span>
+                    <span className="font-mono text-slate-800">
+                      {deliveryCharge > 0 ? `${currencySymbol}${deliveryCharge.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : 'Free'}
+                    </span>
                   </div>
                   <div className="flex justify-between text-xs font-black text-slate-950 pt-2 border-t border-slate-200">
                     <span>Grand Total:</span>

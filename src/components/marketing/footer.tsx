@@ -137,7 +137,17 @@ export function MarketingFooter() {
 
   return (
     <footer className="relative bg-[#2E2240] text-[#EFE6F2] overflow-hidden mt-14">
-      {/* Top Scalloped Wave */}
+      {/* Organic Blobs */}
+      <span
+        aria-hidden="true"
+        className="hm-wob pointer-events-none absolute -left-[120px] top-[30%] w-[380px] h-[380px] bg-[#5A3E9B] opacity-45"
+      />
+      <span
+        aria-hidden="true"
+        className="hm-wob pointer-events-none absolute left-[80%] -top-[40px] w-[300px] h-[300px] bg-[#C2456A] opacity-[0.18]"
+      />
+
+      {/* Paint the wave over the blobs to keep them inside the footer edge. */}
       <svg
         aria-hidden="true"
         width="100%"
@@ -151,16 +161,6 @@ export function MarketingFooter() {
           fill="#FFFAF6"
         />
       </svg>
-
-      {/* Organic Blobs */}
-      <span
-        aria-hidden="true"
-        className="hm-wob pointer-events-none absolute -left-[120px] top-[30%] w-[380px] h-[380px] bg-[#5A3E9B] opacity-45"
-      />
-      <span
-        aria-hidden="true"
-        className="hm-wob pointer-events-none absolute left-[80%] -top-[40px] w-[300px] h-[300px] bg-[#C2456A] opacity-[0.18]"
-      />
 
       <div className="relative max-w-[1240px] mx-auto px-6 pt-[110px]">
         {/* Gigi Monthly Letter Card */}
@@ -321,7 +321,7 @@ export function MarketingFooter() {
         <div className="flex flex-wrap gap-4 items-center justify-between mt-[30px] py-[18px] border-t border-white/14 text-[13px] text-[#CBBBD3]">
           <span className="flex flex-col gap-1">
             <span>© 2026 BerryBird Technologies Private Limited</span>
-            <span>Sarjapur, Bangalore, Karnataka</span>
+            <span>Koramangala, Bangalore, Karnataka</span>
             <span>Naya Raipur, Chhattisgarh</span>
           </span>
           <span className="flex flex-wrap items-center gap-1.5">

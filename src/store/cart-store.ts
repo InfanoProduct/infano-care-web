@@ -51,9 +51,9 @@ export function getBundleItemsForCartItem(
 }
 
 export function formatProductBadgeLabel(format?: string | null): string {
-  if (format === "HYBRID") return "PRINT + DIGITAL";
+  if (format === "HYBRID") return "PAPERBACK + DIGITAL";
   if (format === "DIGITAL") return "DIGITAL";
-  return "PRINT";
+  return "PAPERBACK";
 }
 
 export function isItemPhysical(item: Pick<CartItem, "format" | "type" | "bundleItems">): boolean {

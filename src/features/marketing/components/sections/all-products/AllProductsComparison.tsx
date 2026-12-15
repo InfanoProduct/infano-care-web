@@ -50,7 +50,7 @@ export function AllProductsComparison() {
                 <th scope="col" className="p-4" />
                 <th scope="col" className="py-[18px] px-[14px] text-left min-w-[200px]">
                   <span className="inline-block rounded-full py-[3px] px-[11px] text-[11px] font-black tracking-[0.1em] bg-[#FFF4C7] text-[#8A6410]">
-                    PRINT
+                    PAPERBACK
                   </span>
                   <div className="font-['Fraunces',serif] text-[21px] mt-1.5">Book + workbook</div>
                 </th>

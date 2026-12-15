@@ -119,21 +119,23 @@
   transform: rotate(-3deg);
 }
 
-.tr .field {
-  min-height: 52px;
-  width: 100%;
-  box-sizing: border-box;
-  border: 1.5px solid #E9DDE6;
-  border-radius: 14px;
-  padding: 12px 14px;
-  background: #FFFFFF;
-  font-size: 16px;
-  color: #3D2C4A;
-}
+@layer components {
+  .tr .field {
+    min-height: 52px;
+    width: 100%;
+    box-sizing: border-box;
+    border: 1.5px solid #E9DDE6;
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: #FFFFFF;
+    font-size: 16px;
+    color: #3D2C4A;
+  }
 
-.tr .field:focus {
-  outline: 3px solid rgba(194, 69, 106, 0.25);
-  border-color: #C2456A;
+  .tr .field:focus {
+    outline: 3px solid rgba(194, 69, 106, 0.25);
+    border-color: #C2456A;
+  }
 }
 
 .tr .lab {

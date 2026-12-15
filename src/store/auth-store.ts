@@ -141,7 +141,9 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'auth-storage',
+      version: 1,
       storage: createJSONStorage(() => localStorage),
+      migrate: (persistedState) => (isStoredAuthState(persistedState) ? persistedState : {}),
       merge: (persistedState, currentState) => {
         const saved = isStoredAuthState(persistedState) ? persistedState : {};
         return {

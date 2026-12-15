@@ -12,9 +12,10 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
   if (t.bundleSaving) rows.push([`Bundle saving (${inv.bundle?.name})`, '− ' + money(t.bundleSaving), true]);
   if (t.bundlePrice) rows.push([inv.bundle!.name, money(t.bundlePrice)]);
   if (t.credit) rows.push(['Already paid for the eBook', '− ' + money(t.credit), true]);
+  if (t.discount > 0) rows.push(['Promo discount', '− ' + money(t.discount), true]);
   rows.push(['Shipping', t.shipping === null ? 'Not applicable' : t.shipping === 0 ? 'Free' : money(t.shipping)]);
   if (t.tax > 0) {
-    rows.push(['Taxable value', money(t.taxable)], ['CGST (9%)', money(t.cgst)], ['SGST (9%)', money(t.sgst)]);
+    rows.push(['Taxable value', money(t.taxable)], ['CGST', money(t.cgst)], ['SGST', money(t.sgst)]);
   } else {
     rows.push(['GST (Exempt · HSN 4901)', money(0)]);
   }
@@ -43,7 +44,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
         ))}
       </dl>
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-2xl border border-line p-4"><h2 className="mb-1.5 text-[11px] font-extrabold tracking-wider text-muted2">BILLED TO</h2><strong className="block">{inv.billTo.name}</strong><span className="block text-muted">{inv.billTo.contact}</span><span className="block text-muted">{inv.billTo.address}</span></section>
+        <section className="rounded-2xl border border-line p-4"><h2 className="mb-1.5 text-[11px] font-extrabold tracking-wider text-muted2">BILLED TO</h2><strong className="block">{inv.billTo.name}</strong><span className="block text-muted">{inv.billTo.contact}</span><span className="block text-muted">{inv.billTo.address}</span>{inv.billTo.gstin && <span className="mt-1 block text-xs font-bold text-ink">GSTIN: {inv.billTo.gstin}</span>}</section>
         <section className="rounded-2xl border border-line p-4"><h2 className="mb-1.5 text-[11px] font-extrabold tracking-wider text-muted2">{inv.shipTo.heading}</h2><strong className="block">{inv.shipTo.name}</strong><span className="block text-muted">{inv.shipTo.line1}</span><span className="block text-muted">{inv.shipTo.line2}</span></section>
       </div>
       <div className="overflow-x-auto">

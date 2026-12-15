@@ -676,7 +676,7 @@ export default function AdminOrdersPage() {
                     className="w-full border border-border rounded-xl px-3 py-2 text-sm outline-none focus:border-primary bg-white"
                   >
                     <option value="ALL">All Types</option>
-                    <option value="PHYSICAL">Print / Hybrid</option>
+                    <option value="PHYSICAL">Paperback / Hybrid</option>
                     <option value="DIGITAL">Digital Only</option>
                   </select>
                 </div>
@@ -727,7 +727,7 @@ export default function AdminOrdersPage() {
                             <span>{label}</span>
                           </span>
                           <span className={`inline-flex items-center text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase tracking-wider ${order.hasPhysicalItems === false ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-800'}`}>
-                            {order.hasPhysicalItems === false ? 'DIGITAL' : 'PRINT'}
+                            {order.hasPhysicalItems === false ? 'DIGITAL' : 'PAPERBACK'}
                           </span>
                           {order.isActive === false && (
                             <span className="bg-rose-100 text-rose-700 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md uppercase tracking-wider">

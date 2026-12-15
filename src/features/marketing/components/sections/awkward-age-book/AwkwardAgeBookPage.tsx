@@ -135,7 +135,7 @@ export function AwkwardAgeBookPage() {
       <FloatingCartOfferWidget
         offer={{
           badgeText: fg ? 'Book + Field Guide' : 'Launch offer · Paperback',
-          title: fg ? 'Print Reader Bundle' : 'The Awkward Age Book',
+          title: fg ? 'Paperback Reader Bundle' : 'The Awkward Age Book',
           ctaLabel: activeUnitPrice !== null ? `Add · ${formatInrLive(activeUnitPrice)}` : 'Add to cart',
           images: [
             {

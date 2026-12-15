@@ -109,7 +109,7 @@ export const PRODUCTS: ProductItem[] = [
     look: [
       ['What she gets', 'The full book in print, to keep on her shelf and read alone or with you.'],
       ['Format', 'Paperback · English · ships in 4–7 days · cash on delivery.'],
-      ['Pairs with', 'The Awkward Age Workbook in our Print Reader Bundle.'],
+      ['Pairs with', 'The Awkward Age Workbook in our Paperback Reader Bundle.'],
     ],
   },
   {
@@ -187,7 +187,7 @@ export const PRODUCTS: ProductItem[] = [
     look: [
       ['What she gets', 'Pages she writes, draws and sticks in, so the book becomes hers.'],
       ['Format', 'Printed workbook · ships in 4–7 days.'],
-      ['Pairs with', 'The Awkward Age Book in our Print Reader Bundle.'],
+      ['Pairs with', 'The Awkward Age Book in our Paperback Reader Bundle.'],
     ],
   },
 ];
@@ -203,18 +203,18 @@ export const COMBOS: ComboItem[] = [
     bg: '#FBD3DC',
     ink: '#7A1F3D',
     ribbon: 'Best value',
-    tag: 'HYBRID · PRINT + COURSE',
+    tag: 'HYBRID · PAPERBACK + COURSE',
   },
   {
     id: 'aa-set',
     slug: 'print-reader-bundle',
-    title: 'Print Reader Bundle',
+    title: 'Paperback Reader Bundle',
     sub: 'The Awkward Age Book + The Awkward Age Workbook',
     items: ['aa-book', 'aa-wb'],
     price: null,
     bg: '#E3DAF5',
     ink: '#5A4385',
-    tag: 'PRINT COMBO',
+    tag: 'PAPERBACK COMBO',
   },
   {
     id: 'digital-starter',
@@ -230,7 +230,7 @@ export const COMBOS: ComboItem[] = [
 ];
 
 export const FORMAT_BADGE: Record<ProductFormat, { label: string; bg: string; color: string }> = {
-  print: { label: 'PRINT', bg: '#FFF4C7', color: '#8A6410' },
+  print: { label: 'PAPERBACK', bg: '#FFF4C7', color: '#8A6410' },
   ebook: { label: 'eBOOK', bg: '#D8ECF8', color: '#2F6494' },
   course: { label: 'COURSE', bg: '#FDEFF0', color: '#A8365A' },
 };
@@ -393,8 +393,8 @@ export const TRUST_PILLARS = [
 
 export const ALL_PRODUCTS_FAQS = [
   {
-    q: 'Print or eBook: which should I choose?',
-    a: 'Print is lovely to keep and read away from screens, and the workbook makes it hers. The eBook opens instantly and has the activities built in. Many families start with print and add HerNext.',
+    q: 'Paperback or eBook: which should I choose?',
+    a: 'Paperback is lovely to keep and read away from screens, and the workbook makes it hers. The eBook opens instantly and has the activities built in. Many families start with paperback and add HerNext.',
   },
   {
     q: 'Which language is the book in?',

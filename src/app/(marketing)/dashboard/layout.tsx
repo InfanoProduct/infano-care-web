@@ -138,7 +138,18 @@ export default function CustomerDashboardLayout({
 
   return (
 
-      <Suspense fallback={<div role="status" className="p-6">Opening dashboard…</div>}>
+      <Suspense
+        fallback={
+          <div
+            role="status"
+            aria-label="Loading"
+            className="min-h-screen flex items-center justify-center bg-[#FFFAF7]"
+          >
+            <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#C2456A]/25 border-t-[#C2456A]" />
+            <span className="sr-only">Opening dashboard…</span>
+          </div>
+        }
+      >
         <FamilyGate><FamilyProvider><DashboardFrame>{children}</DashboardFrame></FamilyProvider></FamilyGate>
       </Suspense>
 

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -215,5 +216,14 @@ function Access({id,children}:{id:string|null;children:ReactNode}) {
     <a className="block underline" href="/dashboard/parent/orders">View orders</a>
     <a className="block underline" href="/dashboard/parent/help">Get help</a>
   </main>;
-  return <p role="status" className="p-6">Checking family access…</p>;
+  return (
+    <div
+      role="status"
+      aria-label="Loading"
+      className="min-h-screen flex items-center justify-center bg-[#FFFAF7]"
+    >
+      <Loader2 className="h-7 w-7 animate-spin text-[#C2456A]" />
+      <span className="sr-only">Checking family access…</span>
+    </div>
+  );
 }

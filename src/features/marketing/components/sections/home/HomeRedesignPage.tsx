@@ -10,6 +10,7 @@ import { HomeChapterSixSchoolsSection } from './HomeChapterSixSchoolsSection';
 import { HomeChapterSevenTrustSection } from './HomeChapterSevenTrustSection';
 import { HomeChapterEightVoicesSection } from './HomeChapterEightVoicesSection';
 import { HomeChapterNineCommunitySection } from './HomeChapterNineCommunitySection';
+import { HomeSpotlightSection } from './HomeSpotlightSection';
 import { HomeFinalCtaSection } from './HomeFinalCtaSection';
 
 export function HomeRedesignPage() {
@@ -26,6 +27,7 @@ export function HomeRedesignPage() {
       <HomeChapterSevenTrustSection />
       <HomeChapterEightVoicesSection />
       <HomeChapterNineCommunitySection />
+      <HomeSpotlightSection />
       <HomeFinalCtaSection />
     </div>
   );

@@ -18,6 +18,8 @@ import { CATALOG_TO_SHOP_SLUG } from '@/lib/catalog';
 import type { CreateOrderRequest } from '@/services/shop.service';
 import { openRazorpayCheckout } from '@/lib/razorpay-checkout';
 import { ShopService, Product } from '@/services/shop.service';
+import { ParentSpaceService } from '@/services/parent-space.service';
+import { readParentGrant } from '@/lib/parent-access';
 import { useRegion } from '@/hooks/use-region';
 import { parentOrdersSummaryQueryKey } from '@/hooks/use-parent-space-data';
 import { dashboardOverviewQueryKey } from '@/hooks/use-dashboard-data';
@@ -186,18 +188,63 @@ function UnifiedCheckoutContent() {
       .catch(() => {});
   }, []);
 
-  // Pre-fill user profile
+  // Pre-fill user profile & latest shipping address when signed in
   useEffect(() => {
     if (!user) return;
+    let active = true;
+
+    const stripPhonePrefix = (raw: string) => {
+      const cleaned = raw.replace(/[\s\-()]/g, '');
+      if (cleaned.startsWith('+91') && cleaned.length === 13) return cleaned.substring(3);
+      if (cleaned.startsWith('91') && cleaned.length === 12) return cleaned.substring(2);
+      return cleaned;
+    };
+
     const resolvedName = user?.profile?.displayName || user?.username || '';
-    if (resolvedName && !fullName) setFullName(resolvedName);
-    if (user?.email && !email) setEmail(user.email);
-    if (user?.phone && !phone) {
-      const cleaned = user.phone.replace(/[\s\-()]/g, '');
-      if (cleaned.startsWith('+91') && cleaned.length === 13) setPhone(cleaned.substring(3));
-      else if (cleaned.startsWith('91') && cleaned.length === 12) setPhone(cleaned.substring(2));
-      else setPhone(cleaned);
-    }
+    if (resolvedName) setFullName((prev) => prev || resolvedName);
+    if (user?.email) setEmail((prev) => prev || user.email || '');
+    if (user?.phone) setPhone((prev) => prev || stripPhonePrefix(user.phone || ''));
+
+    // Only call parent-protected endpoints when no PIN is set or Parent Space is already unlocked
+    const canReadParentData = !user.hasParentPin || Boolean(readParentGrant(user.id));
+    if (!canReadParentData) return;
+
+    const isParentAccount = ['PARENT', 'GUARDIAN'].includes(user.role ?? '') && Boolean(user.parentConsent);
+
+    Promise.all([
+      ShopService.getUserOrders().catch(() => []),
+      isParentAccount ? ParentSpaceService.getSettings().catch(() => null) : Promise.resolve(null),
+    ]).then(([orders, settings]) => {
+      if (!active) return;
+
+      if (settings) {
+        const settingsName = settings.profile?.displayName?.trim();
+        if (settingsName) setFullName((prev) => prev || settingsName);
+        if (settings.email) setEmail((prev) => prev || settings.email || '');
+        const settingsPhone = settings.phone;
+        if (settingsPhone) setPhone((prev) => prev || stripPhonePrefix(settingsPhone));
+      }
+
+      if (Array.isArray(orders) && orders.length > 0) {
+        const latestWithAddress = orders.find(
+          (o) => o?.shippingAddress || o?.pincode || o?.city || o?.state
+        );
+        const latest = latestWithAddress || orders[0];
+
+        if (latest?.guestName) setFullName((prev) => prev || String(latest.guestName).trim());
+        if (latest?.guestEmail) setEmail((prev) => prev || String(latest.guestEmail).trim());
+        if (latestWithAddress) {
+          if (latestWithAddress.pincode) setPincode((prev) => prev || String(latestWithAddress.pincode).trim());
+          if (latestWithAddress.shippingAddress) setAddress((prev) => prev || String(latestWithAddress.shippingAddress).trim());
+          if (latestWithAddress.city) setCity((prev) => prev || String(latestWithAddress.city).trim());
+          if (latestWithAddress.state) setState((prev) => prev || String(latestWithAddress.state).trim());
+        }
+      }
+    });
+
+    return () => {
+      active = false;
+    };
   }, [user]);
 
   // If URL includes a product/slug/plan, ensure that live DB product is in the cart

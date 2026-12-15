@@ -59,7 +59,7 @@ export function AllProductsBundleBuilder({
     why = growthP !== null ? `Complete Growth Bundle applied (${formatInrLive(growthP)}).` : 'Complete Growth Bundle applied.';
   } else if (bundlePicks['aa-book'] && bundlePicks['aa-wb']) {
     save = printSave;
-    why = printP !== null ? `Print Reader Bundle applied (${formatInrLive(printP)}).` : 'Print Reader Bundle applied.';
+    why = printP !== null ? `Paperback Reader Bundle applied (${formatInrLive(printP)}).` : 'Paperback Reader Bundle applied.';
     if (growthSave > 0) tip = `Add HerNext and the combo saves ${formatInrLive(growthSave)} in total.`;
   } else if (bundlePicks['aa-ebook'] && bundlePicks['hernext']) {
     save = digitalSave;
@@ -89,11 +89,13 @@ export function AllProductsBundleBuilder({
 
   const isDigitalOnly = dig.length > 0 && phys.length === 0;
 
+  const bundleSubtotal = Math.max(0, total - save);
+
   const freeShippingText = !phys.length
     ? 'Not needed'
-    : physSum >= 999
+    : bundleSubtotal >= 599
       ? 'Free'
-      : `Add ${formatInr(999 - physSum)} for free`;
+      : `Add ${formatInr(599 - bundleSubtotal)} for free`;
 
   return (
     <section className="relative overflow-hidden bg-[#FDEFF0] py-[72px]">
@@ -147,7 +149,7 @@ export function AllProductsBundleBuilder({
                   p.id === 'bb-ebook' ? '58px' : p.kind === 'course' ? '26px' : '36px';
                 const formatText =
                   p.fmt === 'print'
-                    ? 'Print · ships in 6–7 days'
+                    ? 'Paperback · ships in 6–7 days'
                     : p.fmt === 'ebook'
                       ? 'eBook · instant'
                       : 'Course · instant';

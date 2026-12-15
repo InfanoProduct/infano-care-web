@@ -25,10 +25,6 @@ export function AllProductsHero({ counts, onPickFormat }: AllProductsHeroProps) 
   const bubblePrice = formatInrLive(getPrice('my-body-my-bubble-ebook'));
   return (
     <>
-      <div className="bg-[#2E2240] text-white text-[14px] font-bold text-center py-2 px-4 border-b border-white/10">
-        Free shipping over ₹999 · Discreet packaging · Cash on delivery · UPI
-      </div>
-
       <section className="relative overflow-hidden bg-[#2E2240] py-14">
         {/* Decorative floating shapes */}
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" className="absolute left-[30%] top-[77%] opacity-55">

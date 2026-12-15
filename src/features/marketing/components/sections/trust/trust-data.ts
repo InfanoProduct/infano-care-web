@@ -207,7 +207,7 @@ export const LEGAL_POLICIES: LegalPolicyItem[] = [
     ],
     cl: [
       ['Digital: eBooks and HerNext', 'Full refund within 7 days of purchase, for any reason. Access ends when the refund is processed.'],
-      ['Printed books and workbooks', 'Cancel any time before dispatch for a full refund. After delivery, return unused, unopened items within 7 days. We arrange the pickup where available.'],
+      ['Printed books and workbooks', "You can cancel any time before your order is dispatched, for a full refund. Once it has been dispatched, printed books can't be cancelled or returned. If your book arrives damaged, misprinted or isn't what you ordered, tell us within 48 hours of delivery with a photo, and we'll replace it free of charge."],
       ['Bundles', 'If a bundle has digital and printed parts, you can return the printed part and keep the digital part (or the reverse). We refund the price of the part you return, as shown on the bundle page.'],
       ['Damaged, wrong or lost', 'Tell us within 48 hours of delivery with a photo. We send a free replacement. A parcel lost in transit is replaced at no cost.'],
       ['Gifts', 'A gift can be refunded to the person who paid within 7 days, if it hasn’t been redeemed.'],
@@ -232,7 +232,7 @@ export const LEGAL_POLICIES: LegalPolicyItem[] = [
     cl: [
       ['Currency', 'All prices are in Indian rupees (₹). We sell to customers in India.'],
       ['The price you see', 'The price on the product page and at checkout is the final amount you pay for the item. Delivery charges, if any, are shown before you pay.'],
-      ['Delivery charges', 'Free delivery on orders of ₹699 or above. Below that, the delivery fee is shown at checkout before you pay.'],
+      ['Delivery charges', 'Free delivery on orders of ₹599 or above. Below that, the delivery fee is shown at checkout before you pay.'],
       ['Offers and launch prices', 'A crossed-out price is the price we have sold the item at, or will sell it at after the offer. Offers show their end date and apply only to orders placed while they run.'],
       ['Bundles', 'Bundle prices are lower than buying items separately. The saving is shown against the items’ own prices.'],
       ['School programmes', 'School pricing is per student per year and is confirmed in a written proposal for each school.'],
@@ -255,7 +255,7 @@ export const LEGAL_POLICIES: LegalPolicyItem[] = [
     cl: [
       ['Where we ship', 'To serviceable pincodes across India. Check your pincode at checkout.'],
       ['How long it takes', 'Orders are packed within 1 to 2 working days and usually arrive within 6 to 7 days. Remote areas may take longer.'],
-      ['Delivery charges', 'Free on orders of ₹699 or above. Otherwise the shipping fee is shown at checkout before you pay.'],
+      ['Delivery charges', 'Free on orders of ₹599 or above. Otherwise the shipping fee is shown at checkout before you pay.'],
       ['Cash on delivery', 'Available on orders up to ₹2,000 at serviceable pincodes.'],
       ['Tracking', 'You get a tracking link on WhatsApp and in Orders as soon as your parcel ships.'],
       ['Discreet packaging', 'Every parcel is plain. The label doesn’t say what’s inside.'],
@@ -288,7 +288,7 @@ export const HELP_FAQS: { cat: string; q: string; a: string }[] = [
   {
     cat: 'orders',
     q: 'Is delivery free?',
-    a: 'Delivery is free on orders of ₹699 or above. Below that, the shipping fee is shown clearly at checkout before you pay.',
+    a: 'Delivery is free on orders of ₹599 or above. Below that, the shipping fee is shown clearly at checkout before you pay.',
   },
   {
     cat: 'orders',

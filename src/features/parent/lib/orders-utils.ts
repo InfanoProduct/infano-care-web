@@ -47,8 +47,15 @@ export interface RawShopOrder {
   totalAmount?: number;
   subtotal?: number;
   discountAmount?: number;
+  deliveryCharge?: number;
   shippingCharge?: number;
   codCharge?: number;
+  taxableAmount?: number;
+  cgstAmount?: number;
+  sgstAmount?: number;
+  gstAmount?: number;
+  gstNumber?: string | null;
+  state?: string | null;
   currency?: string;
   country?: string;
   paymentMethod?: string;
@@ -309,7 +316,7 @@ export function normalizeParentOrders(
       amount: Number(o.totalAmount ?? computedSubtotal),
       subtotal: Number(o.subtotal ?? computedSubtotal),
       discountAmount: Number(o.discountAmount ?? 0),
-      shippingCharge: Number(o.shippingCharge ?? 0),
+      shippingCharge: Number(o.deliveryCharge ?? o.shippingCharge ?? 0),
       codCharge: Number(o.codCharge ?? 0),
       currencySymbol: getCurrencySymbol(o),
       statusLabel:

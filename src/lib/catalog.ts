@@ -29,7 +29,7 @@ export const PRODUCTS: Record<ProductKey, Product> = {
 
 export interface Bundle { id: string; name: string; items: ProductKey[]; price: number; tag: string }
 export const BUNDLES: Bundle[] = [
-  { id: 'set', name: 'Book + Workbook set', items: ['book', 'wb'], price: 799, tag: 'Print set' },
+  { id: 'set', name: 'Book + Workbook set', items: ['book', 'wb'], price: 799, tag: 'Paperback set' },
   { id: 'ecourse', name: 'eBook + HerNext', items: ['ebook', 'course'], price: 699, tag: 'Read + learn' /* [CONFIRM price] */ },
   { id: 'full', name: 'The Awkward Age complete', items: ['book', 'wb', 'course'], price: 1099, tag: 'Best value' },
 ];

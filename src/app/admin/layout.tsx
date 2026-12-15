@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { 
   LayoutDashboard, Users, Calendar, Settings, ShieldCheck, LogOut, 
   BookOpen, FileText, ShoppingBag, ChevronDown, Zap, Globe, 
-  UserCheck, Ticket, MapPin, FileQuestion, Image, Award, CreditCard, CalendarDays, MonitorPlay, Headphones, Mail
+  UserCheck, Ticket, Tag, MapPin, FileQuestion, Image, Award, CreditCard, CalendarDays, MonitorPlay, Headphones, Mail
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth-store';
 import { AuthService } from '@/services/auth.service';
@@ -110,6 +110,7 @@ export default function AdminLayout({
         subItems: [
           { name: 'Orders', icon: ShoppingBag, href: '/admin/orders' },
           { name: 'Products & Bundles', icon: BookOpen, href: '/admin/products' },
+          { name: 'Promo Codes', icon: Tag, href: '/admin/coupons' },
         ]
       },
       { name: user?.role === 'EXPERT' ? 'Consultations' : 'Experts & Consultations', icon: Calendar, href: '/admin/expert-consultations' },

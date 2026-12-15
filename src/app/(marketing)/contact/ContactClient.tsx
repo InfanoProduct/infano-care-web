@@ -573,7 +573,7 @@ export function ContactClient() {
                       ? 'New York, NY, United States' 
                       : region === 'UK' 
                         ? 'London, Greater London, UK' 
-                        : 'Sarjapur, Bangalore, Karnataka, India'
+                        : 'Koramangala, Bangalore, Karnataka, India'
                     }
                   </p>
                 </div>

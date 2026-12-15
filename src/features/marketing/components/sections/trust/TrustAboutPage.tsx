@@ -67,7 +67,7 @@ const FOUNDING_PILLARS = [
 
 const OFFICES = [
   {
-    city: 'Sarjapur, Bangalore, Karnataka',
+    city: 'Koramangala, Bangalore, Karnataka',
     tag: 'PRODUCT STUDIO',
     company: 'BerryBird Technologies Private Limited',
     desc: 'Product, design, engineering and content studio.',

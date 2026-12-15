@@ -187,7 +187,7 @@ export function Shop() {
       </div>
 
       <p className="text-center text-xs text-muted2">
-        Prices are final, in ₹. Free delivery over ₹999. Digital: 7-day refund. Print: return unopened within 7 days.
+        Prices are final, in ₹. Free delivery over ₹999. Digital: 7-day refund. Paperback: return unopened within 7 days.
       </p>
     </div>
   );

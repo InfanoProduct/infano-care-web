@@ -123,7 +123,7 @@ const FALLBACK_DIGITAL_PRODUCTS: Product[] = [
     slug: "complete-growth-bundle",
     title: "Complete Growth Bundle",
     subtitle: "The Awkward Age Book + Workbook + Girlhood: HerNext",
-    description: "Print book & workbook delivered home + instant course access.",
+    description: "Paperback book & workbook delivered home + instant course access.",
     type: "COMBO",
     format: "HYBRID",
     price: 1099,

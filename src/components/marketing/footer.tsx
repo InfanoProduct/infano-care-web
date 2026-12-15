@@ -321,7 +321,7 @@ export function MarketingFooter() {
         <div className="flex flex-wrap gap-4 items-center justify-between mt-[30px] py-[18px] border-t border-white/14 text-[13px] text-[#CBBBD3]">
           <span className="flex flex-col gap-1">
             <span>© 2026 BerryBird Technologies Private Limited</span>
-            <span>Sarjapur, Bangalore, Karnataka</span>
+            <span>Koramangala, Bangalore, Karnataka</span>
             <span>Naya Raipur, Chhattisgarh</span>
           </span>
           <span className="flex flex-wrap items-center gap-1.5">

@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://infano.care';
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4005/api';
+  const apiUrl = process.env.SITEMAP_API_URL || process.env.NEXT_PUBLIC_API_URL;
 
   // Static routes config
   const staticRoutes = [
@@ -23,10 +23,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // Dynamic Blog Post routes
-  let blogRoutes: any[] = [];
+  let blogRoutes: MetadataRoute.Sitemap = [];
+
+  // Do not make local builds depend on a running API server. The static routes
+  // below remain valid when the API is not configured or is localhost.
+  const isLocalApi = !apiUrl || /localhost|127\.0\.0\.1/.test(apiUrl);
+  if (isLocalApi) {
+    return staticRoutes;
+  }
+
   try {
-    const res = await fetch(`${apiUrl}/blog/posts?page=1&limit=100`, {
-      next: { revalidate: 3600 } // Cache sitemap fetches for 1 hour
+    const res = await fetch(`${apiUrl.replace(/\/$/, '')}/blog/posts?page=1&limit=100`, {
+      next: { revalidate: 3600 }, // Cache sitemap fetches for 1 hour
+      signal: AbortSignal.timeout(5000),
     });
     
     if (res.ok) {
@@ -43,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         }));
     }
   } catch (error) {
-    console.error('Sitemap dynamic blog fetch failed:', error);
+    console.warn('Sitemap blog routes unavailable; using static routes.', error instanceof Error ? error.message : error);
   }
 
   return [...staticRoutes, ...blogRoutes];

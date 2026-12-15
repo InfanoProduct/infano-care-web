@@ -2,11 +2,16 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { apiClient } from '@/lib/api-client';
-import { ShoppingBag, Search, Filter, Eye, Clock, CheckCircle, Truck, XCircle, Package, CreditCard, AlertCircle } from 'lucide-react';
+import { ShoppingBag, Search, Filter, Eye, Clock, CheckCircle, Truck, XCircle, Package, CreditCard, AlertCircle, BookmarkCheck, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { formatIndianDate, formatOrderId, getOrderCountry, getCurrencySymbol } from '@/lib/utils';
 
 export default function AdminOrdersPage() {
+  const [activeTab, setActiveTab] = useState<'orders' | 'reservations'>('orders');
+  const [reservations, setReservations] = useState<any[]>([]);
+  const [reservationsLoading, setReservationsLoading] = useState(false);
+  const [reservationSearch, setReservationSearch] = useState('');
+  const [reservationStatusFilter, setReservationStatusFilter] = useState('ALL');
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -18,6 +23,7 @@ export default function AdminOrdersPage() {
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('ALL');
   const [isActiveFilter, setIsActiveFilter] = useState(true);
   const [countryFilter, setCountryFilter] = useState('ALL');
+  const [fulfillmentFilter, setFulfillmentFilter] = useState('ALL');
   const [currentPage, setCurrentPage] = useState(1);
   const [isInitialized, setIsInitialized] = useState(false);
 
@@ -91,7 +97,52 @@ export default function AdminOrdersPage() {
       fetchOrders();
     }, 300);
     return () => clearTimeout(delayDebounceFn);
-  }, [isInitialized, currentPage, searchTerm, dateFrom, dateTo, statusFilter, paymentMethodFilter, paymentStatusFilter, isActiveFilter, countryFilter]);
+  }, [isInitialized, currentPage, searchTerm, dateFrom, dateTo, statusFilter, paymentMethodFilter, paymentStatusFilter, isActiveFilter, countryFilter, fulfillmentFilter]);
+
+  const fetchReservations = async () => {
+    try {
+      setReservationsLoading(true);
+      const res = await apiClient.get<any[]>('/admin/enquiries');
+      const rows = Array.isArray(res) ? res : [];
+      setReservations(
+        rows.filter(
+          (r: any) => r.type === 'product_reservation' || r.type === 'parent_preorder'
+        )
+      );
+    } catch (err) {
+      console.error('Failed to load reservations:', err);
+    } finally {
+      setReservationsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void fetchReservations();
+  }, []);
+
+  const handleUpdateReservationStatus = async (id: string, status: string) => {
+    try {
+      await apiClient.patch(`/admin/enquiries/${id}`, { status });
+      setReservations((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, status } : r))
+      );
+    } catch (err) {
+      console.error('Failed to update reservation status:', err);
+    }
+  };
+
+  const filteredReservations = reservations.filter((r) => {
+    const matchesStatus =
+      reservationStatusFilter === 'ALL' || r.status === reservationStatusFilter;
+    const q = reservationSearch.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (r.contactName || '').toLowerCase().includes(q) ||
+      (r.phone || '').toLowerCase().includes(q) ||
+      (r.details || '').toLowerCase().includes(q) ||
+      (r.goals || '').toLowerCase().includes(q);
+    return matchesStatus && matchesSearch;
+  });
 
   const fetchOrders = async () => {
     try {
@@ -107,6 +158,7 @@ export default function AdminOrdersPage() {
       if (paymentMethodFilter !== 'ALL') queryParams.append('paymentMethod', paymentMethodFilter);
       if (paymentStatusFilter !== 'ALL') queryParams.append('paymentStatus', paymentStatusFilter);
       if (countryFilter !== 'ALL') queryParams.append('country', countryFilter);
+      if (fulfillmentFilter !== 'ALL') queryParams.append('fulfillmentType', fulfillmentFilter);
 
       const response = await apiClient.get<any>(`/admin/orders?${queryParams.toString()}`);
 
@@ -230,6 +282,152 @@ export default function AdminOrdersPage() {
           )}
         </div>
       </div>
+
+      {/* Section Tabs: Book Orders vs Coming Soon Reservations */}
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab('orders')}
+          className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
+            activeTab === 'orders'
+              ? 'bg-primary text-white shadow-sm'
+              : 'bg-white text-slate-600 border border-border hover:bg-slate-50'
+          }`}
+        >
+          <ShoppingBag size={16} />
+          Book Orders
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('reservations')}
+          className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
+            activeTab === 'reservations'
+              ? 'bg-primary text-white shadow-sm'
+              : 'bg-white text-slate-600 border border-border hover:bg-slate-50'
+          }`}
+        >
+          <BookmarkCheck size={16} />
+          Reservations
+          <span
+            className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${
+              activeTab === 'reservations'
+                ? 'bg-white/20 text-white'
+                : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            {reservations.length}
+          </span>
+        </button>
+      </div>
+
+      {activeTab === 'reservations' ? (
+        <div className="bg-white rounded-3xl p-6 md:p-8 border border-border shadow-sm space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-extrabold text-slate-900">
+                Product Reservations
+              </h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Zero-rupee pre-orders submitted from Parents &amp; All Products pages.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={reservationSearch}
+                  onChange={(e) => setReservationSearch(e.target.value)}
+                  placeholder="Search name, phone, product..."
+                  className="pl-9 pr-4 py-2 rounded-xl border border-border text-sm bg-slate-50 focus:bg-white outline-none"
+                />
+              </div>
+              <select
+                value={reservationStatusFilter}
+                onChange={(e) => setReservationStatusFilter(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-border text-sm font-semibold bg-white outline-none"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="NEW">New</option>
+                <option value="CONTACTED">Contacted</option>
+                <option value="CONVERTED">Converted</option>
+                <option value="CLOSED">Closed</option>
+              </select>
+            </div>
+          </div>
+
+          {reservationsLoading ? (
+            <div className="py-12 text-center text-sm font-medium text-muted-foreground">
+              Loading reservations...
+            </div>
+          ) : filteredReservations.length === 0 ? (
+            <div className="py-12 text-center text-sm font-medium text-muted-foreground">
+              No product reservations found.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
+                    <th className="py-3 px-4">Date</th>
+                    <th className="py-3 px-4">Full Name</th>
+                    <th className="py-3 px-4">Phone</th>
+                    <th className="py-3 px-4">Product</th>
+                    <th className="py-3 px-4">Supporting Message</th>
+                    <th className="py-3 px-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border text-sm">
+                  {filteredReservations.map((r) => (
+                    <tr key={r.id} className="hover:bg-slate-50/70">
+                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-600">
+                        {formatIndianDate(r.createdAt)}
+                      </td>
+                      <td className="py-3.5 px-4 font-bold text-slate-900">
+                        {r.contactName || '—'}
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        {r.phone ? (
+                          <a
+                            href={`tel:${r.phone}`}
+                            className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline"
+                          >
+                            <Phone size={13} />
+                            {r.phone}
+                          </a>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 font-semibold text-slate-800">
+                        {r.details || '—'}
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600 max-w-[280px]">
+                        {r.goals || '—'}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <select
+                          value={r.status || 'NEW'}
+                          onChange={(e) =>
+                            void handleUpdateReservationStatus(r.id, e.target.value)
+                          }
+                          className="px-2.5 py-1.5 rounded-lg border border-border text-xs font-bold bg-white"
+                        >
+                          <option value="NEW">NEW</option>
+                          <option value="CONTACTED">CONTACTED</option>
+                          <option value="CONVERTED">CONVERTED</option>
+                          <option value="CLOSED">CLOSED</option>
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
 
       {/* Overview Cards */}
       <div className="bg-white rounded-3xl p-6 md:p-8 border border-border shadow-sm flex flex-col gap-8">
@@ -469,6 +667,19 @@ export default function AdminOrdersPage() {
                     <option value="FAILED">Failed</option>
                   </select>
                 </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-muted-foreground uppercase">Fulfillment</label>
+                  <select
+                    value={fulfillmentFilter}
+                    onChange={(e) => { setFulfillmentFilter(e.target.value); setCurrentPage(1); }}
+                    className="w-full border border-border rounded-xl px-3 py-2 text-sm outline-none focus:border-primary bg-white"
+                  >
+                    <option value="ALL">All Types</option>
+                    <option value="PHYSICAL">Paperback / Hybrid</option>
+                    <option value="DIGITAL">Digital Only</option>
+                  </select>
+                </div>
               </div>
             )}
           </div>
@@ -514,6 +725,9 @@ export default function AdminOrdersPage() {
                           <span className={`inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-md border uppercase tracking-wider ${badgeClass}`}>
                             <span>{flag}</span>
                             <span>{label}</span>
+                          </span>
+                          <span className={`inline-flex items-center text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase tracking-wider ${order.hasPhysicalItems === false ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-800'}`}>
+                            {order.hasPhysicalItems === false ? 'DIGITAL' : 'PAPERBACK'}
                           </span>
                           {order.isActive === false && (
                             <span className="bg-rose-100 text-rose-700 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md uppercase tracking-wider">
@@ -621,6 +835,8 @@ export default function AdminOrdersPage() {
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookOpen, Calendar, ShieldCheck, Star, Sparkles,
@@ -8,20 +8,25 @@ import {
   Package, ShoppingBag, Truck, Video, Clock, DollarSign, Settings
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth-store';
-import { apiClient } from '@/lib/api-client';
-import { ProgramsService, Program, ProgramEnrollment } from '@/services/programs.service';
+import { ProgramsService, Program } from '@/services/programs.service';
 import { toast } from 'react-hot-toast';
-import { ParentService } from '@/services/parent.service';
 import { DashboardSummary } from "@/features/parent/components/DashboardSummary";
 import { ResourceCard } from '@/features/parent/components/ResourceCard';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ShopService } from '@/services/shop.service';
-import { LearningService, LearningJourney, UserProgress } from '@/services/learning.service';
+import { useQueryClient } from '@tanstack/react-query';
+import { useDashboardAccess } from '@/hooks/use-parent-space-data';
+import {
+  dashboardOverviewQueryKey,
+  useDashboardOverview,
+} from '@/hooks/use-dashboard-data';
 import Script from 'next/script';
 import { isAnalyticsEnabled } from '@/components/common/Analytics';
 import { getCurrencySymbol } from '@/lib/utils';
+import { HerBloomGarden } from '@/features/daughter/HerBloomGarden';
+import { DaughterShell } from '@/features/daughter/DaughterShell';
+import { DashboardPageSkeleton } from '@/components/common/DashboardSkeletons';
 
 // Same STYLES_MAP as ParentsPrograms.tsx for exact match
 const STYLES_MAP: Record<string, any> = {
@@ -73,6 +78,13 @@ const ENROLLED_THEMES: Record<string, { accent: string; gradient: string; border
 };
 const DEFAULT_ENROLLED_THEME = { accent: 'text-primary', gradient: 'from-primary to-accent', border: 'border-primary/20', badge: 'bg-primary/10 border-primary/20 text-primary' };
 
+
+
+const isCourseActive = (entry: any) => {
+  const status = String(entry?.status || '').toUpperCase();
+  return status === 'ACTIVE' || status === 'ENROLLED' || status === 'PAID';
+};
+
 const getProgramStyles = (program: any, index: number) => {
   const titleUpper = (program?.title || '').toUpperCase();
   const metaTheme = program?.metadata?.themeColor || program?.themeColor || program?.metadata?.theme;
@@ -103,22 +115,34 @@ const getEnrolledTheme = (title: string = '') => {
 
 export default function CustomerDashboardOverview() {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-  const { user } = useAuthStore();
-  const [enrollments, setEnrollments] = useState<ProgramEnrollment[]>([]);
-  const [allPrograms, setAllPrograms] = useState<Program[]>([]);
-  const [isLinked, setIsLinked] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [parentBookmarks, setParentBookmarks] = useState<any[]>([]);
-  const [demoSessions, setDemoSessions] = useState<any[]>([]);
-  const [demosLoading, setDemosLoading] = useState(false);
-  const [learningJourneys, setLearningJourneys] = useState<LearningJourney[]>([]);
-  const [learningProgress, setLearningProgress] = useState<UserProgress[]>([]);
-  const [orders, setOrders] = useState<any[]>([]);
-  const [peerStats, setPeerStats] = useState<any>(null);
+  const queryClient = useQueryClient();
+  const { user, activeProfile, learners } = useAuthStore();
+  const isTeen = user?.role === 'TEEN' || (user?.role === 'PEER' && user?.contentTier && user?.contentTier !== 'ADULT');
+  const dashboardQuery = useDashboardOverview(user?.id, user?.role, Boolean(isTeen));
+  const shouldLoadOrdersSummary = user?.role !== 'EXPERT' && user?.role !== 'ADMIN';
+  const {
+    data: access = null,
+    isPending: ordersSummaryLoading,
+  } = useDashboardAccess(user?.id, shouldLoadOrdersSummary);
+  const dashboardData = dashboardQuery.data;
+  const enrollments = dashboardData?.enrollments || [];
+  const allPrograms = dashboardData?.programs || [];
+  const isLinked = dashboardData?.isLinked || false;
+  const parentBookmarks = dashboardData?.parentBookmarks || [];
+  const demoSessions = dashboardData?.demoSessions || [];
+  const orders = dashboardData?.orders || [];
+  const peerStats = dashboardData?.peerStats || null;
+  const expertSessions = dashboardData?.expertSessions || [];
+  const enrollmentChecked =
+    (shouldLoadOrdersSummary && !ordersSummaryLoading) ||
+    (!dashboardQuery.isPending && (!shouldLoadOrdersSummary || !ordersSummaryLoading));
+  const loading = !enrollmentChecked;
+
+  const hasCourseEnrollment = Boolean(access?.hasCourse || enrollments.some(isCourseActive));
+  const hasEbookOrder = Boolean(access?.hasEbook);
+  const hasBookOrder = Boolean(access?.hasBook);
+  const bookReaderPriceAvailable = hasBookOrder;
+
 
   // Demo booking modal state
   const [demoModalProg, setDemoModalProg] = useState<Program | null>(null);
@@ -137,67 +161,6 @@ export default function CustomerDashboardOverview() {
       setDemoPhone(user.phone || '');
     }
   }, [user]);
-
-  const isTeen = user?.role === 'TEEN' || (user?.role === 'PEER' && user?.contentTier && user?.contentTier !== 'ADULT');
-  const [expertSessions, setExpertSessions] = useState<any[]>([]);
-
-  const loadDashboardData = useCallback(async () => {
-    if (!user) return;
-    try {
-      setLoading(true);
-      if (user.role === 'EXPERT') {
-        const response = await apiClient.get<any[]>('/expert/sessions').catch(() => []);
-        setExpertSessions(Array.isArray(response) ? response : []);
-        setLoading(false);
-        return;
-      }
-
-      const [
-        enrollRes,
-        programsRes,
-        linksRes,
-        demosRes,
-        ordersRes,
-        learningJourneysRes,
-        learningProgressRes,
-        bookmarksRes,
-        mentorStatsRes
-      ] = await Promise.all([
-        ProgramsService.getUserEnrollments().catch(() => ({ success: true, data: [] })),
-        ProgramsService.getPrograms().catch(() => []),
-        ParentService.getLinks().catch(() => []),
-        ProgramsService.getUserDemos().catch(() => ({ success: true, data: [] })),
-        ShopService.getUserOrders().catch(() => []),
-        LearningService.getJourneys().catch(() => []),
-        LearningService.getMyProgress().catch(() => []),
-        isTeen ? ParentService.getTeenParentBookmarks().catch(() => []) : Promise.resolve([]),
-        user.role === 'PEER' ? apiClient.get('/peerline/mentor/stats').catch(() => null) : Promise.resolve(null)
-      ]);
-
-      const linked = linksRes.some((link: any) => link.status === 'LINKED');
-      setIsLinked(linked);
-
-      setEnrollments(enrollRes.data || []);
-      setAllPrograms(programsRes);
-      setDemoSessions(demosRes.data || []);
-      setOrders(ordersRes || []);
-      setParentBookmarks(linked ? (bookmarksRes || []) : []);
-      setPeerStats(mentorStatsRes || null);
-
-      // Exclude peerline certification from main user dashboard
-      const userJourneys = learningJourneysRes.filter(
-        journey => journey.slug !== 'peerline-mentor-certification'
-      );
-      setLearningJourneys(userJourneys);
-      setLearningProgress(learningProgressRes);
-    } catch {
-      toast.error('Failed to load dashboard data.');
-    } finally {
-      setLoading(false);
-    }
-  }, [user, isTeen]);
-
-  useEffect(() => { loadDashboardData(); }, [loadDashboardData]);
 
   const handleBookDemoClick = (program: Program) => {
     setDemoModalProg(program);
@@ -325,7 +288,9 @@ export default function CustomerDashboardOverview() {
 
                 setDemoSuccess(true);
                 toast.success('Demo session booked successfully! (Paid ₹9)');
-                loadDashboardData();
+                void queryClient.invalidateQueries({
+                  queryKey: dashboardOverviewQueryKey(user?.id),
+                });
               } catch (err: any) {
                 toast.error(err.message || 'Payment verification failed. Please contact support.');
               } finally {
@@ -395,7 +360,9 @@ export default function CustomerDashboardOverview() {
 
           setDemoSuccess(true);
           toast.success('Demo session booked successfully!');
-          loadDashboardData();
+          void queryClient.invalidateQueries({
+            queryKey: dashboardOverviewQueryKey(user?.id),
+          });
           setDemoSubmitting(false);
         }
       } else {
@@ -408,13 +375,50 @@ export default function CustomerDashboardOverview() {
     }
   };
 
-  if (loading) {
+  // Render the correct shell for each real ownership state instead of assuming a single "enrolled" dashboard.
+  const hasLearners = Boolean((user?.learners && user.learners.length > 0) || (learners && learners.length > 0));
+  const isParentOrUnassignedCustomer = Boolean(
+    user &&
+    user.role !== 'EXPERT' &&
+    user.role !== 'ADMIN' &&
+    (user.role !== 'PEER' || activeProfile?.type === 'DAUGHTER' || activeProfile?.type === 'PARENT' || hasLearners)
+  );
+  const shouldShowHerSpace = Boolean(hasCourseEnrollment || hasEbookOrder || hasLearners || activeProfile?.type === 'DAUGHTER');
+
+  useEffect(() => {
+    if (isParentOrUnassignedCustomer && enrollmentChecked && !shouldShowHerSpace) {
+      router.replace('/dashboard/parent');
+    }
+  }, [enrollmentChecked, isParentOrUnassignedCustomer, router, shouldShowHerSpace]);
+
+  if (dashboardQuery.isError) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 gap-4 text-primary">
-        <Loader2 className="animate-spin text-primary" size={44} />
-        <span className="font-extrabold text-lg text-slate-600 tracking-wide">Assembling Workspace...</span>
-      </div>
+      <main className="grid min-h-[60vh] place-items-center px-4 py-10">
+        <section role="alert" className="w-full max-w-xl rounded-3xl border border-rose-100 bg-white p-6 shadow-sm">
+          <h1 className="text-xl font-bold text-[#3D2C4A]">Dashboard couldn’t load</h1>
+          <p className="mt-2 text-sm text-[#5F5470]">Some dashboard details are temporarily unavailable. Check your connection and try again.</p>
+          <button type="button" onClick={() => void dashboardQuery.refetch()} className="mt-4 min-h-[44px] rounded-full bg-[#C2456A] px-5 font-bold text-white">
+            Try again
+          </button>
+        </section>
+      </main>
     );
+  }
+
+  if (isParentOrUnassignedCustomer) {
+    if (!enrollmentChecked) {
+      return <DashboardPageSkeleton />;
+    }
+
+    if (shouldShowHerSpace) {
+      return <HerBloomGarden />;
+    }
+
+    return <DashboardPageSkeleton />;
+  }
+
+  if (loading) {
+    return <DashboardPageSkeleton />;
   }
 
   const enrolledProgramIds = (enrollments || []).map(e => e.programId);
@@ -659,7 +663,7 @@ export default function CustomerDashboardOverview() {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 w-full max-w-7xl mx-auto pb-8">
 
       {/* Demo Booking Modal */}
-      {mounted && demoModalProg && createPortal(
+      {typeof document !== 'undefined' && demoModalProg && createPortal(
         <div className="fixed inset-0 z-9999 flex items-center justify-center px-4">
           <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setDemoModalProg(null)} />
           <div className="relative w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden z-10000 border border-slate-100 animate-in zoom-in-95">
@@ -824,23 +828,18 @@ export default function CustomerDashboardOverview() {
           </h1>
           <p className="text-xs sm:text-sm font-semibold text-slate-600 max-w-xl leading-relaxed">
             {isTeen
-              ? "Track your daily quests, active cohort sessions, and cycle insights — all in one place."
-              : "Review your daughter's progress, session status, and explore new programs tailored for her."}
+              ? "Track your daily quests, learning journeys, and cycle insights — all in one place."
+              : "Review your daughter's progress, learning journeys, and personalized resources."}
           </p>
         </div>
-        {isTeen && enrollments.length > 0 && (
-          <button className="bg-linear-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-extrabold py-3 px-6 rounded-full flex items-center gap-2 shadow-md transition-all duration-200 active:scale-95 text-xs shrink-0 relative z-10">
-            <Play size={14} className="fill-white" /> Join Active Cohort
-          </button>
-        )}
       </div>
 
       {/* 4-Card Overview Summary matching reference design */}
       <DashboardSummary
         enrollments={enrollments}
         demoSessions={demoSessions}
-        learningJourneys={learningJourneys}
-        learningProgress={learningProgress}
+        learningJourneys={[]}
+        learningProgress={[]}
       />
 
       {/* Peer Mentor Stats (if PEER) */}
@@ -882,80 +881,11 @@ export default function CustomerDashboardOverview() {
 
       <div className={showSidebar ? "grid grid-cols-1 lg:grid-cols-3 gap-6" : "space-y-6 w-full"}>
         <div className={showSidebar ? "lg:col-span-2 space-y-6" : "space-y-6 w-full"}>
-          {/* DEMO SESSIONS & LATEST ORDERS GLIMPSE (ALIGNED IN A ROW WITH PASTEL THEMES & GRAPHICS) */}
-          {(demoSessions.length > 0 || productOrders.length > 0) && (
-            <div className={`grid grid-cols-1 ${demoSessions.length > 0 && productOrders.length > 0 ? 'md:grid-cols-2' : ''} gap-6`}>
-              {/* DEMO SESSIONS GLIMPSE */}
-              {demoSessions.length > 0 && (
-                <div className="bg-[#FFFDF5] border border-amber-200/70 rounded-[26px] p-6 shadow-[0_4px_25px_rgba(245,158,11,0.06)] hover:shadow-lg transition-all duration-300 flex flex-col justify-between relative overflow-hidden group">
-
-
-                  <div className="space-y-4 relative z-10">
-                    <div className="flex items-center justify-between border-b border-amber-200/60 pb-4">
-                      <div>
-                        <h3 className="text-base font-extrabold text-slate-800 flex items-center gap-2">
-                          <div className="p-1.5 rounded-lg bg-white/90 border border-amber-200 text-amber-600 shadow-2xs">
-                            <Calendar size={16} />
-                          </div>
-                          Booked Demo Sessions
-                        </h3>
-                        <p className="text-xs font-semibold text-slate-500 mt-1">Status of consultation slot bookings</p>
-                      </div>
-                      <Link href="/dashboard/expert-sessions?tab=demos" className="text-xs font-extrabold text-amber-600 hover:underline flex items-center gap-0.5 shrink-0">
-                        View Details <ChevronRight size={14} />
-                      </Link>
-                    </div>
-
-                    <div className="space-y-3">
-                      {demoSessions.slice(0, 2).map((demo: any) => {
-                        const progName = demo.suggestedPrograms?.[0] || 'Learning Program';
-                        const theme = getEnrolledTheme(progName);
-                        return (
-                          <div key={demo.id} className="p-4 bg-white/90 border border-amber-200/80 rounded-2xl flex items-center justify-between gap-3 shadow-2xs hover:shadow-md transition-all">
-                            <div className="space-y-1 min-w-0">
-                              <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${theme.badge} inline-block`}>
-                                Demo Session
-                              </span>
-                              <h4 className={`font-extrabold text-sm truncate ${theme.accent}`}>{progName}</h4>
-                              <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 mt-1">
-                                <Calendar size={11} className="text-amber-500" />
-                                <span>{demo.slotDate}</span>
-                                <span>·</span>
-                                <span>{demo.slotTime}</span>
-                              </div>
-                            </div>
-
-                            <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2 shrink-0">
-                              {demo.status === 'SCHEDULED' && demo.meetLink && (
-                                <a
-                                  href={demo.meetLink}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="px-2.5 py-1 bg-purple-650 hover:bg-purple-750 text-white rounded-lg text-[9px] font-bold transition-all shadow-3xs flex items-center gap-1 cursor-pointer"
-                                >
-                                  <Video size={10} /> Join
-                                </a>
-                              )}
-                              <span className={`text-[9px] font-bold px-2.5 py-1 rounded-full border shrink-0 ${demo.status === 'PENDING' ? 'bg-amber-50 text-amber-600 border-amber-200' :
-                                demo.status === 'CONTACTED' ? 'bg-teal-50 text-teal-600 border-teal-200' :
-                                  demo.status === 'SCHEDULED' ? 'bg-purple-50 text-purple-600 border-purple-200' :
-                                    demo.status === 'COMPLETED' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
-                                      'bg-rose-50 text-rose-600 border-rose-200'
-                                }`}>
-                                {demo.status}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              )}
-
+          {/* LATEST ORDERS GLIMPSE */}
+          {productOrders.length > 0 && (
+            <div className="grid grid-cols-1 gap-6">
               {/* LATEST ORDER DETAILS GLIMPSE */}
-              {productOrders.length > 0 && (
-                <div className="bg-[#F0F4FF] border border-indigo-200/70 rounded-[26px] p-6 shadow-[0_4px_25px_rgba(99,102,241,0.06)] hover:shadow-lg transition-all duration-300 flex flex-col justify-between relative overflow-hidden group">
+              <div className="bg-[#F0F4FF] border border-indigo-200/70 rounded-[26px] p-6 shadow-[0_4px_25px_rgba(99,102,241,0.06)] hover:shadow-lg transition-all duration-300 flex flex-col justify-between relative overflow-hidden group">
 
 
                   <div className="space-y-4 relative z-10">
@@ -1030,286 +960,14 @@ export default function CustomerDashboardOverview() {
                     })()}
                   </div>
                 </div>
-              )}
             </div>
           )}
 
-          {/* COMPACT PROGRAM PROGRESS OVERVIEW */}
-          {enrollments.length > 0 && (
-            <div className="bg-white border border-slate-100 rounded-[26px] p-6 shadow-[0_4px_25px_rgba(0,0,0,0.03)] space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-800 flex items-center gap-2">
-                    <Award className="text-primary" size={20} /> Program Progress
-                  </h3>
-                  <p className="text-xs font-medium text-slate-400 mt-0.5">High-level status of your active enrollments</p>
-                </div>
-                <Link href="/dashboard/enrolled-programs" className="text-xs font-bold text-primary hover:underline flex items-center gap-0.5">
-                  View All Sessions <ChevronRight size={14} />
-                </Link>
-              </div>
 
-              <div className="space-y-3.5">
-                {enrollments.map(enr => {
-                  if (!enr?.program) return null;
-                  const theme = getEnrolledTheme(enr.program.title);
-                  const total = enr.program.curriculum?.length || 8;
-                  const dbSessions = enr.user?.scheduledSessions || [];
-                  const completed = dbSessions.filter((s: any) => s.status?.toLowerCase() === 'completed' && s.programId === enr.programId).length;
-                  const scheduled = dbSessions.find((s: any) => s.status?.toLowerCase() === 'scheduled' && s.programId === enr.programId);
-                  const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
-                  const nextDate = scheduled ? new Date(scheduled.scheduledAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : null;
-
-                  return (
-                    <div key={enr.id} className="group/item relative p-6 bg-white border border-slate-100/90 rounded-[22px] flex flex-col gap-4.5 hover:shadow-[0_12px_30px_rgba(0,0,0,0.04)] hover:border-slate-200/80 transition-all duration-300 overflow-hidden">
-                      {/* Left color bar glow indicator */}
-                      <div className={`absolute left-0 top-0 bottom-0 w-1.5 bg-linear-to-b ${theme.gradient}`} />
-                      
-                      <div className="flex-1 space-y-3.5 pl-2">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="flex items-center gap-3.5">
-                            {enr.program.thumbnailUrl && (
-                              <div className="relative w-12 h-12 rounded-[14px] overflow-hidden shrink-0 border border-slate-100 shadow-2xs">
-                                <img src={enr.program.thumbnailUrl} alt={enr.program.title} className="w-full h-full object-cover group-hover/item:scale-105 transition-transform duration-500" />
-                              </div>
-                            )}
-                            <div>
-                              <h4 className={`font-black text-base ${theme.accent} tracking-tight leading-snug`}>{enr.program.title}</h4>
-                              <p className="text-xs font-semibold text-slate-400 mt-0.5">1:1 Private Mentoring</p>
-                              {enr.program.consultations && Array.isArray(enr.program.consultations) && enr.program.consultations.length > 0 && (
-                                <p className="text-[10px] font-bold text-slate-500 mt-1 flex items-center gap-1">
-                                  <Sparkles size={11} className={`${theme.accent} animate-pulse shrink-0`} /> Free: <span className={`${theme.accent} font-extrabold`}>{enr.program.consultations.map((c: any) => c.title).join(', ')}</span>
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            {enr.user?.id && user?.id && enr.user.id !== user.id && (
-                              <span className={`inline-flex items-center gap-0.5 text-[9px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider ${enr.user?.role === 'TEEN' ? 'bg-purple-50 text-purple-600 border-purple-200/60' : 'bg-blue-50 text-blue-600 border-blue-200/60'}`}>
-                                By {enr.user?.role === 'TEEN' ? 'Daughter' : 'Parent'}
-                              </span>
-                            )}
-                            <span className={`inline-flex items-center gap-1 text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider ${theme.badge} shadow-3xs`}>
-                              {pct === 100 ? 'Completed' : 'Active'}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2 bg-slate-50/40 p-3 rounded-2xl border border-slate-100/50">
-                          <div className="flex justify-between items-center text-[11px] font-bold text-slate-500">
-                            <span>{completed}/{total} sessions done</span>
-                            {nextDate && <span className="text-purple-600 flex items-center gap-1 font-bold"><Calendar size={11} /> Next: {nextDate}</span>}
-                            <span className={`${theme.accent} font-black`}>{pct}%</span>
-                          </div>
-                          <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                            <div className={`h-full bg-linear-to-r ${theme.gradient} transition-all duration-1000 ease-out rounded-full`} style={{ width: `${pct}%` }} />
-                          </div>
-                        </div>
-
-                        {scheduled && (
-                          <div className="pt-3 border-t border-slate-100/80 flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
-                            <div className="flex flex-col min-w-0">
-                              <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest mb-0.5">Upcoming Session</span>
-                              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 truncate">
-                                <Calendar size={13} className={`${theme.accent} shrink-0`} />
-                                <span className="truncate">
-                                  {new Date(scheduled.scheduledAt).toLocaleString('en-IN', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
-                                </span>
-                              </div>
-                            </div>
-                            {scheduled.meetingLink && (
-                              <a href={scheduled.meetingLink} target="_blank" className={`shrink-0 px-3.5 py-1.5 text-white text-[11px] font-extrabold rounded-full flex items-center gap-1 shadow-sm transition-all hover:scale-102 active:scale-95 hover:shadow-md bg-linear-to-r ${theme.gradient}`}>
-                                <Play size={11} className="fill-current" /> Join Live
-                              </a>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                      
-                      <div className="flex items-center justify-end border-t border-slate-100/60 pt-3 pl-2">
-                        <Link href={`/dashboard/enrolled-programs/${enr.id}`} className={`text-xs font-black ${theme.accent} hover:underline flex items-center gap-0.5 whitespace-nowrap bg-slate-50 hover:bg-slate-100 px-4 py-2 rounded-full border border-slate-100/85 transition-all`}>
-                          Timeline <ChevronRight size={14} className="group-hover/item:translate-x-0.5 transition-transform duration-300 ease-out" />
-                        </Link>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
 
           {/* AVAILABLE PROGRAMS CATALOG */}
 
-          {/* LEARNING JOURNEYS COMPACT PROGRESS */}
-          {learningJourneys.length > 0 && (() => {
-            const journeyStats = learningJourneys.map(journey => {
-              const episodeIds = new Set(journey.episodes?.map(e => e.id) || []);
-              const completedCount = learningProgress.filter(p => episodeIds.has(p.episodeId) && p.completed).length;
-              const totalCount = journey.episodes?.length || 0;
-              const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
-              const isMastered = totalCount > 0 && completedCount === totalCount;
-              return { journey, completedCount, totalCount, pct, isMastered };
-            });
 
-            return (
-              <div className="bg-white border border-slate-100 rounded-[26px] p-6 sm:p-8 shadow-[0_4px_25px_rgba(0,0,0,0.03)]">
-                <div className="flex items-center justify-between mb-6 border-b border-slate-100 pb-5">
-                  <div>
-                    <h3 className="text-xl font-extrabold text-slate-800 flex items-center gap-2">
-                      <GraduationCap className="text-purple-500" size={24} /> Learning Journeys
-                    </h3>
-                    <p className="text-xs font-semibold text-slate-400 mt-1">Interactive learning paths with episodes and XP</p>
-                  </div>
-                  <Link href="/dashboard/learning-journeys" className="text-xs font-extrabold text-primary hover:underline flex items-center gap-1">
-                    View All <ChevronRight size={14} />
-                  </Link>
-                </div>
-
-                <div className="space-y-4">
-                  {journeyStats.slice(0, 3).map(({ journey, completedCount, totalCount, pct, isMastered }) => (
-                    <Link
-                      key={journey.id}
-                      href={`/dashboard/learning-journeys/${journey.id}`}
-                      className={`block p-4.5 bg-white border ${isMastered ? 'border-emerald-200' : 'border-slate-100'} rounded-2xl hover:shadow-md transition-all group`}
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className={`w-11 h-11 rounded-xl shrink-0 flex items-center justify-center ${isMastered ? 'bg-emerald-100' : 'bg-purple-100'
-                          }`}>
-                          {isMastered
-                            ? <Check size={18} className="text-emerald-500" />
-                            : <GraduationCap size={18} className="text-purple-500" />
-                          }
-                        </div>
-                        <div className="flex-1 min-w-0 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <h4 className="font-extrabold text-slate-800 truncate text-sm">{journey.title}</h4>
-                            <span className={`text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shrink-0 ${isMastered
-                              ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
-                              : 'bg-purple-50 border border-purple-100 text-purple-700'
-                              }`}>
-                              {isMastered ? 'Mastered' : pct > 0 ? 'In Progress' : 'New'}
-                            </span>
-                          </div>
-                          <div className="flex justify-between text-[11px] font-semibold text-slate-500">
-                            <span>{completedCount}/{totalCount} episodes</span>
-                            <span className={isMastered ? 'text-emerald-600 font-bold' : 'text-purple-600 font-bold'}>{pct}%</span>
-                          </div>
-                          <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                            <div
-                              className={`h-full ${isMastered ? 'bg-linear-to-r from-emerald-400 to-emerald-500' : 'bg-linear-to-r from-purple-400 to-indigo-500'} transition-all duration-700 rounded-full`}
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        </div>
-                        <ChevronRight size={16} className="text-slate-300 shrink-0 group-hover:text-primary transition-colors" />
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-
-                {journeyStats.length > 3 && (
-                  <div className="text-center mt-4 pt-4 border-t border-slate-100">
-                    <Link href="/dashboard/learning-journeys" className="inline-flex items-center gap-2 text-xs font-extrabold text-primary hover:underline">
-                      View All {journeyStats.length} Journeys <ChevronRight size={14} />
-                    </Link>
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-
-          {availablePrograms.length > 0 && (
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-base font-extrabold text-slate-800 flex items-center gap-2.5">
-                  <Compass className="text-primary" size={22} /> Curated Learning Programs
-                </h3>
-                <p className="text-xs font-medium text-slate-500 mt-0.5">Enroll in specialized expert cohorts designed to empower her growth</p>
-              </div>
-              <div className={`grid grid-cols-1 md:grid-cols-2 ${showSidebar ? "" : "lg:grid-cols-3"} gap-5`}>
-                {availablePrograms.map((program, index) => {
-                  const styles = getProgramStyles(program, index);
-
-                  return (
-                    <div
-                      key={program.id}
-                      className={`rounded-[26px] border ${styles.bg} ${styles.border} shadow-[0_4px_25px_rgba(0,0,0,0.03)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group relative overflow-hidden`}
-                      style={{
-                        boxShadow: `0 10px 30px -10px ${styles.glow}`,
-                      }}
-                    >
-                      {/* Dynamic Background Soft Orb */}
-                      <div
-                        className="absolute -top-12 -right-12 w-32 h-32 rounded-full blur-2xl pointer-events-none opacity-40 group-hover:scale-125 transition-all duration-500 z-0"
-                        style={{ backgroundColor: styles.glow.replace('0.15', '0.3') }}
-                      />
-
-                      {program.thumbnailUrl && (
-                        <div className="w-full h-40 sm:h-44 relative overflow-hidden shrink-0 border-b border-white/40">
-                          <img src={program.thumbnailUrl} alt={program.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-                          <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
-                        </div>
-                      )}
-
-                      <div className="p-6 flex flex-col flex-1 relative z-10">
-                        <div className="mb-3">
-                          <h3 className={`text-xl font-extrabold tracking-tight ${styles.text} leading-snug`}>
-                            {program.title}
-                          </h3>
-                          <p className="text-slate-700 font-semibold text-xs leading-relaxed mt-2 italic">
-                            "{program.tagline || program.description}"
-                          </p>
-                        </div>
-
-                        <div className={`flex flex-wrap items-center justify-between gap-2 py-2.5 px-3.5 ${styles.metaBg} rounded-2xl border shadow-2xs mb-5 text-slate-700 text-[11px] font-extrabold relative z-10`}>
-                          <div className="flex items-center gap-1.5">
-                            <BookOpen size={13} className={styles.text} />
-                            <span>{program.curriculum?.length || 8} Sessions</span>
-                          </div>
-                          <div className="h-3 w-px bg-slate-200" />
-                          <div className="flex items-center gap-1.5">
-                            <Calendar size={13} className={styles.text} />
-                            <span>{program.duration}</span>
-                          </div>
-                          {program.consultations && Array.isArray(program.consultations) && program.consultations.length > 0 && (
-                            <>
-                              <div className="h-3 w-px bg-slate-200" />
-                              <div className="flex items-center gap-1.5 text-purple-600">
-                                <Sparkles size={13} className="text-purple-500 shrink-0 animate-pulse" />
-                                <span>{program.consultations.length} {program.consultations.length === 1 ? 'Free Consultation' : 'Free Consultations'}</span>
-                              </div>
-                            </>
-                          )}
-                        </div>
-
-                        <div className="mb-6 flex-1 relative z-10">
-                          <h4 className="text-[10px] font-extrabold text-slate-400 mb-3 uppercase tracking-widest">What she will cover:</h4>
-                          <ul className="space-y-2.5">
-                            {program.topics?.slice(0, 5).map((topic, topicIdx) => (
-                              <li key={topicIdx} className="flex items-start gap-2.5 text-slate-700 text-xs font-semibold leading-snug">
-                                <span className={`w-4 h-4 shrink-0 rounded-full flex items-center justify-center text-[9px] font-black ${styles.bulletBg} shadow-2xs mt-0.5`}>
-                                  <Check size={10} strokeWidth={3} />
-                                </span>
-                                <span>{topic}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        <button
-                          onClick={() => handleBookDemoClick(program)}
-                          className={`w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full text-white font-extrabold text-xs transition-all ${styles.btnBg} relative z-10 cursor-pointer active:scale-95 shadow-md`}
-                        >
-                          <span>Book Demo Session • ₹9</span>
-                          <ArrowRight size={14} className="transition-transform group-hover:translate-x-1 duration-300" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
 
 
 

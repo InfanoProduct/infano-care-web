@@ -1,58 +1,56 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { 
   CreditCard, Award, ShoppingBag, Calendar, CheckCircle2, 
   Loader2, ShieldCheck, ArrowRight, MessageCircle, ExternalLink,
   DollarSign, FileText, AlertCircle, HelpCircle, BadgeCheck, MapPin,
   GraduationCap, BookOpen
 } from 'lucide-react';
-import { ProgramsService, ProgramEnrollment } from '@/services/programs.service';
+import { ProgramsService } from '@/services/programs.service';
 import { ShopService } from '@/services/shop.service';
 import { useAuthStore } from '@/store/auth-store';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { InvoiceModal } from '@/components/common/InvoiceModal';
 import { getCurrencySymbol } from '@/lib/utils';
+import { LedgerSkeleton } from '@/components/common/DashboardSkeletons';
 
 export default function CustomerPaymentsOverview() {
   const { user } = useAuthStore();
-  const [enrollments, setEnrollments] = useState<ProgramEnrollment[]>([]);
-  const [orders, setOrders] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+
+  useEffect(() => {
+    if (user && user.role !== 'EXPERT' && user.role !== 'ADMIN') {
+      router.replace('/dashboard/orders');
+    }
+  }, [user, router]);
   const [activeTab, setActiveTab] = useState<'all' | 'programs' | 'books'>('all');
   const [activeInvoice, setActiveInvoice] = useState<{
     type: 'PROGRAM' | 'BOOK';
     data: any;
   } | null>(null);
 
-  const loadPaymentData = useCallback(async () => {
-    try {
-      setLoading(true);
+  const { data: paymentData, isPending: loading } = useQuery({
+    queryKey: ['dashboard-payments', user?.id],
+    enabled: Boolean(user?.id && (user.role === 'EXPERT' || user.role === 'ADMIN')),
+    queryFn: async () => {
       const [enrollRes, ordersRes] = await Promise.all([
         ProgramsService.getUserEnrollments().catch(() => ({ success: true, data: [] })),
         ShopService.getUserOrders().catch(() => [])
       ]);
-
-      setEnrollments(enrollRes.data || []);
-      setOrders(ordersRes || []);
-    } catch (err) {
-      console.error('Failed to load payment & invoice data:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadPaymentData();
-  }, [loadPaymentData]);
+      return {
+        enrollments: enrollRes.data || [],
+        orders: ordersRes || [],
+      };
+    },
+  });
+  const enrollments = paymentData?.enrollments || [];
+  const orders = paymentData?.orders || [];
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-32 gap-4 text-primary">
-        <Loader2 className="animate-spin text-primary" size={44} />
-        <span className="font-extrabold text-lg text-slate-650 tracking-wide">Compiling Financial Ledger...</span>
-      </div>
-    );
+    return <LedgerSkeleton />;
   }
 
   // Calculate totals and statistics
@@ -327,7 +325,7 @@ export default function CustomerPaymentsOverview() {
               Have questions about your invoice, tax structure, or need corporate reimbursement details? Chat directly with our finance coordinator.
             </p>
             <button
-              onClick={() => window.open('https://wa.me/919243019243?text=Hi,%20I%2520have%2520a%2520billing%2520inquiry%2520from%2520my%2520dashboard', '_blank')}
+              onClick={() => window.open('https://wa.me/919380228388?text=Hi,%20I%2520have%2520a%2520billing%2520inquiry%2520from%2520my%2520dashboard', '_blank')}
               className="w-full bg-[#25D366] hover:bg-[#20BA56] text-white font-extrabold py-2.5 px-4 rounded-full flex items-center justify-center gap-1.5 text-xs shadow-md transition-all duration-200 active:scale-95 cursor-pointer"
             >
               <MessageCircle size={14} className="fill-white" /> Chat on WhatsApp

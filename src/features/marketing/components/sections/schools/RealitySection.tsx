@@ -7,7 +7,7 @@ const STATS = [
   {
     value: '30%',
     desc: 'of Indian girls had never heard of menstruation before their first period arrived.',
-    image: '/menstruationinschool.png',
+    image: '/menstruationinschool.webp',
     textColor: 'text-rose-500',
     bgAccent: 'bg-rose-500',
     gradient: 'from-rose-900',
@@ -17,7 +17,7 @@ const STATS = [
   {
     value: '25%',
     desc: 'miss school every month because of period-related stigma, pain & lack of support.',
-    image: '/CrampsMissingschool.png',
+    image: '/CrampsMissingschool.webp',
     textColor: 'text-amber-600',
     bgAccent: 'bg-amber-500',
     gradient: 'from-amber-900',
@@ -27,7 +27,7 @@ const STATS = [
   {
     value: '62%',
     desc: 'of adolescents do not know where to get help if they are cyberbullied online.',
-    image: '/DigitalSafety.png',
+    image: '/DigitalSafety.webp',
     textColor: 'text-indigo-600',
     bgAccent: 'bg-indigo-500',
     gradient: 'from-indigo-900',

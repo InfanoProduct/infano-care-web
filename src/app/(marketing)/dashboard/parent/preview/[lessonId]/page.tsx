@@ -140,7 +140,7 @@ export default function ParentLessonPreviewPage() {
   const { learners, selectedLearnerId } = useAuthStore();
   const family = useFamily();
   const { getPrice } = useShopProducts();
-  const coursePriceLabel = formatInrLive(getPrice("girlhood-hernext"));
+  const coursePriceLabel = formatInrLive(getPrice("girlhood-hernext-foundation"));
   const preview = useParentLessonPreview(lessonId);
   const { data } = preview;
 

@@ -29,9 +29,14 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
   const slugOrId = propSlugOrId || routeSlugOrId;
   const { token, isAuthenticated } = useAuthStore();
   const { currencyCode } = useRegion();
-  const { getPrice, getMrp } = useShopProducts();
+  const { getProduct, getPrice, getMrp } = useShopProducts();
+  const liveBundleProduct = getProduct("complete-growth-bundle");
   const liveBundlePrice = formatInrLive(getPrice("complete-growth-bundle"));
-  const liveCourseMrp = formatInrLive(getMrp("girlhood-hernext"));
+  const liveBundleMrp = formatInrLive(getMrp("complete-growth-bundle"));
+  const liveBundleImage = liveBundleProduct?.imageUrl || "/Products/book+ebook+course.png";
+  const liveCoursePrice = getPrice("girlhood-hernext-foundation");
+  const liveCourseMrpNum = getMrp("girlhood-hernext-foundation");
+  const liveCourseMrp = formatInrLive(liveCourseMrpNum);
 
   const [course, setCourse] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -663,8 +668,8 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
   const courseDesc =
     course?.description ||
     "Periods, body, safety and feelings. A doctor-designed, story-led course with games, activities and quizzes that help your daughter understand her changing body and stay safe, while giving you the words to support her.";
-  const coursePrice = course?.isFree ? 0 : course?.price ?? 499;
-  const coursePriceOriginal = Math.round(coursePrice * 2);
+  const coursePrice = course?.isFree ? 0 : (liveCoursePrice ?? course?.price ?? 499);
+  const coursePriceOriginal = liveCourseMrpNum ?? Math.round(coursePrice * 2);
   const totalModulesCount = course?.modules?.length || 4;
   const totalChaptersCount =
     (course?.modules || []).reduce(
@@ -763,7 +768,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
       <div className="hn-wrapper min-h-screen">
 
         {/* 1. ANNOUNCEMENT BAR */}
-        <div style={{ background: "#FFF4C7", borderBottom: "1px solid #F3E3A1", padding: "10px 16px", display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "6px 18px", fontSize: "14px", fontWeight: 700, textAlign: "center" }}>
+        <div style={{ position: "relative", zIndex: 10, background: "#FFF4C7", borderBottom: "1px solid #F3E3A1", padding: "10px 16px", display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "6px 18px", fontSize: "14px", fontWeight: 700, textAlign: "center" }}>
           <span>
             Launch offer: 50% off · Now{" "}
             <span style={{ color: "#A8365A" }}>
@@ -779,61 +784,8 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
           </Link>
         </div>
 
-        {/* 2. HEADER */}
-        <header style={{ position: "sticky", top: 0, zIndex: 50, background: "rgba(255,250,246,.92)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", borderBottom: "1px solid #F1E4E8" }}>
-          <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "10px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px" }}>
-            <Link href="/" className="relative shrink-0 group w-44 sm:w-52 md:w-56 h-10 sm:h-12 flex items-center -ml-2">
-              <Image
-                src="/logo/infano-logo-for-light-bg.png"
-                alt="Infano"
-                fill
-                sizes="(max-width: 768px) 180px, 240px"
-                className="object-contain object-left transition-transform group-hover:scale-102"
-                priority
-              />
-            </Link>
-
-            <nav className="hn-nav-links" aria-label="Page sections" style={{ display: "flex", alignItems: "center", gap: "28px", fontWeight: 700, fontSize: "15px" }}>
-              <a href="#journey" style={{ color: "#3D2C4A" }}>Journey</a>
-              <a href="#preview" style={{ color: "#3D2C4A" }}>Free preview</a>
-              <a href="#curriculum" style={{ color: "#3D2C4A" }}>Curriculum</a>
-              <a href="#experts" style={{ color: "#3D2C4A" }}>Experts</a>
-              <a href="#faq" style={{ color: "#3D2C4A" }}>FAQ</a>
-            </nav>
-
-            <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-              {isAuthenticated ? (
-                <Link href="/dashboard" className="hn-hide-sm" style={{ color: "#3D2C4A", fontWeight: 700, fontSize: "15px" }}>
-                  Dashboard
-                </Link>
-              ) : (
-                <Link href="/login" className="hn-hide-sm" style={{ color: "#3D2C4A", fontWeight: 700, fontSize: "15px" }}>
-                  Login
-                </Link>
-              )}
-              {isEnrolled ? (
-                <button
-                  type="button"
-                  onClick={() => router.push('/dashboard/courses')}
-                  style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 20px", borderRadius: "999px", background: "#2F8F6B", color: "#FFFFFF", fontWeight: 800, fontSize: "15px", border: "none", cursor: "pointer" }}
-                >
-                  Go to Course
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => handlePurchase("course")}
-                  style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 20px", borderRadius: "999px", background: "#C2456A", color: "#FFFFFF", fontWeight: 800, fontSize: "15px", border: "none", cursor: "pointer" }}
-                >
-                  {course?.isFree ? "Enroll Free" : "Enroll now"}
-                </button>
-              )}
-            </div>
-          </div>
-        </header>
-
         {/* 3. HERO */}
-        <section id="top" style={{ position: "relative", padding: "56px 0 72px" }}>
+        <section id="top" style={{ position: "relative", overflow: "hidden", padding: "56px 0 72px" }}>
           <svg aria-hidden="true" width="620" height="620" viewBox="0 0 600 600" style={{ position: "absolute", right: "-160px", top: "-120px", opacity: 0.9, pointerEvents: "none" }}>
             <path d="M421 81c66 44 117 128 108 211-9 82-79 163-161 199-83 36-178 27-243-23C60 418 25 327 47 248 69 168 149 99 232 69c83-30 123-32 189 12z" fill="#F9D5D3" />
           </svg>
@@ -870,7 +822,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   [{totalChaptersCount}+] bite-sized lessons
                 </span>
                 <span style={{ background: "#D4EFE4", borderRadius: "12px", padding: "6px 12px", fontSize: "14px", fontWeight: 700 }}>
-                  [40+] games &amp; activities
+                  40+ games &amp; activities
                 </span>
                 <span style={{ background: "#FFE3CC", borderRadius: "12px", padding: "6px 12px", fontSize: "14px", fontWeight: 700 }}>
                   {totalModulesCount} modules · {courseDurationText}
@@ -922,12 +874,6 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               </div>
 
               <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 20px", fontSize: "14px", fontWeight: 700, color: "#5E4B6B" }}>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="#F2B544" aria-hidden="true">
-                    <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />
-                  </svg>
-                  [4.9] from [1,200] parents
-                </span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F8F6B" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M5 12l5 5L20 7" />
@@ -1002,7 +948,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               {[
                 {
                   name: "Dr. Isha Kapoor",
-                  specialty: "Gynaecology",
+                  specialty: "Gynecologist",
                   role: "Menstrual Health Specialist",
                   imageSrc: "/home-template/img/expert-isha.webp",
                   objectPosition: "50% 20%",
@@ -1012,8 +958,10 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 },
                 {
                   name: "Sanjivani",
-                  specialty: "Psychology",
+                  specialty: "Psychologist",
                   role: "Psychologist",
+                  imageSrc: "/experts/Sanjivani.png",
+                  objectPosition: "50% 20%",
                   avatarBg: "#D8ECF8",
                   badgeBg: "#E3F0FA",
                   badgeColor: "#2F6494",
@@ -1526,7 +1474,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                     Try it now: pick one to play
                   </div>
                   <div style={{ fontSize: "14px", color: "#6E5B7A" }}>
-                    Three of the [40+] activities inside the course.
+                    Three of the 40+ activities inside the course.
                   </div>
                 </div>
 
@@ -1800,7 +1748,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 )}
 
                 <a href="#pricing" style={{ marginTop: "auto", fontWeight: 800, fontSize: "15px" }}>
-                  Liked that? There are [40+] more inside →
+                  Liked that? There are 40+ more inside →
                 </a>
               </div>
             </div>
@@ -2086,7 +2034,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 Everything inside the course
               </h2>
               <p style={{ margin: 0, color: "#5E4B6B", fontWeight: 700 }}>
-                {totalModulesCount} modules · {totalChaptersCount} lessons · {courseDurationText} of content · [40+] activities · assessments
+                {totalModulesCount} modules · {totalChaptersCount} lessons · {courseDurationText} of content · 40+ activities · assessments
               </p>
             </div>
 
@@ -2208,7 +2156,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
               {[
                 {
                   name: "Dr. Isha Kapoor",
-                  badge: "GYNAECOLOGY",
+                  badge: "GYNECOLOGIST",
                   designation: "Menstrual Health Specialist",
                   quote: "Helping young girls embrace their changing bodies with confidence and zero hesitation.",
                   imageSrc: "/home-template/img/expert-isha.webp",
@@ -2234,7 +2182,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 },
                 {
                   name: "Ms. Gazal Luthra",
-                  badge: "PSYCHOLOGY",
+                  badge: "PSYCHOLOGIST",
                   designation: "Counselling Psychologist & Psychotherapist",
                   quote: "Supporting adolescent girls in understanding and managing their emotions with confidence.",
                   imageSrc: "/home-template/img/expert-gazal.webp",
@@ -2400,7 +2348,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   {[
                     ["Reviewed by doctors & psychologists", "Yes", "Rarely", "Sometimes"],
                     ["Age-appropriate & safe to watch", "Yes", "Unpredictable", "Yes"],
-                    ["Games, activities & quizzes", "[40+]", "No", "No"],
+                    ["Games, activities & quizzes", "40+", "No", "No"],
                     ["Covers safety, POCSO & emotions", "Yes", "Scattered", "Rarely"],
                     ["Parent guide & conversation cards", "Yes", "No", "No"],
                     ["Rewatch anytime, privately", "Yes", "Yes", "No"],
@@ -2461,7 +2409,7 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                 </div>
                 <ul style={{ margin: 0, paddingLeft: "18px", display: "flex", flexDirection: "column", gap: "6px", fontSize: "15px" }}>
                   <li>All {totalModulesCount} modules · {totalChaptersCount} video lessons (Hinglish)</li>
-                  <li>[40+] activities, games &amp; {totalModulesCount} assessments</li>
+                  <li>40+ activities, games &amp; {totalModulesCount} assessments</li>
                   <li>Parent Companion Guide &amp; conversation cards</li>
                   <li>Cycle diary, badges &amp; certificate</li>
                   <li>Lifetime access</li>
@@ -2488,13 +2436,16 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   COURSE + BOOK + WORKBOOK
                 </span>
                 <h3 style={{ margin: 0, fontFamily: "'Fraunces', Georgia, serif", fontSize: "26px", fontWeight: 800 }}>
-                  Course + Gigi Book &amp; Workbook
+                  {liveBundleProduct?.title || "Complete Growth Bundle"}
                 </h3>
                 <div style={{ display: "flex", alignItems: "baseline", gap: "10px" }}>
                   {liveBundlePrice && (
                     <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "52px", fontWeight: 700, lineHeight: 1 }}>
                       {liveBundlePrice}
                     </span>
+                  )}
+                  {liveBundleMrp && (
+                    <s style={{ fontSize: "20px", color: "#8A7896" }}>{liveBundleMrp}</s>
                   )}
                 </div>
                 <ul style={{ margin: 0, paddingLeft: "18px", display: "flex", flexDirection: "column", gap: "6px", fontSize: "15px" }}>
@@ -2503,14 +2454,20 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   <li>Read the book, then play the lessons: one story, two ways</li>
                   <li>A thoughtful gift for birthdays and first periods</li>
                 </ul>
-                <div style={{ display: "flex", alignItems: "center", gap: "12px", background: "#FFF4C7", borderRadius: "16px", padding: "10px 12px" }}>
-                  <svg width="40" height="48" viewBox="0 0 40 48" aria-hidden="true">
-                    <rect x="2" y="2" width="34" height="44" rx="4" fill="#F4A3B4" />
-                    <rect x="2" y="2" width="6" height="44" rx="2" fill="#E8738A" />
-                    <circle cx="22" cy="20" r="7" fill="#FFF4C7" />
-                    <rect x="13" y="32" width="18" height="3" rx="1.5" fill="#FFFAF6" />
-                  </svg>
-                  <span style={{ fontSize: "14px", fontWeight: 700 }}>Placeholder · Gigi book + workbook covers</span>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", background: "#FFF4F7", border: "1px solid #F1D6DD", borderRadius: "16px", padding: "10px 14px" }}>
+                  <img
+                    src={liveBundleImage}
+                    alt={liveBundleProduct?.title || "Complete Growth Bundle"}
+                    style={{ width: "68px", height: "52px", objectFit: "contain", flexShrink: 0 }}
+                  />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: "13px", fontWeight: 800, color: "#3D2C4A" }}>
+                      {liveBundleProduct?.title || "Complete Growth Bundle"}
+                    </div>
+                    <div style={{ fontSize: "12px", fontWeight: 600, color: "#5E4B6B" }}>
+                      Book + Workbook + HerNext Course
+                    </div>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -2533,8 +2490,8 @@ export default function CourseDetailLanding({ slugOrId: propSlugOrId }: CourseDe
                   <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: "52px", fontWeight: 700, lineHeight: 1 }}>
                     ₹299
                   </span>
-                  {liveCourseMrp && (
-                    <s style={{ fontSize: "20px", color: "#8A7896" }}>{liveCourseMrp}</s>
+                  {!course?.isFree && (
+                    <s style={{ fontSize: "20px", color: "#8A7896" }}>{`₹${coursePrice}`}</s>
                   )}
                 </div>
                 <p style={{ margin: 0, fontSize: "15px" }}>

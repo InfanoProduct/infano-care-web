@@ -124,7 +124,7 @@ export const SAFETY_RULES = [
 
 export const SAFETY_DATA_TABLE = [
   { what: 'Parent name, mobile, email', why: 'Sign-in, receipts, support', when: 'While your account is active' },
-  { what: 'Delivery address', why: 'Shipping printed books', when: 'Until delivery + returns window' },
+  { what: 'Delivery address', why: 'Shipping paperback books', when: 'Until delivery + returns window' },
   { what: 'Payment status', why: 'Orders, refunds, invoices', when: 'As required by law' },
   { what: 'Her first name, age, avatar', why: 'Her space and certificates', when: 'Until you delete her profile' },
   { what: 'Her progress and badges', why: 'Her journey and your parent view', when: 'Until you delete her profile' },
@@ -157,7 +157,7 @@ export const LEGAL_POLICIES: LegalPolicyItem[] = [
       'We teach. We don’t diagnose. For health worries, see a doctor.',
     ],
     cl: [
-      ['Who we are', 'Infano (infano.care) is run by BerryBird Technologies Private Limited (“Infano”, “we”). These terms apply to our website, the HerNext app, eBooks, printed books, kits and school programmes.'],
+      ['Who we are', 'Infano (infano.care) is run by BerryBird Technologies Private Limited (“Infano”, “we”). These terms apply to our website, the HerNext app, eBooks, paperback books, kits and school programmes.'],
       ['Who can buy', 'You must be 18 or older and a parent, legal guardian or school representative. Children use Infano only through a parent’s or school’s account, after a parent gives consent.'],
       ['Your account', 'Your account is linked to your mobile number and you sign in with a one-time password (OTP). Keep your phone and parent PIN safe.'],
       ['What you may do', 'Read, watch and use what you buy for your own family. Please don’t copy, record, resell, share or upload our books, videos, activities or text, or let people outside your family use your account.'],
@@ -183,7 +183,7 @@ export const LEGAL_POLICIES: LegalPolicyItem[] = [
     ],
     cl: [
       ['Who is responsible', 'BerryBird Technologies Private Limited is the Data Fiduciary for the personal data described here, under India’s Digital Personal Data Protection Act, 2023.'],
-      ['What we collect', 'About you: name, mobile number, email (optional), delivery address for printed items and payment status. Cards and UPI are handled by Razorpay; we never see your full card number. About your daughter: first name, age, avatar, a scrambled PIN, progress, badges and anything she chooses to write in her private spaces. Technical: basic device and app logs to keep things secure.'],
+      ['What we collect', 'About you: name, mobile number, email (optional), delivery address for paperback items and payment status. Cards and UPI are handled by Razorpay; we never see your full card number. About your daughter: first name, age, avatar, a scrambled PIN, progress, badges and anything she chooses to write in her private spaces. Technical: basic device and app logs to keep things secure.'],
       ['Why we use it', 'To deliver what you bought, show you her progress, take payments and refunds, answer support, keep accounts safe and meet legal duties. We do not profile children for advertising.'],
       ['Consent for your child', 'Before her profile is created you verify your phone with an OTP and give consent. You can withdraw consent any time in Settings, which deletes her profile.'],
       ['What you see, and what stays hers', 'You see chapters and lessons finished, activities done, badges and certificates. Her diary, journal, worry jar, mood colours, trusted circle and reflect answers are never shown to parents, and our staff do not read them. If we learn a child may be at risk of harm, the law (including the POCSO Act) may require us to tell the authorities.'],
@@ -202,13 +202,13 @@ export const LEGAL_POLICIES: LegalPolicyItem[] = [
     icon: 'M4 5h16v14H4zM8 9h8M8 13h5',
     plain: [
       'Changed your mind about something digital? Full refund within 7 days.',
-      'Printed items: cancel free before they ship, or return unopened within 7 days of delivery.',
+      'Paperback items: cancel free before they ship, or return unopened within 7 days of delivery.',
       'Damaged or wrong item? We replace it for free.',
     ],
     cl: [
       ['Digital: eBooks and HerNext', 'Full refund within 7 days of purchase, for any reason. Access ends when the refund is processed.'],
       ['Printed books and workbooks', "You can cancel any time before your order is dispatched, for a full refund. Once it has been dispatched, printed books can't be cancelled or returned. If your book arrives damaged, misprinted or isn't what you ordered, tell us within 48 hours of delivery with a photo, and we'll replace it free of charge."],
-      ['Bundles', 'If a bundle has digital and printed parts, you can return the printed part and keep the digital part (or the reverse). We refund the price of the part you return, as shown on the bundle page.'],
+      ['Bundles', 'If a bundle has digital and paperback parts, you can return the paperback part and keep the digital part (or the reverse). We refund the price of the part you return, as shown on the bundle page.'],
       ['Damaged, wrong or lost', 'Tell us within 48 hours of delivery with a photo. We send a free replacement. A parcel lost in transit is replaced at no cost.'],
       ['Gifts', 'A gift can be refunded to the person who paid within 7 days, if it hasn’t been redeemed.'],
       ['Pre-orders and reservations', 'Reserving a coming-soon item is free. You pay only when it ships, and you can cancel any time before that.'],
@@ -248,7 +248,7 @@ export const LEGAL_POLICIES: LegalPolicyItem[] = [
     ink: '#1F4F7A',
     icon: 'M4 8h16v12H4zM4 8l2-4h12l2 4M10 12h4',
     plain: [
-      'Printed books ship across India and arrive in 6 to 7 days.',
+      'Paperback books ship across India and arrive in 6 to 7 days.',
       'Discreet packaging, with nothing on the outside about what’s inside.',
       'Digital items open the minute you pay. Nothing to ship.',
     ],
@@ -278,7 +278,7 @@ export const HELP_FAQS: { cat: string; q: string; a: string }[] = [
   {
     cat: 'orders',
     q: 'Where is my order?',
-    a: 'Printed books ship in 1 to 2 working days and usually arrive in 6 to 7 days. You get a tracking link on WhatsApp and in Orders as soon as it ships.',
+    a: 'Paperback books ship in 1 to 2 working days and usually arrive in 6 to 7 days. You get a tracking link on WhatsApp and in Orders as soon as it ships.',
   },
   {
     cat: 'orders',
@@ -328,12 +328,12 @@ export const HELP_FAQS: { cat: string; q: string; a: string }[] = [
   {
     cat: 'pay',
     q: 'Which payment methods work?',
-    a: 'UPI, cards, net banking and wallets through Razorpay, plus cash on delivery for printed books.',
+    a: 'UPI, cards, net banking and wallets through Razorpay, plus cash on delivery for paperback books.',
   },
   {
     cat: 'pay',
     q: 'How do refunds work?',
-    a: 'Digital items: full refund within 7 days. Printed items: cancel before dispatch, or return unopened within 7 days of delivery. Refunds reach you in 5 to 7 working days.',
+    a: 'Digital items: full refund within 7 days. Paperback items: cancel before dispatch, or return unopened within 7 days of delivery. Refunds reach you in 5 to 7 working days.',
   },
   {
     cat: 'pay',

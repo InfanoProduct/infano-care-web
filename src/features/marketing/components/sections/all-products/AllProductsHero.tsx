@@ -10,7 +10,7 @@ interface AllProductsHeroProps {
 }
 
 const JUMP_PILLS: { key: FormatKey; label: string; bg: string; color: string }[] = [
-  { key: 'print', label: 'Printed', bg: '#FFF4C7', color: '#6B4A12' },
+  { key: 'print', label: 'Paperback', bg: '#FFF4C7', color: '#6B4A12' },
   { key: 'ebook', label: 'eBooks', bg: '#D8ECF8', color: '#1F4F7A' },
   { key: 'course', label: 'Courses', bg: '#F7B4C3', color: '#5E1630' },
   { key: 'combo', label: 'Combos', bg: '#FFFFFF', color: '#3D2C4A' },
@@ -59,7 +59,7 @@ export function AllProductsHero({ counts, onPickFormat }: AllProductsHeroProps) 
           <div className="flex flex-wrap gap-[44px] items-center text-white">
             {/* Left copy & jump pills */}
             <div className="flex-[1_1_440px] flex flex-col gap-[18px]">
-              <div className="hand text-[30px] text-[#F4A3B4]">print · digital · expert courses</div>
+              <div className="hand text-[30px] text-[#F4A3B4]">paperback · digital · expert courses</div>
               <h1 className="m-0 font-black text-[clamp(44px,6cqi,76px)] leading-[1.02]">
                 One shelf.
                 <br />
@@ -264,7 +264,7 @@ export function AllProductsHero({ counts, onPickFormat }: AllProductsHeroProps) 
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFE08A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1" />
                   </svg>
-                  Printed: ships in 6–7 days
+                  Paperback: ships in 6–7 days
                 </span>
                 <span className="inline-flex gap-1.5 items-center">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9CFEA" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

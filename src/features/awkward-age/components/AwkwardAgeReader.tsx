@@ -14,6 +14,7 @@ import {
   Home,
   List,
   Maximize2,
+  Menu,
   Minimize2,
   Moon,
   Music,
@@ -110,7 +111,7 @@ export function AwkwardAgeReader({
   const [isMobile, setIsMobile] = useState(false);
   const [bookPageWidth, setBookPageWidth] = useState(560);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [activeSidePanel, setActiveSidePanel] = useState<'contents' | 'activities' | 'keepsakes' | null>(null);
+  const [activeSidePanel, setActiveSidePanel] = useState<'menu' | 'contents' | 'activities' | 'keepsakes' | null>(null);
   const [contentsOpenCh, setContentsOpenCh] = useState(1);
   const [activeWidget, setActiveWidget] = useState<string | null>(null);
   const [glossaryEntry, setGlossaryEntry] = useState<{ term: string; pos: string; def: string } | null>(null);
@@ -320,8 +321,24 @@ export function AwkwardAgeReader({
       read: { ...(prev.read || {}), [String(currentPageId)]: 1 },
       pageOf: { ...(prev.pageOf || {}), [String(chN)]: currentPageId },
     }));
+    stageRef.current?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
   }, [currentPageId, updateStore]);
+
+  useEffect(() => {
+    if (activeLayout !== 'story' || !highlightedWord || highlightedWord.pageId !== currentPageId) return;
+    const stage = stageRef.current;
+    if (!stage) return;
+    const activeEl = stage.querySelector<HTMLElement>('.story .w.on, .story .ow.on');
+    if (!activeEl) return;
+
+    const stageRect = stage.getBoundingClientRect();
+    const wordRect = activeEl.getBoundingClientRect();
+    const margin = 56;
+    if (wordRect.top < stageRect.top + margin || wordRect.bottom > stageRect.bottom - margin) {
+      activeEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    }
+  }, [activeLayout, currentPageId, highlightedWord]);
 
   const pauseNarration = useCallback(() => {
     wantPlayRef.current = false;
@@ -562,8 +579,8 @@ export function AwkwardAgeReader({
       className={
         className ??
         `${fullScreen
-          ? 'awk-reader fixed inset-0 z-[60] flex flex-col overflow-y-auto'
-          : 'awk-reader relative flex min-h-[100dvh] w-full flex-col overflow-y-auto'}${
+          ? 'awk-reader fixed inset-0 z-[60] flex flex-col overflow-hidden'
+          : 'awk-reader relative flex h-[100dvh] w-full flex-col overflow-hidden'}${
           activeSidePanel ? ' panel-open' : ''
         }`
       }
@@ -615,7 +632,7 @@ export function AwkwardAgeReader({
           </div>
         </div>
 
-        <div className="top-actions">
+        <div className="top-actions hidden md:flex">
           <div className="top-group">
             <button
               type="button"
@@ -693,11 +710,21 @@ export function AwkwardAgeReader({
             </button>
           </div>
         </div>
+
+        <button
+          type="button"
+          className="ib md:hidden shrink-0"
+          aria-label="Open reader menu"
+          aria-expanded={activeSidePanel !== null}
+          onClick={() => setActiveSidePanel((cur) => (cur ? null : 'menu'))}
+        >
+          <Menu className="h-4 w-4" />
+        </button>
       </header>
 
       <main
         ref={stageRef}
-        className={`stage${currentPageId !== null ? ` reading ${activeLayout}` : ''}`}
+        className={`stage flex-1 min-h-0 overflow-y-auto overflow-x-hidden${currentPageId !== null ? ` reading ${activeLayout}` : ''}`}
         onClick={() => setGlossaryEntry(null)}
         onTouchStart={(e) => {
           if (currentPageId === null) return;
@@ -884,7 +911,8 @@ export function AwkwardAgeReader({
       </main>
 
       {currentPageId !== null && (
-        <footer className={`player${moreOpen ? ' open' : ''}`} id="player">
+        <div className="z-40 flex w-full flex-none justify-center border-t border-[var(--line)] bg-[var(--bg)] px-0 py-0 sm:px-3 sm:py-2">
+          <footer className={`player${moreOpen ? ' open' : ''}`} id="player">
         <div className="ctl">
           <div className="grp pnav">
             <button
@@ -998,7 +1026,8 @@ export function AwkwardAgeReader({
             </button>
           </div>
         </div>
-        </footer>
+          </footer>
+        </div>
       )}
 
       {glossaryEntry && (
@@ -1028,7 +1057,9 @@ export function AwkwardAgeReader({
             className="sidepanel"
             role="complementary"
             aria-label={
-              activeSidePanel === 'contents'
+              activeSidePanel === 'menu'
+                ? 'Reader menu'
+                : activeSidePanel === 'contents'
                 ? 'Contents'
                 : activeSidePanel === 'activities'
                 ? 'Activities'
@@ -1038,14 +1069,18 @@ export function AwkwardAgeReader({
             <div className="sidehead">
               <div>
                 <b>
-                  {activeSidePanel === 'contents'
+                  {activeSidePanel === 'menu'
+                    ? 'Reader Menu'
+                    : activeSidePanel === 'contents'
                     ? 'Contents'
                     : activeSidePanel === 'activities'
                     ? 'Activities'
                     : 'My Keepsakes'}
                 </b>
                 <span>
-                  {activeSidePanel === 'contents'
+                  {activeSidePanel === 'menu'
+                    ? 'Chapters, tools & display'
+                    : activeSidePanel === 'contents'
                     ? 'Jump to any chapter or page'
                     : activeSidePanel === 'activities'
                     ? `${totalDoneActs}/20 completed`
@@ -1063,6 +1098,83 @@ export function AwkwardAgeReader({
             </div>
 
             <div className="sidebody">
+              {activeSidePanel === 'menu' && (
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    className="toc-page"
+                    onClick={() => {
+                      go('home');
+                      setActiveSidePanel(null);
+                    }}
+                  >
+                    <Home className="h-4 w-4 shrink-0 text-[var(--pur)]" />
+                    <span className="toc-pt">Chapters</span>
+                    <ChevronRight className="ml-auto h-4 w-4 opacity-60" />
+                  </button>
+                  <button
+                    type="button"
+                    className="toc-page"
+                    onClick={() => {
+                      setContentsOpenCh(currentChapterNum);
+                      setActiveSidePanel('contents');
+                    }}
+                  >
+                    <List className="h-4 w-4 shrink-0 text-[var(--pur)]" />
+                    <span className="toc-pt">Contents</span>
+                    <ChevronRight className="ml-auto h-4 w-4 opacity-60" />
+                  </button>
+                  <button
+                    type="button"
+                    className="toc-page"
+                    onClick={() => setActiveSidePanel('activities')}
+                  >
+                    <Star className="h-4 w-4 shrink-0 text-[var(--pur)]" />
+                    <span className="toc-pt">Activities ({totalDoneActs}/20)</span>
+                    <ChevronRight className="ml-auto h-4 w-4 opacity-60" />
+                  </button>
+                  <button
+                    type="button"
+                    className="toc-page"
+                    onClick={() => setActiveSidePanel('keepsakes')}
+                  >
+                    <Bookmark className="h-4 w-4 shrink-0 text-[var(--pur)]" />
+                    <span className="toc-pt">My Keepsakes ({keepsakes.length})</span>
+                    <ChevronRight className="ml-auto h-4 w-4 opacity-60" />
+                  </button>
+                  <button
+                    type="button"
+                    className="toc-page"
+                    onClick={cycleTheme}
+                  >
+                    {themeMode === 'dark' ? (
+                      <Moon className="h-4 w-4 shrink-0 text-[var(--pur)]" />
+                    ) : themeMode === 'sepia' ? (
+                      <Eye className="h-4 w-4 shrink-0 text-[var(--pur)]" />
+                    ) : (
+                      <Sun className="h-4 w-4 shrink-0 text-[var(--pur)]" />
+                    )}
+                    <span className="toc-pt">
+                      Theme: {themeMode === 'light' ? 'Daylight' : themeMode === 'sepia' ? 'Warm Sepia' : 'Night'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="toc-page"
+                    onClick={() => {
+                      void toggleFullscreen();
+                      setActiveSidePanel(null);
+                    }}
+                  >
+                    {isBrowserFullscreen ? (
+                      <Minimize2 className="h-4 w-4 shrink-0 text-[var(--pur)]" />
+                    ) : (
+                      <Maximize2 className="h-4 w-4 shrink-0 text-[var(--pur)]" />
+                    )}
+                    <span className="toc-pt">{isBrowserFullscreen ? 'Exit Full Screen' : 'Full Screen'}</span>
+                  </button>
+                </div>
+              )}
               {activeSidePanel === 'contents' && (
                 <div className="toc-list">
                   {CHS.map((c) => {

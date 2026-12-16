@@ -632,8 +632,8 @@ export function GigiChatWidget() {
   return (
     <>
       <div
-        className={`fixed right-6 ${
-          isHomePage ? 'bottom-24' : 'bottom-6'
+        className={`fixed right-3 sm:right-6 ${
+          isHomePage ? 'bottom-24' : 'bottom-28 sm:bottom-6'
         } z-40 flex items-center gap-2.5`}
       >
         {!isOpen && (
@@ -652,7 +652,7 @@ export function GigiChatWidget() {
           onClick={() => (isOpen ? handleClose() : handleOpen())}
           aria-expanded={isOpen}
           aria-label={isOpen ? 'Close Ask Gigi' : 'Open Ask Gigi chat'}
-          className="ag-launch relative w-[70px] h-[70px] rounded-full border-4 border-white p-0 overflow-hidden bg-[#FBD3DC] shadow-[0_16px_34px_rgba(194,69,106,0.45)] cursor-pointer"
+          className="ag-launch relative w-[56px] h-[56px] sm:w-[70px] sm:h-[70px] rounded-full border-4 border-white p-0 overflow-hidden bg-[#FBD3DC] shadow-[0_16px_34px_rgba(194,69,106,0.45)] cursor-pointer"
         >
           <img
             src="/home-template/img/gigi-face.webp"

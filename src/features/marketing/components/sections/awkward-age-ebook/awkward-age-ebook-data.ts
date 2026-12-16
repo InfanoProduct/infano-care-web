@@ -175,7 +175,7 @@ export const EBOOK_FAQS = [
     a: 'Right after payment, sign in on any device with the phone number you used and an OTP. The eBook is waiting in her Infano space.',
   },
   {
-    q: 'Is it the same as the printed book?',
+    q: 'Is it the same as the paperback book?',
     a: 'Same story and chapters, plus interactive activities after each chapter.',
   },
   {

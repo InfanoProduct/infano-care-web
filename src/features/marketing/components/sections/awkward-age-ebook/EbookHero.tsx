@@ -28,10 +28,6 @@ export function EbookHero({
 
   return (
     <>
-      <div className="bg-[#2E2240] text-white text-[14px] font-bold text-center py-2 px-4">
-        Free shipping over ₹999 · Discreet packaging · Cash on delivery · UPI
-      </div>
-
       <section className="relative overflow-hidden bg-[#FFFAF6] py-9">
         {/* Decorative floating shapes */}
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" className="absolute left-[1%] top-[62%] opacity-55">
@@ -192,22 +188,48 @@ export function EbookHero({
                   aria-hidden="true"
                   className="absolute w-[470px] h-[470px] rounded-full border-2 border-dashed border-[#C9DDF0]"
                 />
-                <div className="relative">
+                <div className="relative w-full h-[380px] flex items-center justify-center">
+                  {/* Single eBook Tablet */}
                   <div
-                    className="tilt relative w-[250px] h-[340px] flex-none rounded-[16px] bg-[#1E1530] p-[7px] shadow-[0_16px_30px_rgba(61,44,74,0.28)]"
-                    style={{ '--r': '-4deg' } as CSSProperties}
+                    className={`absolute inset-0 flex items-center justify-center transition-all duration-500 ease-out ${
+                      opt === 0
+                        ? 'opacity-100 scale-100 translate-y-0'
+                        : 'opacity-0 scale-95 translate-y-2 pointer-events-none'
+                    }`}
+                    aria-hidden={opt !== 0}
+                  >
+                    <div
+                      className="tilt relative w-[250px] h-[340px] flex-none rounded-[16px] bg-[#1E1530] p-[7px] shadow-[0_16px_30px_rgba(61,44,74,0.28)]"
+                      style={{ '--r': '-4deg' } as CSSProperties}
+                    >
+                      <img
+                        src={`${IMG_BASE}/cover-aa.webp`}
+                        alt="The Awkward Age eBook on a tablet"
+                        className="w-full h-full object-cover rounded-[10px] block"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-[7px] rounded-[10px]"
+                        style={{
+                          background: 'linear-gradient(125deg, rgba(255,255,255,.18), rgba(255,255,255,0) 40%)',
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* eBook + HerNext Course Combo */}
+                  <div
+                    className={`absolute inset-0 flex items-center justify-center transition-all duration-500 ease-out ${
+                      opt === 1
+                        ? 'opacity-100 scale-100 translate-y-0'
+                        : 'opacity-0 scale-95 translate-y-2 pointer-events-none'
+                    }`}
+                    aria-hidden={opt !== 1}
                   >
                     <img
-                      src={`${IMG_BASE}/cover-aa.webp`}
-                      alt="The Awkward Age eBook on a tablet"
-                      className="w-full h-full object-cover rounded-[10px] block"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-[7px] rounded-[10px]"
-                      style={{
-                        background: 'linear-gradient(125deg, rgba(255,255,255,.18), rgba(255,255,255,0) 40%)',
-                      }}
+                      src="/Products/ebook+course.png"
+                      alt="The Awkward Age eBook and GirlHood: HerNext course bundle"
+                      className="w-[340px] sm:w-[390px] max-w-full h-auto object-contain drop-shadow-[0_18px_32px_rgba(61,44,74,0.24)]"
                     />
                   </div>
                 </div>

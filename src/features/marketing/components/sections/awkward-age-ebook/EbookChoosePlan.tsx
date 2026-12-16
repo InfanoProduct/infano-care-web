@@ -122,7 +122,7 @@ export function EbookChoosePlan({
         <p className="m-0 text-center text-[15px] text-[#4A3A57]">
           Prefer paper?{' '}
           <Link href="/gigi-the-awkward-age-book" className="font-extrabold">
-            See the printed book
+            See the paperback book
           </Link>{' '}
           · ships in 6–7 days.
         </p>

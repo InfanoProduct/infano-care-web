@@ -151,7 +151,7 @@ export function HerContinueHero() {
     const key: ProductKey = f.has('book') ? 'book' : 'wb';
     cards.push({
       key,
-      kicker: awaiting ? 'ON ITS WAY' : 'PRINTED EDITION',
+      kicker: awaiting ? 'ON ITS WAY' : 'PAPERBACK EDITION',
       title: PRODUCTS[key].name,
       sub: awaiting ? 'Parcel arriving soon · sneak peek ready' : 'Tick chapters as you read',
       mins: awaiting ? 'Arriving soon' : 'In your space',

@@ -201,7 +201,7 @@ export default function ProductForm({ productId }: ProductFormProps) {
             {productId ? 'Edit Product' : 'Add New Product'}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Configure course, eBook, print book, workbook, or combo bundle details
+            Configure course, eBook, paperback book, workbook, or combo bundle details
           </p>
         </div>
         <div className="flex items-center gap-3">

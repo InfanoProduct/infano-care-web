@@ -141,7 +141,7 @@ export function PurchaseSheet() {
           <div className="flex flex-col items-center gap-3 text-center">
             <span className="grid h-16 w-16 place-items-center rounded-full bg-mint text-mint-ink"><Icon d={ICONS.check} size={30} width={3} /></span>
             <h2 className="h-display text-2xl">{print ? 'Order placed!' : `It’s in ${f.kid.name}’s space now`}</h2>
-            <p className="text-muted">{print ? 'Printed books ship in 6–7 days. Track them under Orders & billing.' : 'She’ll see it the next time she opens her garden.'}</p>
+            <p className="text-muted">{print ? 'Paperback books ship in 6–7 days. Track them under Orders & billing.' : 'She’ll see it the next time she opens her garden.'}</p>
             <div className="flex gap-2">
               <button type="button" className="btn-ghost" onClick={f.closePurchase}>Close</button>
               {!print && <Link href={missing.includes('course') ? '/dashboard/journey' : '/dashboard/reading-space'} className="btn" onClick={f.closePurchase}>Open her space</Link>}

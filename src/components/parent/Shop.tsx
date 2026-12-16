@@ -146,7 +146,7 @@ export function Shop() {
                         className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-black"
                         style={{ background: p.bg, color: p.ink }}
                       >
-                        {p.kind === 'print' ? 'PRINTED' : 'DIGITAL'}
+                        {p.kind === 'print' ? 'PAPERBACK' : 'DIGITAL'}
                       </span>
                       {k === 'bubble' && (
                         <span className="inline-block rounded-full bg-rose px-2.5 py-0.5 text-[11px] font-black text-white">
@@ -187,7 +187,7 @@ export function Shop() {
       </div>
 
       <p className="text-center text-xs text-muted2">
-        Prices are final, in ₹. Free delivery over ₹999. Digital: 7-day refund. Paperback: return unopened within 7 days.
+        Prices are final, in ₹. Free delivery over ₹599. Digital: 7-day refund. Paperback: return unopened within 7 days.
       </p>
     </div>
   );

@@ -54,7 +54,7 @@ export function ParentsProductCard({
       ? 'Expected price · reserve free'
       : item.sep
         ? `Separately ${formatInr(item.sep)} · you save ${formatInr(item.sep - item.price)}`
-        : 'Free shipping over ₹999';
+        : 'Free shipping over ₹599';
 
   const hasImg = Boolean(item.covers && item.covers.length > 0);
   const showRibbon = Boolean(item.ribbon && !noRibbon);

@@ -6,7 +6,7 @@ import { EXPERTS_LIST } from './home-data';
 
 export function HomeChapterThreeBentoSection() {
   const { getPrice } = useShopProducts();
-  const hernextPrice = formatInrLive(getPrice('girlhood-hernext'));
+  const hernextPrice = formatInrLive(getPrice('girlhood-hernext-foundation'));
   const bookPrice = formatInrLive(getPrice('the-awkward-age-book'));
   const ebookPrice = formatInrLive(getPrice('the-awkward-age-ebook'));
   const wbPrice = formatInrLive(getPrice('the-awkward-age-workbook'));
@@ -36,7 +36,7 @@ export function HomeChapterThreeBentoSection() {
             style={{ background: 'linear-gradient(150deg, #FBD3DC, #F4A3B4)' }}
           >
             <span className="relative z-10 self-start bg-white text-[#A8365A] rounded-full px-3 py-[3px] text-[12px] font-black tracking-[0.08em]">
-              EXPERT-LED COURSE · GIRLS 10–14
+              {hernextPrice ? `EXPERT-LED COURSE · ${hernextPrice}` : 'EXPERT-LED COURSE · GIRLS 10–14'}
             </span>
             <strong className="relative z-10 font-fraunces text-[30px] leading-[1.05] max-w-[340px]">
               GirlHood: HerNext

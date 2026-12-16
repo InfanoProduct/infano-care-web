@@ -28,14 +28,16 @@ export function MarketingNavbar() {
   const liveNavSubtitles: Record<string, string> = (() => {
     const book = getPrice('the-awkward-age-book');
     const ebook = getPrice('the-awkward-age-ebook');
-    const course = getPrice('girlhood-hernext');
+    const course = getPrice('girlhood-hernext-foundation');
     const wb = getPrice('the-awkward-age-workbook');
+    const bubble = getPrice('my-body-my-bubble-ebook');
     const growth = getPrice('complete-growth-bundle');
     const map: Record<string, string> = {};
     if (book !== null) map['The Awkward Age book'] = `${formatInrLive(book)} · 230 pages`;
     if (ebook !== null) map['The Awkward Age eBook'] = `${formatInrLive(ebook)} · with activities`;
-    if (course !== null) map['GirlHood: HerNext'] = `Expert-led course · ${formatInrLive(course)}`;
+    if (course !== null) map['GirlHood: HerNext'] = `${formatInrLive(course)} · Expert-led course`;
     if (wb !== null) map['Gigi’s Field Guide'] = `Workbook · ${formatInrLive(wb)}`;
+    if (bubble !== null) map['My Body, My Bubble eBook'] = `${formatInrLive(bubble)} · Ages 6–10`;
     if (growth !== null && book !== null && wb !== null && course !== null) {
       const save = book + wb + course - growth;
       if (save > 0) {

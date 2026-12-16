@@ -164,7 +164,8 @@ export const ShopService = {
   },
 
   async validateCoupon(code: string, items: { bookId: string; quantity: number; price: number }[]): Promise<{ coupon: any, discountAmount: number }> {
-    return apiClient.post('/shop/coupons/validate', { code, items });
+    const amount = items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0);
+    return apiClient.post('/shop/coupons/validate', { code, amount, items });
   },
 
   async createOrder(data: CreateOrderRequest): Promise<OrderResponse> {

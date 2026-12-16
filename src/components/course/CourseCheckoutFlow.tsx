@@ -83,7 +83,7 @@ const PLANS: Record<PlanKey, PlanConfig> = {
       "Everything in the course",
       "Gigi: The Awkward Age book + Activity Field Guide & Workbook, delivered home",
       "Read the book, then play the lessons: one story, two ways",
-      "Course unlocks today; book + workbook ship in 3–5 days",
+      "Course unlocks today; book + workbook ship across India in 6–7 days",
       "Lifetime access"
     ],
     lines: [
@@ -828,7 +828,7 @@ export default function CourseCheckoutFlow() {
                   <div>
                     <strong className="block text-sm sm:text-base font-bold">Your Gigi book + workbook are on their way</strong>
                     <span className="text-xs sm:text-sm text-[#5E4B6B] block">
-                      Ships in 3–5 days to: {paidOrderDetails?.shippingAddress || cityState || "your address"}
+                      Ships across India in 6–7 days to: {paidOrderDetails?.shippingAddress || cityState || "your address"}
                     </span>
                   </div>
                 </div>
@@ -1421,7 +1421,7 @@ export default function CourseCheckoutFlow() {
 
                       {pincodeValid && (
                         <p className="text-xs font-bold text-[#2F7F62] hn-pop">
-                          ✓ Delivery available. Ships in 3–5 working days; course access unlocks instantly.
+                          ✓ Delivery available. Ships across India in 6–7 days; course access unlocks instantly.
                         </p>
                       )}
                       {pincodeErr && <p className="text-xs font-bold text-[#A8365A] hn-pop">{pincodeErr}</p>}

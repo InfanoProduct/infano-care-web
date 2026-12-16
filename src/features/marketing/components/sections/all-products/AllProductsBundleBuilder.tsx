@@ -84,7 +84,7 @@ export function AllProductsBundleBuilder({
   }
 
   if (bundlePicks['aa-book'] && bundlePicks['aa-ebook']) {
-    tip = 'You’ve picked the same book in print and as an eBook. One is usually enough.';
+    tip = 'You’ve picked the same book in paperback and as an eBook. One is usually enough.';
   }
 
   const isDigitalOnly = dig.length > 0 && phys.length === 0;
@@ -135,7 +135,7 @@ export function AllProductsBundleBuilder({
             <div className="max-w-[760px]">
               <div className="hand text-[28px] text-[#C2456A]">Build your own</div>
               <h2 className="mt-0.5 mb-2.5 font-black text-[clamp(30px,4cqi,46px)] leading-[1.1] text-[#3D2C4A]">
-                Mix print and digital
+                Mix paperback and digital
               </h2>
               <p className="m-0 text-[18px] text-[#5E4B6B]">
                 Tick what you want. We’ll total it and apply combo savings automatically.
@@ -201,7 +201,7 @@ export function AllProductsBundleBuilder({
             </div>
 
             <span className="text-[13px] text-[#6E5B7A]">
-              My Body, My Bubble print set is coming soon, so it isn’t in the builder yet.
+              My Body, My Bubble paperback set is coming soon, so it isn’t in the builder yet.
             </span>
           </div>
 

@@ -64,11 +64,7 @@ export const PARENT_CATALOG: Record<string, ParentCatalogItem> = {
   'gigi-hernext': {
     id: 'gigi-hernext',
     backendSlug: 'complete-growth-bundle',
-    covers: [
-      { img: `${IMG_BASE}/cover-aa.webp`, kind: 'book' },
-      { img: `${IMG_BASE}/cover-fg.webp`, kind: 'wb' },
-      { img: `${IMG_BASE}/hernext-screen.webp`, kind: 'phone' },
-    ],
+    covers: [{ img: '/Products/book+ebook+course.png', kind: 'land' }],
     title: 'Gigi set + GirlHood: HerNext',
     sub: 'Book, workbook and the online course',
     cover: 'Gigi + HerNext',
@@ -89,10 +85,7 @@ export const PARENT_CATALOG: Record<string, ParentCatalogItem> = {
   'gigi-set': {
     id: 'gigi-set',
     backendSlug: 'print-reader-bundle',
-    covers: [
-      { img: `${IMG_BASE}/cover-aa.webp`, kind: 'book' },
-      { img: `${IMG_BASE}/cover-fg.webp`, kind: 'wb' },
-    ],
+    covers: [{ img: '/Products/book+workbook.png', kind: 'land' }],
     title: 'Gigi: The Awkward Age + Gigi Field Guide',
     sub: 'Awkward Age Starter Set · ages 10–14',
     cover: 'Gigi',
@@ -150,10 +143,7 @@ export const PARENT_CATALOG: Record<string, ParentCatalogItem> = {
   'bday-gigi': {
     id: 'bday-gigi',
     backendSlug: 'print-reader-bundle',
-    covers: [
-      { img: `${IMG_BASE}/cover-aa.webp`, kind: 'book' },
-      { img: `${IMG_BASE}/cover-fg.webp`, kind: 'wb' },
-    ],
+    covers: [{ img: '/Products/book+workbook.png', kind: 'land' }],
     title: 'Birthday Stage Gift · The Awkward Age',
     sub: 'For girls turning 10 to 14',
     cover: 'Welcome to 10',
@@ -561,12 +551,12 @@ export const FALLBACK_STAGE_PRODUCTS = [
     slug: 'print-reader-bundle',
     title: 'Paperback Reader Bundle',
     subtitle: 'Book + Field Guide Workbook · Ages 10–14',
-    description: 'The Awkward Age print book paired with the Field Guide workbook.',
+    description: 'The Awkward Age paperback book paired with the Field Guide workbook.',
     type: 'COMBO' as const,
     format: 'PHYSICAL' as const,
     price: 649,
     mrp: 698,
-    imageUrl: `${IMG_BASE}/gigi-book.jpg`,
+    imageUrl: '/Products/book+workbook.png',
     landingPageUrl: '/gigi-the-awkward-age-book',
     bundleItems: [
       { slug: 'the-awkward-age-book', title: 'The Awkward Age', type: 'BOOK' as const, format: 'PHYSICAL' as const },

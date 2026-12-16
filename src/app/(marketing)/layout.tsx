@@ -27,7 +27,7 @@ export default function MarketingLayout({
   const isSchoolLanding = cleanPathname === "/schools" || cleanPathname.startsWith("/schools/");
 
   // Portal routes where the website main navbar, footer, and top padding must be hidden
-  const isPortal = isDashboard || isLogin || isOnboarding || isProgramDetail || isCoursePage || isPurchaseSuccess;
+  const isPortal = isDashboard || isLogin || isOnboarding || isProgramDetail || isPurchaseSuccess;
 
   const hideWidgets =
     cleanPathname.startsWith("/checkout") ||

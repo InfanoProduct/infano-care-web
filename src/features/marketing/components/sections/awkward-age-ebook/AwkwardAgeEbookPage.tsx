@@ -27,7 +27,7 @@ export function AwkwardAgeEbookPage() {
   const { getPrice } = useShopProducts();
 
   const ebookPrice = getPrice('the-awkward-age-ebook');
-  const coursePrice = getPrice('girlhood-hernext');
+  const coursePrice = getPrice('girlhood-hernext-foundation');
   const bundlePrice = getPrice('digital-starter-bundle');
 
   const handleAnswerMyth = (choice: 'myth' | 'fact') => {

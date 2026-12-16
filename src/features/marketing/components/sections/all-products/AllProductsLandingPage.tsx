@@ -89,6 +89,7 @@ export function AllProductsLandingPage() {
         title: live.title,
         sub: live.subtitle || template.sub,
         price: live.price,
+        img: live.imageUrl || template.img,
       };
     });
 
@@ -191,6 +192,7 @@ export function AllProductsLandingPage() {
                 ? 'PHYSICAL'
                 : 'HYBRID',
           price: fallbackCombo.price,
+          imageUrl: fallbackCombo.img,
           quantity: 1,
         },
         1

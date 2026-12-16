@@ -45,6 +45,7 @@ export interface ProductItem {
 export interface ComboItem {
   id: string;
   slug: string;
+  img: string;
   title: string;
   sub: string;
   items: string[];
@@ -107,8 +108,8 @@ export const PRODUCTS: ProductItem[] = [
       ['globe', 'English edition'],
     ],
     look: [
-      ['What she gets', 'The full book in print, to keep on her shelf and read alone or with you.'],
-      ['Format', 'Paperback · English · ships in 4–7 days · cash on delivery.'],
+      ['What she gets', 'The full book in paperback, to keep on her shelf and read alone or with you.'],
+      ['Format', 'Paperback · English · ships across India in 6–7 days · cash on delivery.'],
       ['Pairs with', 'The Awkward Age Workbook in our Paperback Reader Bundle.'],
     ],
   },
@@ -186,7 +187,7 @@ export const PRODUCTS: ProductItem[] = [
     ],
     look: [
       ['What she gets', 'Pages she writes, draws and sticks in, so the book becomes hers.'],
-      ['Format', 'Printed workbook · ships in 4–7 days.'],
+      ['Format', 'Paperback workbook · ships across India in 6–7 days.'],
       ['Pairs with', 'The Awkward Age Book in our Paperback Reader Bundle.'],
     ],
   },
@@ -196,6 +197,7 @@ export const COMBOS: ComboItem[] = [
   {
     id: 'aa-trio',
     slug: 'complete-growth-bundle',
+    img: '/Products/book+ebook+course.png',
     title: 'Complete Growth Bundle',
     sub: 'The Awkward Age Book + Workbook + Girlhood: HerNext (Foundation)',
     items: ['aa-book', 'aa-wb', 'hernext'],
@@ -208,6 +210,7 @@ export const COMBOS: ComboItem[] = [
   {
     id: 'aa-set',
     slug: 'print-reader-bundle',
+    img: '/Products/book+workbook.png',
     title: 'Paperback Reader Bundle',
     sub: 'The Awkward Age Book + The Awkward Age Workbook',
     items: ['aa-book', 'aa-wb'],
@@ -219,6 +222,7 @@ export const COMBOS: ComboItem[] = [
   {
     id: 'digital-starter',
     slug: 'digital-starter-bundle',
+    img: '/Products/ebook+course.png',
     title: 'Digital Starter Bundle',
     sub: 'The Awkward Age eBook + Girlhood: HerNext (Foundation)',
     items: ['aa-ebook', 'hernext'],
@@ -328,7 +332,7 @@ export const COMPARISON_ROWS = [
 export const USE_CASES = [
   {
     img: '/book-aa-template/img/aa-reading.webp',
-    alt: 'Girl curled up with the printed book and workbook',
+    alt: 'Girl curled up with the paperback book and workbook',
     bg: '#FFF4C7',
     objPos: 'center',
     icon: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM19 19v2H6',
@@ -410,10 +414,10 @@ export const ALL_PRODUCTS_FAQS = [
   },
   {
     q: 'Can I pay cash on delivery?',
-    a: 'For printed books, yes (up to ₹2,000, ₹49 fee). eBooks and the course need online payment so they can open instantly.',
+    a: 'For paperback books, yes (up to ₹2,000, ₹49 fee). eBooks and the course need online payment so they can open instantly.',
   },
   {
-    q: 'When will the printed Bubble set arrive?',
+    q: 'When will the paperback Bubble set arrive?',
     a: 'It’s coming soon. Reserve it free and we’ll WhatsApp you before it ships. The eBook is ready today.',
   },
   {

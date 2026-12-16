@@ -22,7 +22,7 @@ const PARENT_FAQ = [
   },
   {
     topic: 'book',
-    q: 'When does the printed book arrive?',
+    q: 'When does the paperback book arrive?',
     a: 'Within 6–7 days in plain packaging. Track it under Track the book.',
   },
   {

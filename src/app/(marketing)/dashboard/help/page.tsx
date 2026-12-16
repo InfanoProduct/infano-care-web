@@ -47,7 +47,7 @@ const FAQS: Array<{ topic: string; q: string; a: string }> = [
   {
     topic: "book",
     q: "When will the Gigi book arrive?",
-    a: "Usually 3 to 5 working days after you order. Track it from Orders or your Parent space.",
+    a: "Usually 6–7 days across India after you order. Track it from Orders or your Parent space.",
   },
   {
     topic: "book",

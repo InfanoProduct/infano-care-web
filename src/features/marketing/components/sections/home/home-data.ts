@@ -187,7 +187,7 @@ export const JOURNEY_STAGES: JourneyStage[] = [
         title: 'GirlHood: HerNext',
         subtitle: 'Expert-led video course',
         href: '/course/girlhood-hernext',
-        slug: 'girlhood-hernext',
+        slug: 'girlhood-hernext-foundation',
       },
     ],
   },

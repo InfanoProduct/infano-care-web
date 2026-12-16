@@ -44,7 +44,7 @@ interface AllProductsCatalogProps {
 
 const FORMAT_TABS: [FormatKey, string][] = [
   ['all', 'Everything'],
-  ['print', 'Printed books'],
+  ['print', 'Paperback books'],
   ['ebook', 'eBooks'],
   ['course', 'Courses'],
   ['combo', 'Combos'],
@@ -596,7 +596,7 @@ export function AllProductsCatalog({
                               : p.note ||
                                 (digital
                                   ? 'One-time price · yours to keep'
-                                  : 'Free shipping over ₹999')}
+                                  : 'Free shipping over ₹599')}
                           </span>
                         </div>
 
@@ -701,44 +701,13 @@ export function AllProductsCatalog({
                         </span>
                       )}
 
-                      <div className="flex gap-[18px] items-center pr-[100px] flex-wrap">
-                        <div className="flex items-end pl-[14px]">
-                          {combo.items.map((itemId, idx) => {
-                            const item = byId[itemId];
-                            const isPhone = item.kind === 'course';
-                            const rot = ['-7deg', '3deg', '9deg'][idx] || '0deg';
-                            return (
-                              <div
-                                key={item.id}
-                                className="tilt -ml-4 relative flex-none overflow-hidden bg-[#1E1530] shadow-[0_12px_22px_rgba(61,44,74,0.25)]"
-                                style={
-                                  {
-                                    '--r': rot,
-                                    width: isPhone ? '58px' : '84px',
-                                    height: isPhone ? '112px' : item.kind === 'wb' ? '108px' : '116px',
-                                    borderRadius: isPhone ? '14px' : '2px 5px 5px 2px',
-                                    padding: isPhone ? '4px' : '0',
-                                  } as CSSProperties
-                                }
-                              >
-                                <img
-                                  src={item.img}
-                                  alt={item.title}
-                                  className="w-full h-full object-cover object-top block"
-                                  style={{ borderRadius: isPhone ? '10px' : '0' }}
-                                />
-                                <span
-                                  aria-hidden="true"
-                                  className="absolute inset-0"
-                                  style={{
-                                    background: isPhone
-                                      ? 'transparent'
-                                      : 'linear-gradient(90deg, rgba(0,0,0,.28) 0, rgba(255,255,255,.25) 3%, rgba(0,0,0,.1) 6%, rgba(0,0,0,0) 11%)',
-                                  }}
-                                />
-                              </div>
-                            );
-                          })}
+                      <div className="flex gap-4 items-center pr-[96px] flex-wrap">
+                        <div className="shrink-0 w-[230px] sm:w-[250px] h-[165px] flex items-center justify-center">
+                          <img
+                            src={combo.img}
+                            alt={combo.title}
+                            className="w-full h-full object-contain scale-110 drop-shadow-[0_12px_20px_rgba(61,44,74,0.2)]"
+                          />
                         </div>
 
                         <div className="flex flex-col gap-1">

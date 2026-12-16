@@ -426,7 +426,7 @@ export function ContactClient() {
                       >
                         <option value="GENERAL">General / Not Sure</option>
                         <option value="DIGITAL">Digital (Video Course / eBook)</option>
-                        <option value="PHYSICAL">Physical (Printed Book)</option>
+                        <option value="PHYSICAL">Physical (Paperback Book)</option>
                       </select>
                     </div>
                     <div className="space-y-2">

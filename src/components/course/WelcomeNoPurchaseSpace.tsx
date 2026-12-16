@@ -105,7 +105,7 @@ const FALLBACK_DIGITAL_PRODUCTS: Product[] = [
     format: "DIGITAL",
     price: 699,
     mrp: 798,
-    imageUrl: "/all-products-template/img/hernext-screen.webp",
+    imageUrl: "/Products/ebook+course.png",
     stock: 99999,
     isActive: true,
     bundleItems: [
@@ -128,7 +128,7 @@ const FALLBACK_DIGITAL_PRODUCTS: Product[] = [
     format: "HYBRID",
     price: 1099,
     mrp: 1347,
-    imageUrl: "/all-products-template/img/cover-aa.webp",
+    imageUrl: "/Products/book+ebook+course.png",
     stock: 500,
     isActive: true,
     bundleItems: [
@@ -137,7 +137,7 @@ const FALLBACK_DIGITAL_PRODUCTS: Product[] = [
       { slug: "girlhood-hernext-foundation", title: "Girlhood: HerNext (Foundation)", type: "COURSE", format: "DIGITAL" },
     ],
     highlights: [
-      "Course unlocks today; print items ship in 4–7 days",
+      "Course unlocks today; paperback items ship across India in 6–7 days",
       "Save ₹248 compared to buying separately",
     ],
   },

@@ -520,6 +520,25 @@ function UnifiedCheckoutContent() {
 
   const totalAmount = Math.max(0, subtotal - discountAmount + deliveryCharge);
 
+  // Recalculate discount whenever cart subtotal changes while a coupon is applied
+  useEffect(() => {
+    if (!appliedCoupon) return;
+    if (appliedCoupon.minOrderAmount && subtotal < appliedCoupon.minOrderAmount) {
+      setDiscountAmount(0);
+      setCouponError(`Minimum order amount for ${appliedCoupon.code} is ₹${appliedCoupon.minOrderAmount}`);
+      setAppliedCoupon(null);
+      return;
+    }
+    const rawDiscount =
+      appliedCoupon.type === 'PERCENTAGE'
+        ? Math.min(
+            (subtotal * appliedCoupon.value) / 100,
+            appliedCoupon.maxDiscount ?? Infinity
+          )
+        : Math.min(appliedCoupon.value, subtotal);
+    setDiscountAmount(Math.max(0, Math.round(rawDiscount)));
+  }, [subtotal, appliedCoupon]);
+
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) return;
     setValidatingCoupon(true);

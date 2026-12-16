@@ -52,7 +52,7 @@ export function ParentsSubNav({ active }: ParentsSubNavProps) {
       }`}
     >
       <div className="bg-[#2E2240] text-white text-[13px] sm:text-[14px] font-bold text-center py-2 px-4">
-        Free shipping over ₹999 · Discreet packaging · Cash on delivery · UPI
+        Free shipping over ₹599 · Discreet packaging · Cash on delivery · UPI
       </div>
 
       <header className="bg-[#FFFAF6]/95 backdrop-blur-md border-b border-[#F1E4E8] shadow-[0_10px_30px_-16px_rgba(46,34,64,0.18)]">

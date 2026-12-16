@@ -28,13 +28,18 @@ export function useShopProducts() {
     return map;
   }, [products]);
 
-  const getProduct = (slug: string): Product | null => bySlug[slug] ?? null;
+  const SLUG_ALIASES: Record<string, string> = {
+    'girlhood-hernext': 'girlhood-hernext-foundation',
+  };
+
+  const getProduct = (slug: string): Product | null =>
+    bySlug[slug] ?? (SLUG_ALIASES[slug] ? bySlug[SLUG_ALIASES[slug]] : undefined) ?? null;
   const getPrice = (slug: string): number | null => {
-    const p = bySlug[slug];
+    const p = getProduct(slug);
     return typeof p?.price === 'number' && Number.isFinite(p.price) ? p.price : null;
   };
   const getMrp = (slug: string): number | null => {
-    const p = bySlug[slug];
+    const p = getProduct(slug);
     return typeof p?.mrp === 'number' && Number.isFinite(p.mrp) ? p.mrp : null;
   };
 

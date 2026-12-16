@@ -17,15 +17,18 @@ import {
 import { ShopService, Product } from "@/services/shop.service";
 import { useCartStore, formatProductBadgeLabel } from "@/store/cart-store";
 import { useRegion } from "@/hooks/use-region";
+import { useShopProducts } from "@/hooks/use-shop-products";
 
 export function ProductDetailClient({ slug }: { slug: string }) {
   const router = useRouter();
   const { addItem, openCart } = useCartStore();
   const { getLocalizedLink } = useRegion();
+  const { getProduct } = useShopProducts();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFoundError, setNotFoundError] = useState(false);
+  const [pairWithBook, setPairWithBook] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -85,13 +88,22 @@ export function ProductDetailClient({ slug }: { slug: string }) {
   const highlights = Array.isArray(product.highlights) ? product.highlights : [];
   const bundleItems = Array.isArray(product.bundleItems) ? product.bundleItems : [];
 
+  const isWorkbook = product.slug === "the-awkward-age-workbook";
+  const bookProduct = isWorkbook ? getProduct("the-awkward-age-book") : null;
+  const printBundleProduct = isWorkbook ? getProduct("print-reader-bundle") : null;
+  const bundlePrice = printBundleProduct?.price ?? 799;
+  const bookPrice = bookProduct?.price ?? 499;
+  const pairAddonPrice = Math.max(0, bundlePrice - product.price);
+  const pairSavings = Math.max(0, product.price + bookPrice - bundlePrice);
+  const activeProduct = isWorkbook && pairWithBook && printBundleProduct ? printBundleProduct : product;
+
   const handleAddToCart = () => {
-    addItem(product, 1);
+    addItem(activeProduct, 1);
     openCart();
   };
 
   const handleBuyNow = () => {
-    addItem(product, 1);
+    addItem(activeProduct, 1);
     router.push(getLocalizedLink("/checkout"));
   };
 
@@ -204,12 +216,12 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                 ) : isHybrid ? (
                   <>
                     <Sparkles className="w-4 h-4 shrink-0" />
-                    <span>Course unlocks immediately; printed books ship in 4–7 days.</span>
+                    <span>Course unlocks immediately; paperback books ship across India in 6–7 days.</span>
                   </>
                 ) : (
                   <>
                     <Truck className="w-4 h-4 shrink-0" />
-                    <span>Ships across India in 4–7 days · Cash on Delivery available.</span>
+                    <span>Ships across India in 6–7 days · Cash on Delivery available.</span>
                   </>
                 )}
               </div>
@@ -251,6 +263,53 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                   ))}
                 </ul>
               )}
+
+              {/* Pair Book + Workbook Checkbox Option */}
+              {isWorkbook && (
+                <label
+                  className={`mt-6 flex items-center gap-3.5 p-4 rounded-2xl border-2 cursor-pointer transition-all ${
+                    pairWithBook
+                      ? "bg-[#FDF2F5] border-[#C2456A] shadow-sm"
+                      : "bg-[#FFFAF6] border-[#E6DCE4] hover:border-[#C2456A]/50"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={pairWithBook}
+                    onChange={(e) => setPairWithBook(e.target.checked)}
+                    className="w-5 h-5 accent-[#C2456A] rounded cursor-pointer shrink-0"
+                  />
+                  <img
+                    src={printBundleProduct?.imageUrl || "/Products/book+workbook.png"}
+                    alt="Book + Workbook Paperback Reader Bundle"
+                    className="w-14 h-12 object-contain shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-extrabold text-[#2D1E36]">
+                        Pair with The Awkward Age Book
+                      </span>
+                      {pairSavings > 0 && (
+                        <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#EAF7F1] text-[#24735A]">
+                          Save ₹{pairSavings.toLocaleString("en-IN")}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#6B5B7B] mt-0.5">
+                      Get the Paperback Reader Bundle (Book + Workbook) together for ₹
+                      {bundlePrice.toLocaleString("en-IN")}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-sm font-black text-[#C2456A]">
+                      +₹{pairAddonPrice.toLocaleString("en-IN")}
+                    </div>
+                    <div className="text-[11px] text-[#9E8DA8] line-through font-semibold">
+                      ₹{bookPrice.toLocaleString("en-IN")}
+                    </div>
+                  </div>
+                </label>
+              )}
             </div>
 
             {/* Action Buttons */}
@@ -260,13 +319,16 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                 className="flex-1 py-3.5 px-6 rounded-full border-2 border-[#C2456A] text-[#C2456A] hover:bg-[#FDEFF0] font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span>Add to Cart</span>
+                <span>{pairWithBook ? "Add Bundle to Cart" : "Add to Cart"}</span>
               </button>
               <button
                 onClick={handleBuyNow}
                 className="flex-1 py-3.5 px-6 rounded-full bg-[#C2456A] hover:bg-[#a83658] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-[#C2456A]/20 transition-all cursor-pointer"
               >
-                <span>Buy Now · ₹{product.price.toLocaleString("en-IN")}</span>
+                <span>
+                  Buy Now · ₹
+                  {(isWorkbook && pairWithBook ? bundlePrice : product.price).toLocaleString("en-IN")}
+                </span>
               </button>
             </div>
           </div>

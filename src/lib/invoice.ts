@@ -30,8 +30,8 @@ const common = { placeOfSupply: 'Karnataka (29)', method: 'UPI via Razorpay', le
 export const SAMPLE_INVOICES: Record<'full' | 'upgrade' | 'ebook', Invoice> = {
   full: { ...common, number: 'INF/26-27/000482', date: '3 Nov 2026', orderId: 'HN-2611-48213', paymentId: 'pay_P9xK2mQ7vT41aZ', paidAt: '3 Nov 2026, 7:42 pm',
     shipTo: { heading: 'SHIP TO', name: 'Priya Sharma', line1: 'Flat 4B, [Area], [City], Karnataka 5600XX', line2: 'Courier: [Delhivery] · AWB [1489 2207 1163] · plain packaging' },
-    lines: [{ name: 'The Awkward Age book', description: 'Printed book, 230 pages · paperback', hsnSac: '4901 [CONFIRM]', qty: 1, rate: 499 },
-      { name: 'Gigi’s Field Guide', description: 'Printed activity workbook, 90 pages', hsnSac: '4903 [CONFIRM]', qty: 1, rate: 349 },
+    lines: [{ name: 'The Awkward Age book', description: 'Paperback book, 230 pages', hsnSac: '4901 [CONFIRM]', qty: 1, rate: 499 },
+      { name: 'Gigi’s Field Guide', description: 'Paperback activity workbook, 90 pages', hsnSac: '4903 [CONFIRM]', qty: 1, rate: 349 },
       { name: 'GirlHood: HerNext course', description: 'Online course · 15 video lessons · lifetime access for Meera', hsnSac: '999293 [CONFIRM]', qty: 1, rate: 499 }],
     bundle: { name: 'The Awkward Age complete bundle', price: 1099 }, shipping: 0 },
   upgrade: { ...common, number: 'INF/26-27/000517', date: '12 Nov 2026', orderId: 'HN-2611-50077', paymentId: 'pay_PA1c8wYt3Lh09Q', paidAt: '12 Nov 2026, 7:42 pm', shipTo: DIGITAL,

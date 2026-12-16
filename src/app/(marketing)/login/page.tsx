@@ -53,6 +53,12 @@ function LoginFormContent() {
       return;
     }
 
+    const hasLearners = Boolean(account.learners && account.learners.length > 0);
+    if (!hasLearners) {
+      router.replace('/dashboard/parent');
+      return;
+    }
+
     try {
       const access = await ParentSpaceService.getDashboardAccess();
       if (!access.hasCourse && !access.hasDigital) {
@@ -60,12 +66,7 @@ function LoginFormContent() {
         return;
       }
 
-      const hasLearners = Boolean(account.learners && account.learners.length > 0);
-      if ((!account.isOnboardingCompleted && !account.onboardingCompletedAt) || !hasLearners) {
-        router.replace('/onboarding');
-      } else {
-        router.replace('/dashboard/picker');
-      }
+      router.replace('/dashboard/picker');
     } catch (error) {
       console.error('Unable to check course access after login:', error);
       toast.error('We couldn’t check your access. You can continue to your dashboard.');

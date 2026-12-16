@@ -48,7 +48,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
           { title: 'The Awkward Age eBook', subtitle: 'Interactive eBook', href: '/gigi-the-awkward-age-ebook' },
           { title: 'GirlHood: HerNext', subtitle: 'Expert-led course', href: '/course/girlhood-hernext' },
           { title: 'Gigi’s Field Guide', subtitle: '90-page workbook', href: '/all-products' },
-          { title: 'My Body, My Bubble', subtitle: 'Ages 6–10', href: '/my-body-my-bubble' },
+          { title: 'My Body, My Bubble eBook', subtitle: 'Ages 6–10', href: '/my-body-my-bubble' },
         ],
       },
       {

@@ -39,7 +39,7 @@ export function AllProductsComparison() {
             Not sure which format? Here’s the difference.
           </h2>
           <p className="m-0 text-[18px] text-[#5E4B6B]">
-            All three are written for girls 10 to 14 and reviewed by our experts. Many families start with print and add the course.
+            All three are written for girls 10 to 14 and reviewed by our experts. Many families start with paperback and add the course.
           </p>
         </div>
 

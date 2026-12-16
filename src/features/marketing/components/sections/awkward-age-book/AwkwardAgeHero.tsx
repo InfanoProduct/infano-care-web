@@ -47,10 +47,6 @@ export function AwkwardAgeHero({
 
   return (
     <>
-      <div className="bg-[#2E2240] text-white text-[14px] font-bold text-center py-2 px-4">
-        Free shipping over ₹999 · Discreet packaging · Cash on delivery · UPI
-      </div>
-
       <section className="relative overflow-hidden bg-[#FFFAF6] py-9">
         {/* Decorative floating shapes */}
         <svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" className="absolute left-[21%] top-[55%] opacity-55">
@@ -88,62 +84,62 @@ export function AwkwardAgeHero({
 
           <div className="flex flex-wrap gap-12 items-center">
             {/* Left Arch Hero Visual */}
-            <div className="flex-[1_1_440px] flex justify-center">
-              <div className="relative w-full max-w-[480px] h-[600px]">
+            <div className="flex-[1_1_440px] flex justify-center w-full overflow-hidden sm:overflow-visible">
+              <div className="relative w-full max-w-[480px] h-[430px] sm:h-[600px]">
                 <div
                   aria-hidden="true"
-                  className="absolute left-0 right-0 bottom-0 h-[480px] rounded-[240px_240px_40px_40px] overflow-hidden"
+                  className="absolute left-0 right-0 bottom-0 h-[340px] sm:h-[480px] rounded-[240px_240px_40px_40px] overflow-hidden"
                   style={{ background: 'linear-gradient(170deg, #FFE3B8 0%, #F7C99A 45%, #F4A3B4 100%)' }}
                 >
-                  <span className="absolute w-[260px] h-[260px] rounded-full border-2 border-dashed border-white/70 left-1/2 top-10 -ml-[130px]" />
-                  <span className="absolute w-[120px] h-[120px] rounded-full bg-white/35 -right-5 bottom-[60px]" />
-                  <span className="absolute w-[80px] h-[80px] rounded-full bg-white/30 left-5 top-[120px]" />
+                  <span className="absolute w-[200px] sm:w-[260px] h-[200px] sm:h-[260px] rounded-full border-2 border-dashed border-white/70 left-1/2 top-8 sm:top-10 -ml-[100px] sm:-ml-[130px]" />
+                  <span className="absolute w-[90px] sm:w-[120px] h-[90px] sm:h-[120px] rounded-full bg-white/35 -right-5 bottom-[50px] sm:bottom-[60px]" />
+                  <span className="absolute w-[64px] sm:w-[80px] h-[64px] sm:h-[80px] rounded-full bg-white/30 left-4 sm:left-5 top-[90px] sm:top-[120px]" />
                 </div>
 
                 <img
                   src="/img/awkward-age-printed-hero.png"
                   alt="A smiling schoolgirl holding The Awkward Age book and Gigi's Field Guide"
-                  className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[560px] w-auto max-w-none block"
+                  className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[390px] sm:h-[560px] w-auto max-w-none block"
                 />
 
                 <span
-                  className="float f2 absolute -left-2.5 top-[150px] bg-white rounded-[16px] py-2.5 px-[14px] shadow-[0_14px_26px_rgba(61,44,74,0.16)] flex gap-2.5 items-center"
-                  style={{ '--r': '-6deg' } as CSSProperties}
+                  className="float f2 absolute left-1 sm:-left-2.5 top-[20px] sm:top-[150px] bg-white rounded-[14px] sm:rounded-[16px] py-2 px-3 sm:py-2.5 sm:px-[14px] shadow-[0_14px_26px_rgba(61,44,74,0.16)] flex gap-2 sm:gap-2.5 items-center z-10"
+                  style={{ '--r': '-4deg' } as CSSProperties}
                 >
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A4385" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A4385" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
                     <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM19 19v2H6" />
                   </svg>
                   <span>
-                    <strong className="block text-[20px] leading-none">230</strong>
-                    <span className="text-[12px] font-bold text-[#6E5B7A]">illustrated pages</span>
+                    <strong className="block text-[16px] sm:text-[20px] leading-none">230</strong>
+                    <span className="text-[11px] sm:text-[12px] font-bold text-[#6E5B7A]">illustrated pages</span>
                   </span>
                 </span>
 
                 <span
-                  className="float f3 absolute -right-[14px] top-[300px] bg-white rounded-[16px] py-2.5 px-[14px] shadow-[0_14px_26px_rgba(61,44,74,0.16)] flex gap-2.5 items-center"
-                  style={{ '--r': '5deg' } as CSSProperties}
+                  className="float f3 absolute right-1 sm:-right-[14px] top-[185px] sm:top-[300px] bg-white rounded-[14px] sm:rounded-[16px] py-2 px-3 sm:py-2.5 sm:px-[14px] shadow-[0_14px_26px_rgba(61,44,74,0.16)] flex gap-2 sm:gap-2.5 items-center z-10"
+                  style={{ '--r': '4deg' } as CSSProperties}
                 >
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9A4A16" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9A4A16" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
                     <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />
                   </svg>
                   <span>
-                    <strong className="block text-[20px] leading-none">9</strong>
-                    <span className="text-[12px] font-bold text-[#6E5B7A]">chapters</span>
+                    <strong className="block text-[16px] sm:text-[20px] leading-none">9</strong>
+                    <span className="text-[11px] sm:text-[12px] font-bold text-[#6E5B7A]">chapters</span>
                   </span>
                 </span>
 
                 <span
-                  className="float absolute left-0 bottom-[34px] bg-[#D4EFE4] text-[#14523E] rounded-full py-2 px-[14px] font-extrabold text-[14px] shadow-[0_10px_20px_rgba(61,44,74,0.12)] inline-flex gap-2 items-center"
-                  style={{ '--r': '-3deg' } as CSSProperties}
+                  className="float absolute left-2 sm:left-0 bottom-[14px] sm:bottom-[34px] bg-[#D4EFE4] text-[#14523E] rounded-full py-1.5 px-3 sm:py-2 sm:px-[14px] font-extrabold text-[12px] sm:text-[14px] shadow-[0_10px_20px_rgba(61,44,74,0.12)] inline-flex gap-1.5 sm:gap-2 items-center z-10"
+                  style={{ '--r': '-2deg' } as CSSProperties}
                 >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14523E" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#14523E" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
                     <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" />
                   </svg>
                   Doctor &amp; counsellor approved
                 </span>
 
                 <span
-                  className="hand absolute right-2.5 top-10 text-[26px] text-[#C2456A] rotate-[8deg]"
+                  className="hand absolute right-2 sm:right-2.5 top-2 sm:top-10 text-[19px] sm:text-[26px] leading-[1.05] text-[#C2456A] rotate-[8deg] z-10"
                   aria-hidden="true"
                 >
                   her new

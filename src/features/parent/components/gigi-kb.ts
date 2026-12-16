@@ -114,7 +114,7 @@ const KB: KBEntry[] = [
     id: 'bookvs',
     keys: ['book or ebook', 'ebook', 'e-book', 'print', 'difference', 'which one'],
     a: [
-      'Both have the same 9 chapters. The printed book (₹499) is for her shelf and ships in 6–7 days. The eBook (₹299) opens instantly on any device and adds tap-to-play activities and badges after every chapter.',
+      'Both have the same 9 chapters. The paperback book (₹499) is for her shelf and ships in 6–7 days. The eBook (₹299) opens instantly on any device and adds tap-to-play activities and badges after every chapter.',
       'Lots of families get the book for reading and the course for doing.',
     ],
     cta: ['Try the eBook demo', '/gigi-the-awkward-age-ebook'],
@@ -153,7 +153,7 @@ const KB: KBEntry[] = [
     id: 'ship',
     keys: ['delivery', 'shipping', 'cod', 'cash on delivery', 'track', 'when will', 'packaging'],
     a: [
-      'Printed books ship across India and usually arrive in 6 to 7 days, in plain, discreet packaging. Cash on delivery works on orders up to ₹2,000, and delivery is free over ₹599.',
+      'Paperback books ship across India and usually arrive in 6 to 7 days, in plain, discreet packaging. Cash on delivery works on orders up to ₹2,000, and delivery is free over ₹599.',
       'eBooks and HerNext open the minute you pay.',
     ],
     cta: ['Shipping policy', '/legal#shipping'],
@@ -172,7 +172,7 @@ const KB: KBEntry[] = [
     id: 'refund',
     keys: ['refund', 'return', 'cancel', 'money back'],
     a: [
-      'Digital items get a full refund within 7 days. Printed items can be cancelled before dispatch, or returned unopened within 7 days of delivery. Damaged? We replace it free.',
+      'Digital items get a full refund within 7 days. Paperback items can be cancelled before dispatch, or returned unopened within 7 days of delivery. Damaged? We replace it free.',
     ],
     cta: ['Refund policy', '/legal#refund'],
     chips: ['Delivery & COD', 'Talk to the team'],

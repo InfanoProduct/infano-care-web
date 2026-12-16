@@ -9,6 +9,7 @@ export function PriorityProfileSetupCard() {
   const f = useFamily();
   const { isAuthenticated, user, learners } = useAuthStore();
   const hasLearnerProfile = learners.length > 0 || f.learners.length > 0;
+  const hasOwnedProducts = Object.keys(f.owned).length > 0;
 
   if (!isAuthenticated || !user || hasLearnerProfile) {
     return null;
@@ -21,13 +22,15 @@ export function PriorityProfileSetupCard() {
     >
       <div className="flex flex-col gap-1.5">
         <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-rose px-3 py-1 text-[11px] font-extrabold uppercase tracking-[.08em] text-white">
-          Priority · 2 min setup
+          {hasOwnedProducts ? 'Purchase ready · 2 min setup' : 'Priority · 2 min setup'}
         </span>
         <h2 className="text-xl font-extrabold text-ink lg:text-[22px]">
-          Set up your daughter’s profile
+          {hasOwnedProducts ? 'Set up your daughter’s profile to unlock her access' : 'Set up your daughter’s profile'}
         </h2>
         <p className="max-w-xl text-sm text-muted-plum">
-          Add her name, age stage, and your Parent PIN so her garden, free Lesson 1.1 preview, and progress tracking are personalized for her.
+          {hasOwnedProducts
+            ? 'Your purchase is confirmed. Add her name, age stage, and your Parent PIN to open her learning space.'
+            : 'Add her name, age stage, and your Parent PIN so her garden, free Lesson 1.1 preview, and progress tracking are personalized for her.'}
         </p>
       </div>
       <div className="flex flex-none flex-wrap items-center gap-2.5">

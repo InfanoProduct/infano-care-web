@@ -89,7 +89,7 @@ export default function AdminProductsPage() {
             Products <span className="text-primary">&amp; Bundles</span>
           </h1>
           <p className="text-muted-foreground mt-1">
-            Manage courses, eBooks, print books, workbooks, and combo bundles
+            Manage courses, eBooks, paperback books, workbooks, and combo bundles
           </p>
         </div>
         <Link

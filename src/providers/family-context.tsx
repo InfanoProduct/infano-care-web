@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { isParentDashboardPath } from "@/lib/dashboard-routes";
 import { useAuthStore } from "@/store/auth-store";
+import { ParentSpaceService } from "@/services/parent-space.service";
 import {
   rewardsService,
   type ChildWishRecord,
@@ -148,8 +149,14 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
     enabled: Boolean(token && selectedChildId && (!parentView || activeProfile?.type === "PARENT")),
     retry: (failureCount, err: any) => err?.status !== 403 && failureCount < 2,
   });
+  const dashboardAccessQuery = useQuery({
+    queryKey: ["parent-dashboard-access", user?.id] as const,
+    queryFn: () => ParentSpaceService.getDashboardAccess(),
+    enabled: Boolean(token && parentView && ["PARENT", "GUARDIAN"].includes(user?.role ?? "")),
+    staleTime: 60 * 1000,
+  });
   const data = query.data?.child.id === selectedChildId ? query.data : undefined;
-  const loading = Boolean(selectedChildId && query.isPending);
+  const loading = Boolean((selectedChildId && query.isPending) || (!selectedChildId && parentView && dashboardAccessQuery.isPending));
   const error = query.error?.message ?? null;
   const setData = useCallback(
     (update: (prev: RewardsStateResponse | undefined) => RewardsStateResponse | undefined) => {
@@ -357,6 +364,14 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
         if (PRODUCTS[k]) owned[k] = PRODUCTS[k].price;
       }
     }
+    if (dashboardAccessQuery.data) {
+      const access = dashboardAccessQuery.data;
+      if (access.hasCourse && owned.course === undefined) owned.course = PRODUCTS.course.price;
+      if (access.hasEbook && owned.ebook === undefined) owned.ebook = PRODUCTS.ebook.price;
+      if (access.hasBook && owned.book === undefined) owned.book = PRODUCTS.book.price;
+      if (access.hasWorkbook && owned.wb === undefined) owned.wb = PRODUCTS.wb.price;
+      if (access.hasBubble && owned.bubble === undefined) owned.bubble = PRODUCTS.bubble.price;
+    }
 
     const learner = learners.find((profile) => profile.id === selectedChildId);
     const ageNum = Number.parseInt(data?.child?.age ?? learner?.age ?? '', 10) || 0;
@@ -446,6 +461,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
   }, [
     loading,
     error,
+    dashboardAccessQuery.data,
     data,
     learners,
     setActiveChildId,

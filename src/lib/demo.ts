@@ -8,7 +8,7 @@ export type ScenarioKey = 'none' | 'ebook' | 'book' | 'course' | 'set' | 'ecours
 export const SCENARIOS: Record<ScenarioKey, { label: string; owned: Owned }> = {
   none: { label: 'New account · nothing bought', owned: {} },
   ebook: { label: 'eBook only', owned: { ebook: 299 } },
-  book: { label: 'Printed book only', owned: { book: 499 } },
+  book: { label: 'Paperback book only', owned: { book: 499 } },
   course: { label: 'HerNext course only', owned: { course: 499 } },
   set: { label: 'Book + Workbook set', owned: { book: 459, wb: 340 } },
   ecourse: { label: 'eBook + HerNext bundle', owned: { ebook: 299, course: 400 } },

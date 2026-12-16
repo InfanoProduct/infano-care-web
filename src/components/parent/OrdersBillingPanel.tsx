@@ -84,7 +84,7 @@ export function OrdersBillingPanel() {
           </div>
           <h2 className="mt-5 h-display text-2xl font-bold text-ink">No orders yet</h2>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
-            Your digital courses, eBooks, and printed books will appear here once you complete a purchase.
+            Your digital courses, eBooks, and paperback books will appear here once you complete a purchase.
           </p>
           <div className="mt-6 flex items-center justify-center">
             <Link href="/dashboard/parent/shop" className="btn">

@@ -47,21 +47,8 @@ export default function ProfilePickerPage() {
 
   useEffect(() => {
     if (!learnersLoaded || learners.length > 0 || !user?.id) return;
-
-    const redirectWithoutLearners = async () => {
-      try {
-        const access = await ParentSpaceService.getDashboardAccess();
-        router.replace(
-          access.hasCourse || access.hasEbook ? '/onboarding' : '/dashboard'
-        );
-      } catch {
-        toast.error('We couldn’t verify course access. Please continue from your dashboard.');
-        router.replace('/dashboard');
-      }
-    };
-
-    void redirectWithoutLearners();
-  }, [learners.length, learnersLoaded, queryClient, router, user?.id]);
+    router.replace('/dashboard/parent');
+  }, [learners.length, learnersLoaded, router, user?.id]);
 
   const handleEnterParentSpace = async () => {
     if (pinAccessChecking) return;

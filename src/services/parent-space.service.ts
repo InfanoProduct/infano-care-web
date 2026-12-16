@@ -115,7 +115,15 @@ export interface ParentSettingsResponse {
 
 export const ParentSpaceService = {
   getDashboardAccess() {
-    return apiClient.get<{ hasCourse: boolean; hasEbook: boolean; hasDigital: boolean; hasBook: boolean; hasRefund: boolean }>("/parent/dashboard-access");
+    return apiClient.get<{
+      hasCourse: boolean;
+      hasEbook: boolean;
+      hasDigital: boolean;
+      hasBook: boolean;
+      hasWorkbook?: boolean;
+      hasBubble?: boolean;
+      hasRefund: boolean;
+    }>("/parent/dashboard-access");
   },
 
   getOrdersSummary(): Promise<ParentOrdersSummaryResponse> {

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { PRODUCTS, type ProductKey } from '@/lib/catalog';
+import { useCatalogProducts } from '@/hooks/use-shop-products';
 import { useFamily } from '@/components/shell/family-context';
 import { Cover, Flower, Icon, ICONS } from '@/components/ui/primitives';
 import { KidAvatar } from '@/components/her/Avatar';
@@ -60,6 +61,7 @@ export function ParentGreeting() {
 
 export function FamilyBanner() {
   const f = useFamily();
+  const { getCatalogProduct } = useCatalogProducts();
   const w = f.wallet;
   const badges = Object.keys(f.rewards.earnedBadges).length;
   const shelf = Object.keys(f.owned) as ProductKey[];
@@ -145,7 +147,7 @@ export function FamilyBanner() {
                     className="-mx-3.5 h-[124px] w-[88px] overflow-hidden rounded-[4px_10px_10px_4px] border-[3px] border-white shadow-[0_14px_26px_rgba(61,44,74,.22)]"
                     style={{ background: PRODUCTS[k].bg, transform: `rotate(${rot}) translateY(${dy})` }}
                   >
-                    <Cover src={PRODUCTS[k].cover} />
+                    <Cover src={getCatalogProduct(k)?.imageUrl || PRODUCTS[k].cover} />
                   </span>
                 );
               })}

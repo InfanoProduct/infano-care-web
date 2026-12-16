@@ -85,8 +85,9 @@ function OnboardingWizard() {
   const [lessonNudge, setLessonNudge] = useState(true);
   const [nudgeTime, setNudgeTime] = useState('6:30 PM');
 
-  // Auto-focus PIN input when navigating to step 3
+  // Reset scroll position on step change and auto-focus PIN input on step 3
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
     if (step === 3) {
       const timer = setTimeout(() => {
         pinInputRef.current?.focus();
@@ -368,7 +369,10 @@ function OnboardingWizard() {
               type="button"
               onClick={() => setStep((s) => (s > 1 ? ((s - 1) as any) : s))}
               disabled={step === 1}
-              className="w-10 h-10 rounded-lg border border-[#EDE2E9] bg-white flex items-center justify-center text-[#3D2C4A] disabled:opacity-0 hover:bg-[#FFFAF6] transition-all cursor-pointer"
+              aria-label="Go back"
+              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-[#EDE2E9] bg-white items-center justify-center text-[#3D2C4A] hover:bg-[#FFFAF6] transition-all cursor-pointer shrink-0 ${
+                step === 1 ? 'hidden sm:flex sm:opacity-0 sm:pointer-events-none' : 'flex'
+              }`}
             >
               <ArrowLeft size={18} />
             </button>
@@ -410,7 +414,7 @@ function OnboardingWizard() {
                   </div>
                 );
               })}
-              <span className="md:hidden text-xs font-bold text-[#6E5B7A] ml-1">
+              <span className="md:hidden text-xs font-bold text-[#6E5B7A] ml-1 whitespace-nowrap shrink-0">
                 Step {step} of 3
               </span>
             </div>
@@ -418,7 +422,7 @@ function OnboardingWizard() {
             {/* Real Infano Logo */}
             <Link
               href="/"
-              className="relative h-12 sm:h-14 w-40 sm:w-48 block shrink-0 hover:opacity-90 transition-opacity"
+              className="relative h-9 sm:h-12 md:h-14 w-24 sm:w-44 md:w-48 block shrink-0 hover:opacity-90 transition-opacity"
             >
               <Image
                 src="/logo/infano-logo-for-light-bg.png"

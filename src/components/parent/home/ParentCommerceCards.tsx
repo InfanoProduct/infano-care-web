@@ -12,11 +12,13 @@ import { normalizeParentOrders } from '@/features/parent/lib/orders-utils';
 import { useQuery } from '@tanstack/react-query';
 import { rewardsService } from '@/services/rewards.service';
 import { useEbookLibrary } from '@/hooks/use-ebooks';
+import { useCatalogProducts } from '@/hooks/use-shop-products';
 import { summarizeBook } from '@/features/awkward-age/summary';
 
 /** Her "I'd love this" wishes, shown first after the banner. She never sees prices. */
 export function WishCard() {
   const f = useFamily();
+  const { getCatalogProduct } = useCatalogProducts();
   const open = f.wishes.filter((k) => !f.has(k));
   const [showAll, setShowAll] = useState(false);
   if (!open.length) return null;
@@ -45,7 +47,7 @@ export function WishCard() {
             </div>
             <div className="flex min-w-[260px] flex-1 items-center gap-4 rounded-[22px] bg-white/80 p-4">
               <span className="h-[102px] w-[74px] -rotate-3 overflow-hidden rounded-[3px_8px_8px_3px] shadow-soft">
-                <Cover src={p.cover} />
+                <Cover src={getCatalogProduct(k)?.imageUrl || p.cover} />
               </span>
               <span className="flex flex-1 flex-col gap-2">
                 <strong>{p.name}</strong>
@@ -124,6 +126,7 @@ export function CoursePreviewCard() {
 
 export function ShelfProgress() {
   const f = useFamily();
+  const { getCatalogProduct } = useCatalogProducts();
   const { data: course } = useParentCourseProgress(f.has('course'));
   const { data: ebookLibrary } = useEbookLibrary();
   const awkwardAgeBook = ebookLibrary?.ebooks?.find((b) => b.bookSlug === 'awkward-age');
@@ -160,13 +163,19 @@ export function ShelfProgress() {
         return (
           <div key={k} className="flex items-center gap-3 rounded-[18px] p-3" style={{ background: p.bg }}>
             <span className="h-14 w-10 flex-none overflow-hidden rounded bg-white shadow-soft">
-              <Cover src={p.cover} />
+              <Cover src={getCatalogProduct(k)?.imageUrl || p.cover} />
             </span>
             <div className="flex flex-1 flex-col gap-1">
               <div className="flex justify-between text-sm">
                 <strong>{p.name}</strong>
                 <span className="font-semibold text-ink">
-                  {wait ? 'Shipping now' : pr ? `${pr.done} of ${pr.total} ${label}` : 'In her space'}
+                  {wait
+                    ? 'Shipping now'
+                    : f.learners.length === 0
+                    ? 'Set up profile to start'
+                    : pr
+                    ? `${pr.done} of ${pr.total} ${label}`
+                    : 'In her space'}
                 </span>
               </div>
               <Bar value={wait || !pr || !pr.total ? 0 : pr.done / pr.total} color={p.ink} track="rgba(255,255,255,.8)" />
@@ -214,6 +223,7 @@ export function PrintDeliveryCard() {
 
 export function UpgradeOffers() {
   const family = useFamily();
+  const { getCatalogProduct } = useCatalogProducts();
   const userId = useAuthStore((state) => state.user?.id);
   const learnerId = family.activeChild?.id;
   useQuery({
@@ -299,7 +309,7 @@ export function UpgradeOffers() {
                       className="-mr-3 h-[62px] w-[46px] overflow-hidden rounded-[4px_8px_8px_4px] border-2 border-white bg-white shadow-soft"
                       style={{ transform: `rotate(${idx * 6 - 4}deg)` }}
                     >
-                      <Cover src={PRODUCTS[k].cover} />
+                      <Cover src={getCatalogProduct(k)?.imageUrl || PRODUCTS[k].cover} />
                     </span>
                   ))}
                 </div>

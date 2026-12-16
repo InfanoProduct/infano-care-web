@@ -383,7 +383,9 @@ export default function CustomerDashboardOverview() {
     user.role !== 'ADMIN' &&
     (user.role !== 'PEER' || activeProfile?.type === 'DAUGHTER' || activeProfile?.type === 'PARENT' || hasLearners)
   );
-  const shouldShowHerSpace = Boolean(hasCourseEnrollment || hasEbookOrder || hasLearners || activeProfile?.type === 'DAUGHTER');
+  const shouldShowHerSpace = Boolean(
+    hasLearners && (hasCourseEnrollment || hasEbookOrder || activeProfile?.type === 'DAUGHTER')
+  );
 
   useEffect(() => {
     if (isParentOrUnassignedCustomer && enrollmentChecked && !shouldShowHerSpace) {

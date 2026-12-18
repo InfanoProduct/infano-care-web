@@ -69,16 +69,16 @@ export function DashboardStats({ startDate, endDate }: DashboardStatsProps) {
       color: 'text-[#EA580C]', 
       bg: 'bg-[#FFF7ED] border border-[#FFEDD5]',
       badge: data?.journeyGrowth ?? '- 0%',
-      href: '/admin/learning' 
+      href: '/admin/course' 
     },
     { 
-      label: 'Book Store Items', 
+      label: 'Store Products', 
       value: data?.books ?? 0, 
       icon: Book, 
       color: 'text-[#DB2777]', 
       bg: 'bg-[#FDF2F8] border border-[#FCE7F3]',
       badge: data?.bookGrowth ?? '- 0%',
-      href: '/admin/books' 
+      href: '/admin/products' 
     },
     { 
       label: 'Shop Transactions', 

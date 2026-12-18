@@ -21,7 +21,6 @@ export interface Enquiry {
   goals?: string;
   details?: string;
   ngoDetail?: string;
-  peerMentorName?: string;
   preferredDate?: string;
   status: EnquiryStatus;
   followUpAt?: string | null;

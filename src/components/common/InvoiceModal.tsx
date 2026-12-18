@@ -24,7 +24,7 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
   const isInternational = type === 'BOOK' && (orderCountry !== 'IN' || (data.currency && data.currency !== 'INR'));
   const currencySymbol = type === 'PROGRAM' ? '₹' : getCurrencySymbol(data);
 
-  const orderCode = formatOrderId(data.id);
+  const orderCode = formatOrderId(data.orderNumber || data.id);
   const invoiceNo = formatInvoiceId(data.id, data.createdAt, data.invoiceId);
 
   const invoiceDate = new Date(data.createdAt).toLocaleDateString('en-IN', {
@@ -55,10 +55,28 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
     ? data.id
     : (data.paypalCaptureId || data.paypalOrderId || data.razorpayPaymentId || data.id);
 
-  // Billing address
-  const billingAddress = type === 'BOOK'
-    ? `${data.shippingAddress || ''}${data.city ? `, ${data.city}` : ''}${data.state ? `, ${data.state}` : ''}${data.pincode ? ` - ${data.pincode}` : ''}`
-    : 'Online Mentoring Service';
+  const hasPhysicalItems =
+    type === 'BOOK' &&
+    (data.hasPhysicalItems !== undefined
+      ? Boolean(data.hasPhysicalItems)
+      : (data.items || []).some((item: any) => {
+          const prod = item.product || item.book || {};
+          const fmt = prod.format;
+          const prodType = prod.type;
+          return (
+            fmt === 'PHYSICAL' ||
+            fmt === 'HYBRID' ||
+            prodType === 'BOOK' ||
+            prodType === 'WORKBOOK'
+          );
+        }));
+
+  // Shipping address (only shown when the order includes physical items)
+  const shippingAddressText = hasPhysicalItems
+    ? [data.shippingAddress, data.city, data.state]
+        .filter(Boolean)
+        .join(', ') + (data.pincode ? ` - ${data.pincode}` : '')
+    : '';
 
   // Helper to determine if an item is a program
   const isItemProgram = (item: any) => {
@@ -402,8 +420,19 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
               )}
             </div>
             <div className="space-y-1.5">
-              <h4 className="text-[9px] font-black uppercase text-slate-400 tracking-wider">Shipping & Billing Address:</h4>
-              <p className="text-slate-700 font-semibold leading-relaxed whitespace-pre-line">{billingAddress}</p>
+              {type === 'BOOK' && hasPhysicalItems ? (
+                <>
+                  <h4 className="text-[9px] font-black uppercase text-slate-400 tracking-wider">Shipping &amp; Billing Address:</h4>
+                  <p className="text-slate-700 font-semibold leading-relaxed whitespace-pre-line">{shippingAddressText || 'N/A'}</p>
+                </>
+              ) : (
+                <>
+                  <h4 className="text-[9px] font-black uppercase text-slate-400 tracking-wider">Delivery Mode:</h4>
+                  <p className="text-slate-700 font-semibold leading-relaxed">
+                    {type === 'PROGRAM' ? 'Online Mentoring Service' : 'Instant Digital Access (Online)'}
+                  </p>
+                </>
+              )}
               
               <div className="pt-2">
                 <span className="text-[9px] font-bold text-slate-400 block uppercase tracking-wider">Payment Details</span>

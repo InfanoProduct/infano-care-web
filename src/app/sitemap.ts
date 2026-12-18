@@ -10,11 +10,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/about',
     '/contact',
     '/gigi-the-awkward-age-book',
-    '/the-support-circle',
     '/blog',
     '/schools',
     '/impact',
-    '/ecosystem',
   ].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),

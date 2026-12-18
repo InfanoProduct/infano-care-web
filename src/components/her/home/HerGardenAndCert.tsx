@@ -1,13 +1,22 @@
 'use client';
 
+import { useState } from 'react';
+import { Flower2, Sparkles } from 'lucide-react';
 import { useFamily } from '@/components/shell/family-context';
+import { BloomFlower, NextBloomSprout, SeedMound } from './BloomGardenArtwork';
 
-const FLOWER_COLORS = ['#8EBFE0', '#7FC3A3', '#F0AF7E', '#A992D6'];
+const TOTAL_PLOTS = 15;
+const MILESTONES = [5, 10, 15];
+const FLOWER_NAMES = ['Sky Daisy', 'Rose Tulip', 'Marigold', 'Lavender'];
 
 export function HerGardenAndCert() {
   const f = useFamily();
+  const [activePlot, setActivePlot] = useState<number | null>(null);
   const hasAnyOwned = Object.keys(f.owned).length > 0;
-  const flowers = Math.min(15, Math.max(0, f.flowers));
+  const flowers = Math.min(TOTAL_PLOTS, Math.max(0, f.flowers));
+  const progressPct = Math.round((flowers / TOTAL_PLOTS) * 100);
+  const nextMilestone = MILESTONES.find((m) => m > flowers) ?? TOTAL_PLOTS;
+  const toNextMilestone = Math.max(0, nextMilestone - flowers);
 
   const sealsTotal = f.has('course') ? 4 : f.has('bubble') ? 6 : hasAnyOwned ? 9 : 3;
   const lessonsDone = f.rewards.metrics['course.lessons_completed'] || 0;
@@ -40,54 +49,199 @@ export function HerGardenAndCert() {
       {/* My Bloom Garden */}
       <section
         aria-label="My Bloom Garden"
-        className="flex min-w-0 flex-[999_1_380px] flex-col overflow-hidden rounded-[30px] bg-mint px-5 pt-5"
+        className="flex min-w-0 flex-[999_1_380px] flex-col gap-3.5 overflow-hidden rounded-[30px] border border-[#CBE8DA] bg-gradient-to-b from-[#EFFBF4] to-[#E1F5EB] p-4 sm:p-5 shadow-[0_6px_24px_rgba(36,83,63,0.06)]"
       >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="h-display text-2xl">My Bloom Garden</h2>
-          <span className="text-sm font-semibold text-[#24533F]">
-            {flowers === 0
-              ? 'Your first sprout! Flowers grow as you learn'
-              : `${flowers} of 15 flowers · keep going`}
-          </span>
+        <style>{`
+          @keyframes bloomSway {
+            0%, 100% { transform: rotate(-2deg); }
+            50% { transform: rotate(2deg); }
+          }
+          @keyframes bloomSparkle {
+            0%, 100% { opacity: 0.45; transform: scale(0.85); }
+            50% { opacity: 1; transform: scale(1.2); }
+          }
+          @keyframes bloomPulse {
+            0%, 100% { opacity: 0.35; transform: scale(0.92); }
+            50% { opacity: 0.7; transform: scale(1.1); }
+          }
+          @keyframes cloudDrift {
+            0%, 100% { transform: translateX(0px); }
+            50% { transform: translateX(10px); }
+          }
+          @media (prefers-reduced-motion: no-preference) {
+            .bloom-sway {
+              transform-origin: bottom center;
+              animation: bloomSway 4.2s ease-in-out infinite;
+            }
+            .bloom-sparkle {
+              animation: bloomSparkle 2.4s ease-in-out infinite;
+            }
+            .bloom-pulse {
+              animation: bloomPulse 2.8s ease-in-out infinite;
+            }
+            .bloom-cloud {
+              animation: cloudDrift 10s ease-in-out infinite;
+            }
+          }
+        `}</style>
+
+        {/* Header & Progress Bar */}
+        <div className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="grid h-9 w-9 place-items-center rounded-2xl bg-white/90 text-[#2E7A58] shadow-2xs ring-1 ring-[#CBE8DA]">
+                <Flower2 size={19} />
+              </span>
+              <div>
+                <h2 className="h-display text-xl sm:text-2xl leading-tight text-[#1E3B2E]">
+                  My Bloom Garden
+                </h2>
+              </div>
+            </div>
+
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-bold text-[#24533F] ring-1 ring-[#C6E6D7] shadow-2xs">
+              <Sparkles size={13} className="text-amber-500" />
+              {flowers} / {TOTAL_PLOTS} flowers
+            </span>
+          </div>
+
+          {/* Slim Milestone Progress Bar */}
+          <div className="relative pt-1">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-white/75 ring-1 ring-[#C9E8D9]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#58B088] via-[#459D77] to-[#2E825E] transition-all duration-500"
+                style={{ width: `${Math.max(flowers > 0 ? 6 : 0, progressPct)}%` }}
+              />
+            </div>
+            <div className="mt-1 flex justify-between text-[10px] font-bold text-[#4B7A64]">
+              <span>Start</span>
+              {MILESTONES.map((m) => (
+                <span
+                  key={m}
+                  className={flowers >= m ? 'text-[#1F6B4B]' : 'opacity-70'}
+                >
+                  {flowers >= m ? `✓ ${m}` : m}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
 
-        <div className="mt-2.5 grid grid-cols-5 gap-x-1.5 gap-y-1 rounded-t-[26px] bg-[#A8D8BE] px-2.5 pb-2.5 pt-3.5">
-          {Array.from({ length: 15 }, (_, k) => {
-            const isFlower = k < flowers;
-            const isSprout = flowers === 0 && k === 0;
-            const petalColor = FLOWER_COLORS[Math.floor(k / 4) % 4];
+        {/* Illustrated Layered Garden Scene */}
+        <div
+          className="relative overflow-hidden rounded-[22px] ring-1 ring-[#B7DEC9] shadow-inner"
+          style={{
+            background:
+              'linear-gradient(180deg, #F6FBEF 0%, #E7F7EE 28%, #CDEBD8 52%, #B4E0C5 78%, #9DD2B4 100%)',
+          }}
+          onMouseLeave={() => setActivePlot(null)}
+        >
+          {/* Sunlit glow & drifting clouds */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-6 right-8 h-24 w-24 rounded-full bg-[#FFF2BA]/70 blur-xl"
+          />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 600 90"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-x-0 top-0 h-16 w-full opacity-75"
+          >
+            <g className="bloom-cloud">
+              <ellipse cx="92" cy="24" rx="26" ry="9" fill="white" />
+              <ellipse cx="110" cy="19" rx="18" ry="10" fill="white" />
+              <ellipse cx="78" cy="22" rx="14" ry="7" fill="white" />
+            </g>
+            <g className="bloom-cloud" style={{ animationDelay: '-4s' }}>
+              <ellipse cx="458" cy="30" rx="22" ry="8" fill="white" opacity="0.85" />
+              <ellipse cx="474" cy="25" rx="15" ry="9" fill="white" opacity="0.85" />
+            </g>
+          </svg>
+
+          {/* 3 Layered Meadow Hill Rows */}
+          {[0, 1, 2].map((row) => {
+            const rowBg =
+              row === 0
+                ? 'from-transparent via-[#BFE5CE]/55 to-[#ADD9BF]/70'
+                : row === 1
+                ? 'from-[#B3DFC5]/50 via-[#A3D5B7]/65 to-[#93CBA9]/75'
+                : 'from-[#9FD2B4]/55 via-[#8CC6A3]/75 to-[#7CBA95]/85';
+
             return (
               <div
-                key={k}
-                className="flex h-[70px] items-end justify-center"
-                title={isFlower ? 'Bloomed' : 'Grows as you learn'}
+                key={row}
+                className={`relative grid grid-cols-5 gap-x-1 px-2 sm:px-4 pt-3 pb-2.5 bg-gradient-to-b ${rowBg} ${
+                  row === 0 ? 'mt-3' : 'border-t border-white/25'
+                }`}
               >
-                {isFlower ? (
-                  <svg width="44" height="66" viewBox="0 0 40 60" aria-hidden="true">
-                    <path d="M20 58 V 26" stroke="#4E9572" strokeWidth="3" />
-                    <path d="M20 44 C 12 42, 8 36, 10 32 C 16 34, 19 38, 20 44z" fill="#6FB592" />
-                    <g transform="translate(20 18)">
-                      {[0, 72, 144, 216, 288].map((deg) => (
-                        <ellipse key={deg} rx="5" ry="9" cy="-7" fill={petalColor} transform={`rotate(${deg})`} />
-                      ))}
-                      <circle r="4.5" fill="#FFE08A" />
-                    </g>
-                  </svg>
-                ) : isSprout ? (
-                  <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true">
-                    <path d="M17 38 V 18" stroke="#4E9572" strokeWidth="3" />
-                    <path d="M17 26 C 9 24, 5 16, 8 10 C 14 14, 16 20, 17 26z" fill="#6FB592" />
-                    <path d="M17 22 C 25 20, 29 12, 26 6 C 20 10, 18 16, 17 22z" fill="#8FC7A8" />
-                    <ellipse cx="17" cy="38" rx="12" ry="3" fill="#7A5A44" />
-                  </svg>
-                ) : (
-                  <svg width="40" height="14" viewBox="0 0 40 14" aria-hidden="true">
-                    <ellipse cx="20" cy="9" rx="17" ry="5" fill="#8FC7A8" />
-                  </svg>
-                )}
+                {Array.from({ length: 5 }, (_, col) => {
+                  const k = row * 5 + col;
+                  const isFlower = k < flowers;
+                  const isLatest = k === flowers - 1;
+                  const isNext = k === flowers && flowers < TOTAL_PLOTS;
+                  const flowerName = FLOWER_NAMES[k % 4];
+                  const tooltipText = isFlower
+                    ? `${flowerName} · #${k + 1} bloomed!`
+                    : isNext
+                    ? 'Next bloom · Finish a lesson!'
+                    : `Plot #${k + 1} · Grows as you learn`;
+                  const showTooltip = activePlot === k;
+
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      onMouseEnter={() => setActivePlot(k)}
+                      onFocus={() => setActivePlot(k)}
+                      onBlur={() => setActivePlot(null)}
+                      onClick={() => setActivePlot(showTooltip ? null : k)}
+                      aria-label={tooltipText}
+                      className="group relative flex h-[74px] sm:h-[80px] flex-col items-center justify-end focus:outline-none cursor-pointer"
+                    >
+                      {showTooltip && (
+                        <span className="pointer-events-none absolute -top-2 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#1E3B2E] px-2.5 py-1 text-[10px] font-bold text-white shadow-md">
+                          {tooltipText}
+                        </span>
+                      )}
+
+                      <div
+                        className={`transition-transform duration-200 group-hover:-translate-y-1 ${
+                          isFlower ? 'bloom-sway' : ''
+                        }`}
+                        style={
+                          isFlower
+                            ? { animationDelay: `${(k % 5) * 0.55}s` }
+                            : undefined
+                        }
+                      >
+                        {isFlower ? (
+                          <BloomFlower variant={k} isLatest={isLatest} />
+                        ) : isNext ? (
+                          <NextBloomSprout />
+                        ) : (
+                          <SeedMound seed={k} />
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             );
           })}
+        </div>
+
+        {/* Encouraging Footer Cue */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs font-semibold text-[#2E5E48]">
+          <span>
+            {flowers >= TOTAL_PLOTS
+              ? 'Your garden is in full bloom! Every flower represents your growth.'
+              : flowers === 0
+              ? 'Your first sprout is ready — complete a lesson to see your first flower bloom!'
+              : `${toNextMilestone} more ${toNextMilestone === 1 ? 'flower' : 'flowers'} to reach your ${nextMilestone}-flower milestone.`}
+          </span>
+          <span className="text-[11px] font-bold text-[#4B7A64]">
+            Tap any plot to inspect
+          </span>
         </div>
       </section>
 

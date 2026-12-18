@@ -66,7 +66,6 @@ export default function CustomerDashboardLayout({
             profile: fullUser.profile,
             role: fullUser.role,
             hasParentPin: fullUser.hasParentPin ?? current.user.hasParentPin,
-            peerApplication: fullUser.peerApplication,
             onboardingStep: fullUser.onboardingStep,
             onboardingCompletedAt: fullUser.onboardingCompletedAt,
             isOnboardingCompleted: fullUser.isOnboardingCompleted,

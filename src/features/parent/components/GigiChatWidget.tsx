@@ -332,7 +332,6 @@ export function GigiChatWidget() {
     '/about',
     '/all-products',
     '/course',
-    '/ecosystem',
     '/experts',
     '/gigi-the-awkward-age-book',
     '/gigi-the-awkward-age-ebook',
@@ -341,7 +340,6 @@ export function GigiChatWidget() {
     '/parents/quiz',
     '/safety',
     '/schools',
-    '/the-support-circle',
   ]);
 
   const isLandingPage =

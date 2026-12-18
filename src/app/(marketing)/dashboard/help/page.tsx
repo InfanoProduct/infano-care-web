@@ -89,8 +89,7 @@ export default function ParentHelpPage() {
   const [topic, setTopic] = useState("all");
   const [openIdx, setOpenIdx] = useState<number>(0);
 
-  // Waitlist & Concern modal
-  const [waitlistJoined, setWaitlistJoined] = useState(false);
+  // Concern modal
   const [concernOpen, setConcernOpen] = useState(false);
   const [concernMsg, setConcernMsg] = useState("");
   const [submittingConcern, setSubmittingConcern] = useState(false);
@@ -117,9 +116,6 @@ export default function ParentHelpPage() {
   };
 
   useEffect(() => {
-    ParentSpaceService.getSettings()
-      .then((s) => setWaitlistJoined(Boolean(s.communityWaitlist)))
-      .catch(() => {});
     loadTickets();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -130,17 +126,6 @@ export default function ParentHelpPage() {
       (!query.trim() ||
         `${f.q} ${f.a}`.toLowerCase().includes(query.trim().toLowerCase()))
   );
-
-  const handleToggleWaitlist = async () => {
-    const next = !waitlistJoined;
-    setWaitlistJoined(next);
-    try {
-      await ParentSpaceService.updateSettings({ communityWaitlist: next });
-      toast.success(next ? "Added to parent community waitlist!" : "Removed from waitlist.");
-    } catch {
-      toast.error("Could not update waitlist status.");
-    }
-  };
 
   const handleSubmitConcern = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -477,26 +462,6 @@ export default function ParentHelpPage() {
             <div className="text-xs font-medium text-[#6B3A16]">
               If a child is in danger, call 112 now. Child Helpline: 1098.
             </div>
-          </section>
-
-          <section id="waitlist" className="bg-[#F1ECFA] rounded-[24px] p-5 flex flex-col gap-2">
-            <strong className="text-base font-bold text-[#3D2C4A]">
-              Parent community, coming soon
-            </strong>
-            <span className="text-sm text-[#4A3A57]">
-              Swap notes with other parents in a space our experts moderate.
-            </span>
-            <button
-              type="button"
-              onClick={handleToggleWaitlist}
-              className={`self-start min-h-[42px] px-4 rounded-full font-bold text-xs sm:text-sm cursor-pointer transition-colors ${
-                waitlistJoined
-                  ? "bg-[#2F7F62] text-white"
-                  : "bg-white border-2 border-[#3D2C4A] text-[#3D2C4A]"
-              }`}
-            >
-              {waitlistJoined ? "✓ You're on the list" : "Join the waitlist"}
-            </button>
           </section>
 
           <nav className="flex flex-wrap gap-x-4 gap-y-1 text-xs sm:text-sm font-semibold px-1">

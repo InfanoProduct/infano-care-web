@@ -18,7 +18,7 @@ export default function MarketingLayout({
   const cleanPathname = currentPath ? currentPath.replace(/^\/en-(us|uk)/, "") : "";
 
   const isHomePage = cleanPathname === "" || cleanPathname === "/";
-  const isDashboard = cleanPathname.startsWith("/dashboard") || cleanPathname.startsWith("/peerline/dashboard");
+  const isDashboard = cleanPathname.startsWith("/dashboard");
   const isLogin = cleanPathname.startsWith("/login");
   const isOnboarding = cleanPathname.startsWith("/onboarding");
   const isProgramDetail = cleanPathname.startsWith("/programs/") && cleanPathname !== "/programs" && cleanPathname !== "/programs/";

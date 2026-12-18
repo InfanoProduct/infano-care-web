@@ -73,7 +73,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
     id: 'girls',
     label: 'For girls',
     offsetClass: '-left-[160px]',
-    matchPrefixes: ['/course', '/dashboard', '/the-support-circle'],
+    matchPrefixes: ['/course', '/dashboard'],
     columns: [
       {
         heading: 'LEARN & PLAY',
@@ -159,7 +159,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
     id: 'about',
     label: 'About',
     offsetClass: '-left-[120px]',
-    matchPrefixes: ['/about', '/impact', '/ecosystem'],
+    matchPrefixes: ['/about', '/impact'],
     columns: [
       {
         heading: 'INFANO',

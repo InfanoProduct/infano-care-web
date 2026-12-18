@@ -33,18 +33,3 @@ export const SCHOOL_FAQS: FaqItem[] = [
     answer: "Institutional onboarding typically takes 10 to 14 business days, including technical setup and faculty orientation." 
   }
 ];
-
-export const ECOSYSTEM_FAQS: FaqItem[] = [
-  {
-    question: "Is the platform available offline?",
-    answer: "Core content—including story journeys and the wellness tracker—is available offline and syncs when your daughter is connected. Live expert circles require internet connectivity."
-  },
-  {
-    question: "In which languages is Infano available?",
-    answer: "Infano is currently available in English and Hindi."
-  },
-  {
-    question: "Is Infano available on iOS and Android?",
-    answer: "Yes. The Infano app is available on both platforms. It is also accessible via any web browser for a desktop-friendly school or home experience."
-  }
-];

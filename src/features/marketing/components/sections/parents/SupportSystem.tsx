@@ -82,34 +82,6 @@ const PILLARS: Pillar[] = [
       iconBg: 'bg-violet-200/80 text-violet-800',
       glow: 'rgba(139,92,246,0.06)',
     }
-  },
-  {
-    id: 'peer-mentor',
-    badge: 'Peer Mentor',
-    subheading: 'Conversation adults cannot have.',
-    quote: 'Sometimes the most powerful thing is someone who says: I felt exactly that too.',
-    image: '/expert-4.png',
-    bullets: [
-      '1:1 with a trained peer who has first hand experience on different situations',
-      'Peer mentors are trained, supervised, and matched for age-group fit',
-      '30-45 min sessions - safe space for what she cannot tell parents',
-      'No agenda, no curriculum - pure empathic listening and shared experience',
-      'Covers: friendship drama, family pressure, school stress, relationships',
-      'One session per program is deliberately unstructured - just space to breathe'
-    ],
-    icon: <HeartHandshake size={24} />,
-    theme: {
-      bg: 'bg-[#FFF0F2]',
-      border: 'border-rose-250/80 hover:border-rose-350',
-      text: 'text-rose-950',
-      badgeBg: 'bg-rose-150',
-      badgeText: 'text-rose-900',
-      bulletBg: 'bg-rose-200/90',
-      bulletText: 'text-rose-800',
-      quoteBorder: 'border-rose-500',
-      iconBg: 'bg-rose-200/80 text-rose-800',
-      glow: 'rgba(244,63,94,0.06)',
-    }
   }
 ];
 

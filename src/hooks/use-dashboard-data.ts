@@ -91,17 +91,13 @@ export function useDashboardOverview(
         demosRes,
         orders,
         bookmarks,
-        peerStats,
       ] = await Promise.all([
         ProgramsService.getUserEnrollments(),
         ProgramsService.getPrograms(),
         ParentService.getLinks(),
         ProgramsService.getUserDemos(),
-        role === 'PEER' ? ShopService.getUserOrders() : Promise.resolve([]),
+        Promise.resolve([]),
         isTeen ? ParentService.getTeenParentBookmarks() : Promise.resolve([]),
-        role === "PEER"
-          ? apiClient.get<DashboardPeerStats>("/peerline/mentor/stats")
-          : Promise.resolve(null),
       ]);
 
       const isLinked = links.some((link) => link.status === "LINKED");
@@ -112,7 +108,7 @@ export function useDashboardOverview(
         demoSessions: demosRes.data || [],
         orders: orders || [],
         parentBookmarks: isLinked ? bookmarks || [] : [],
-        peerStats,
+        peerStats: null,
         expertSessions: [],
       };
     },

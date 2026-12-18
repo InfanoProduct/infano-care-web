@@ -17,19 +17,6 @@ export interface User {
     name: string;
     age?: string;
   }>;
-  peerOnboarding: boolean;
-  peerApplication?: {
-    id: string;
-    name: string;
-    email: string;
-    phone: string;
-    personalStatement: string;
-    scenarioResponses: string[];
-    eligibility: any;
-    status: string;
-    certificationStatus: string;
-    trainingScore: number | null;
-  };
 }
 
 export interface UserListResponse {
@@ -43,7 +30,6 @@ export interface UserListResponse {
   counts?: {
     active: number;
     inactive: number;
-    peer: number;
     pending: number;
   };
 }
@@ -52,29 +38,16 @@ export const UserApiService = {
   async fetchUsers(
     page: number = 1, 
     limit: number = 15, 
-    peerOnboarding?: boolean,
     role?: string,
     accountStatus?: string
   ): Promise<UserListResponse> {
     return apiClient.get<UserListResponse>('/admin/users', {
-      params: { page, limit, peerOnboarding, role, accountStatus }
+      params: { page, limit, role, accountStatus }
     });
-  },
-
-  async approvePeer(userId: string) {
-    return apiClient.patch(`/admin/users/${userId}/approve-peer`);
   },
 
   async updateUserRole(userId: string, role: string) {
     return apiClient.patch(`/admin/users/${userId}/role`, { role });
-  },
-
-  async revokePeer(userId: string) {
-    return apiClient.patch(`/admin/users/${userId}/revoke-peer`);
-  },
-
-  async unapproveAssessment(userId: string) {
-    return apiClient.patch(`/admin/users/${userId}/unapprove-assessment`);
   },
 
   async fetchUserOverview(userId: string): Promise<any> {

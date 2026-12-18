@@ -27,6 +27,7 @@ import {
   type SupportStatus,
   type SupportTicket,
 } from '@/services/support.service';
+import { NewsletterSubscribersPanel } from '@/features/support/components/NewsletterSubscribersPanel';
 
 const QUEUE_TABS = [
   { id: 'ALL', label: 'All Tickets' },
@@ -35,6 +36,7 @@ const QUEUE_TABS = [
   { id: 'REFUND', label: 'Refunds', filterType: 'source' as const },
   { id: 'CONTACT_FORM', label: 'Contact Problems', filterType: 'source' as const },
   { id: 'LANDING_ENQUIRY', label: 'Landing Enquiries', filterType: 'source' as const },
+  { id: 'NEWSLETTER', label: 'Newsletter Subscribers' },
 ];
 
 const STATUS_BADGE: Record<SupportStatus, string> = {
@@ -124,6 +126,30 @@ export default function AdminSupportConsolePage() {
   };
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    if (tabParam && QUEUE_TABS.some((t) => t.id === tabParam)) {
+      setActiveTab(tabParam);
+    }
+    const statusParam = params.get('status');
+    if (statusParam) setStatusFilter(statusParam);
+    const priorityParam = params.get('priority');
+    if (priorityParam) setPriorityFilter(priorityParam);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (activeTab === 'ALL') {
+      url.searchParams.delete('tab');
+    } else {
+      url.searchParams.set('tab', activeTab);
+    }
+    window.history.replaceState({}, '', url.toString());
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (activeTab === 'NEWSLETTER') return;
     fetchTickets();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, statusFilter, priorityFilter]);
@@ -255,6 +281,7 @@ export default function AdminSupportConsolePage() {
           })}
         </div>
 
+        {activeTab !== 'NEWSLETTER' && (
         <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto_auto] gap-2.5">
           <form
             onSubmit={(e) => {
@@ -306,9 +333,13 @@ export default function AdminSupportConsolePage() {
             Filter
           </button>
         </div>
+        )}
       </div>
 
-      {/* 3-Column Split Workspace */}
+      {activeTab === 'NEWSLETTER' ? (
+        <NewsletterSubscribersPanel />
+      ) : (
+      /* 3-Column Split Workspace */
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Ticket Queue */}
         <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl overflow-hidden">
@@ -723,6 +754,7 @@ export default function AdminSupportConsolePage() {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

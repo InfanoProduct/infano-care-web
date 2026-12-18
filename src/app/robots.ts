@@ -9,7 +9,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: [
         '/admin/',
-        '/peerline/dashboard/',
         '/checkout/success/',
       ],
     },

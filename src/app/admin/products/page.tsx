@@ -11,10 +11,13 @@ import {
   Package,
   ExternalLink,
   Layers,
+  Tag,
 } from 'lucide-react';
 import { ShopService, Product, ProductType } from '@/services/shop.service';
 import { formatProductBadgeLabel } from '@/store/cart-store';
 import { toast } from 'react-hot-toast';
+import { AdminCouponsPanel } from '@/features/shop/components/AdminCouponsPanel';
+import { AdminConfirmDialog } from '@/features/admin/components/AdminConfirmDialog';
 
 const TYPE_TABS: { key: 'ALL' | ProductType; label: string }[] = [
   { key: 'ALL', label: 'All' },
@@ -26,13 +29,31 @@ const TYPE_TABS: { key: 'ALL' | ProductType; label: string }[] = [
 ];
 
 export default function AdminProductsPage() {
+  const [activeSection, setActiveSection] = useState<'catalog' | 'promo-codes'>('catalog');
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState<'ALL' | ProductType>('ALL');
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
+  const [deletingProduct, setDeletingProduct] = useState(false);
 
   useEffect(() => {
+    const tabParam = new URLSearchParams(window.location.search).get('tab');
+    if (tabParam === 'promo-codes' || tabParam === 'catalog') {
+      setActiveSection(tabParam);
+    }
     loadProducts();
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (activeSection === 'catalog') {
+      url.searchParams.delete('tab');
+    } else {
+      url.searchParams.set('tab', activeSection);
+    }
+    window.history.replaceState({}, '', url.toString());
+  }, [activeSection]);
 
   const loadProducts = async () => {
     setLoading(true);
@@ -46,14 +67,18 @@ export default function AdminProductsPage() {
     }
   };
 
-  const handleDelete = async (id: string, title: string) => {
-    if (!confirm(`Delete "${title}"? Existing orders will not be affected.`)) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeletingProduct(true);
     try {
-      await ShopService.adminDeleteProduct(id);
+      await ShopService.adminDeleteProduct(deleteTarget.id);
       toast.success('Product deleted');
+      setDeleteTarget(null);
       loadProducts();
     } catch {
       toast.error('Failed to delete product');
+    } finally {
+      setDeletingProduct(false);
     }
   };
 
@@ -86,21 +111,55 @@ export default function AdminProductsPage() {
       <div className="admin-header flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-4xl font-black tracking-tight text-foreground">
-            Products <span className="text-primary">&amp; Bundles</span>
+            Store <span className="text-primary">Management</span>
           </h1>
           <p className="text-muted-foreground mt-1">
-            Manage courses, eBooks, paperback books, workbooks, and combo bundles
+            Manage courses, eBooks, paperback books, workbooks, bundles, and promo codes
           </p>
         </div>
-        <Link
-          href="/admin/products/new"
-          className="btn-primary flex items-center gap-2 px-6 py-3 rounded-2xl shadow-xl shadow-primary/20 transition-all hover:scale-105 active:scale-95"
-        >
-          <Plus size={20} />
-          <span>Add New Product</span>
-        </Link>
+        {activeSection === 'catalog' && (
+          <Link
+            href="/admin/products/new"
+            className="btn-primary flex items-center gap-2 px-6 py-3 rounded-2xl shadow-xl shadow-primary/20 transition-all hover:scale-105 active:scale-95"
+          >
+            <Plus size={20} />
+            <span>Add New Product</span>
+          </Link>
+        )}
       </div>
 
+      {/* Store Section Tabs: Products & Bundles vs Promo Codes */}
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setActiveSection('catalog')}
+          className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
+            activeSection === 'catalog'
+              ? 'bg-primary text-white shadow-sm'
+              : 'bg-white text-slate-600 border border-border hover:bg-slate-50'
+          }`}
+        >
+          <Package size={16} />
+          Products &amp; Bundles
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection('promo-codes')}
+          className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
+            activeSection === 'promo-codes'
+              ? 'bg-primary text-white shadow-sm'
+              : 'bg-white text-slate-600 border border-border hover:bg-slate-50'
+          }`}
+        >
+          <Tag size={16} />
+          Promo Codes
+        </button>
+      </div>
+
+      {activeSection === 'promo-codes' ? (
+        <AdminCouponsPanel />
+      ) : (
+        <>
       {/* Type Filter Tabs */}
       <div className="flex flex-wrap gap-2">
         {TYPE_TABS.map((tab) => {
@@ -258,8 +317,8 @@ export default function AdminProductsPage() {
                     </Link>
                     <button
                       type="button"
-                      onClick={() => handleDelete(product.id, product.title)}
-                      className="p-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600"
+                      onClick={() => setDeleteTarget({ id: product.id, title: product.title })}
+                      className="p-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"
                       title="Delete product"
                     >
                       <Trash2 size={16} />
@@ -271,6 +330,22 @@ export default function AdminProductsPage() {
           )}
         </div>
       </div>
+        </>
+      )}
+
+      <AdminConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete product?"
+        description={
+          deleteTarget
+            ? `Are you sure you want to delete "${deleteTarget.title}"? Existing orders will not be affected.`
+            : ''
+        }
+        confirmLabel="Delete Product"
+        loading={deletingProduct}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

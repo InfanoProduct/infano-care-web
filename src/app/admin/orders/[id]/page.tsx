@@ -267,7 +267,7 @@ export default function OrderDetailPage() {
           </button>
           <div>
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl font-bold text-slate-900">Order {formatOrderId(order.id)}</h1>
+              <h1 className="text-2xl font-bold text-slate-900">Order {formatOrderId(order.orderNumber || order.id)}</h1>
               {(() => {
                 const isUS = country === 'US';
                 const isUK = country === 'UK' || country === 'GB';

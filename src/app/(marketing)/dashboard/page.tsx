@@ -819,18 +819,13 @@ export default function CustomerDashboardOverview() {
                 <Check size={12} /> {isTeen ? 'Parent Linked' : 'Teen Linked'}
               </div>
             )}
-            {user?.role === 'PEER' && (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-full text-[10px] font-extrabold shadow-2xs">
-                <ShieldCheck size={12} /> Certified Peer Mentor
-              </div>
-            )}
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
             {isTeen ? 'Hey there, Champion! 🌟' : 'Empowering Her Journey 🤍'}
           </h1>
           <p className="text-xs sm:text-sm font-semibold text-slate-600 max-w-xl leading-relaxed">
             {isTeen
-              ? "Track your daily quests, learning journeys, and cycle insights — all in one place."
+              ? "Track your learning journeys and cycle insights — all in one place."
               : "Review your daughter's progress, learning journeys, and personalized resources."}
           </p>
         </div>

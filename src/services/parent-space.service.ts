@@ -101,7 +101,6 @@ export interface ParentSettingsResponse {
   notifyOrderUpdates: boolean;
   marketingOptIn: boolean;
   improveCourseOptIn: boolean;
-  communityWaitlist: boolean;
   profile?: { displayName?: string | null } | null;
   learners: Array<{
     id: string;

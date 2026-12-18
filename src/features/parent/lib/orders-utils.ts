@@ -59,6 +59,7 @@ export interface RawShopOrder {
   currency?: string;
   country?: string;
   paymentMethod?: string;
+  orderNumber?: string | null;
   paymentStatus?: string;
   orderStatus?: string | null;
   paypalOrderId?: string | null;
@@ -303,7 +304,7 @@ export function normalizeParentOrders(
       invoiceId: formatInvoiceId(o.id, o.createdAt, o.invoiceId),
       source: "SHOP",
       category,
-      orderCode: formatOrderId(o.id),
+      orderCode: formatOrderId(o.orderNumber || o.id),
       title:
         normalizedItems
           .map((it) => `${it.title}${it.quantity > 1 ? ` (×${it.quantity})` : ""}`)

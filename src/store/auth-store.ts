@@ -32,8 +32,6 @@ interface AuthState {
     email?: string;
     role: string;
     schoolId?: string;
-    peerApplicationStatus?: string;
-    peerApplication?: any;
     contentTier?: string;
     ageAtSignup?: number;
     birthYear?: number;

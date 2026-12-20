@@ -89,42 +89,6 @@ const homeSchema = {
       {
         "@type": "Offer",
         "itemOffered": {
-          "@type": "Course",
-          "name": "Menstrual Health & Hygiene",
-          "description": "8-episode expert-backed course on menstrual health. 1200+ students empowered.",
-          "provider": { "@type": "Organization", "name": "Infano Care" }
-        },
-        "price": "799",
-        "priceCurrency": "INR",
-        "url": "https://infano.care/programs/the-unfiltered-journey"
-      },
-      {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Course",
-          "name": "Mind & Harmony",
-          "description": "6-episode mindfulness and emotional resilience program. 850+ students empowered.",
-          "provider": { "@type": "Organization", "name": "Infano Care" }
-        },
-        "price": "799",
-        "priceCurrency": "INR",
-        "url": "https://infano.care/programs/the-unfiltered-journey"
-      },
-      {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Course",
-          "name": "Confidence & Beyond",
-          "description": "10-episode self-esteem and leadership program. 1500+ students empowered.",
-          "provider": { "@type": "Organization", "name": "Infano Care" }
-        },
-        "price": "999",
-        "priceCurrency": "INR",
-        "url": "https://infano.care/programs/the-unfiltered-journey"
-      },
-      {
-        "@type": "Offer",
-        "itemOffered": {
           "@type": "Book",
           "name": "Gigi — The Awkward Age",
           "description": "India's first illustrated guide for adolescent girls. 230 pages, target age 10–17.",

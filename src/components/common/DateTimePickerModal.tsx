@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X, Loader2, Calendar as CalendarIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ProgramsService } from '@/services/programs.service';
 
 interface DateTimePickerModalProps {
   isOpen: boolean;
@@ -71,29 +70,10 @@ export function DateTimePickerModal({
     }
   }, [isOpen]);
 
-  // Fetch booked slots for selected date
+  // Fetch booked slots for selected date (program demo slots discontinued)
   useEffect(() => {
-    if (selectedDate) {
-      const fetchBookedSlots = async () => {
-        setLoadingSlots(true);
-        try {
-          const yearStr = selectedDate.getFullYear();
-          const monthStr = String(selectedDate.getMonth() + 1).padStart(2, '0');
-          const dayStr = String(selectedDate.getDate()).padStart(2, '0');
-          const formattedDate = `${yearStr}-${monthStr}-${dayStr}`;
-          
-          const slots = await ProgramsService.getBookedSlots(formattedDate);
-          setBookedSlots(slots || []);
-        } catch (e) {
-          console.error("Failed to fetch booked slots", e);
-        } finally {
-          setLoadingSlots(false);
-        }
-      };
-      fetchBookedSlots();
-    } else {
-      setBookedSlots([]);
-    }
+    setBookedSlots([]);
+    setLoadingSlots(false);
   }, [selectedDate]);
 
   // Reset confirming state when date changes

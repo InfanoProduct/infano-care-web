@@ -111,7 +111,7 @@ export default function CustomerDashboardLayout({
     }
 
     if (user.role === 'EXPERT') {
-      router.replace('/admin/programs');
+      router.replace('/admin/expert-consultations');
       return;
     }
   }, [mounted, isAuthenticated, user, router]);

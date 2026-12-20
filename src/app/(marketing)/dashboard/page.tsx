@@ -8,8 +8,8 @@ import {
   Package, ShoppingBag, Truck, Video, Clock, DollarSign, Settings
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth-store';
-import { ProgramsService, Program } from '@/services/programs.service';
 import { toast } from 'react-hot-toast';
+type Program = any;
 import { DashboardSummary } from "@/features/parent/components/DashboardSummary";
 import { ResourceCard } from '@/features/parent/components/ResourceCard';
 import Link from 'next/link';
@@ -213,166 +213,8 @@ export default function CustomerDashboardOverview() {
       return;
     }
 
-    setDemoSubmitting(true);
-    try {
-      const bookingData = {
-        parentName: demoName,
-        phone: demoPhone,
-        email: demoEmail || null,
-        classRange: "General",
-        confidence: "",
-        interests: [],
-        hasMentor: "",
-        challenges: [],
-        learningPref: "1:1 Private Mentoring",
-        parentInvolvement: "",
-        suggestedPrograms: [demoModalProg.title],
-        slotDate: demoSlotDate,
-        slotTime: demoSlotTime
-      };
-
-      const result = await ProgramsService.bookDemoSession(bookingData);
-      if (result.success) {
-        const razorpayInfo = result.razorpay;
-
-        if (typeof (window as any).Razorpay !== 'undefined' && razorpayInfo?.orderId && !razorpayInfo.orderId.startsWith('demo_mock_')) {
-          const options = {
-            key: razorpayInfo.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-            amount: (razorpayInfo.amount || 9) * 100,
-            currency: razorpayInfo.currency || 'INR',
-            name: 'Infano Care',
-            description: `Demo Session Booking: ${demoModalProg.title}`,
-            order_id: razorpayInfo.orderId,
-            handler: async function (response: any) {
-              try {
-                setDemoSubmitting(true);
-                await ProgramsService.verifyDemoPayment({
-                  razorpayOrderId: response.razorpay_order_id || razorpayInfo.orderId,
-                  razorpayPaymentId: response.razorpay_payment_id || '',
-                  razorpaySignature: response.razorpay_signature || ''
-                });
-
-                // Fire DataLayer Purchase Event
-                if (typeof window !== 'undefined') {
-                  const windowObj = window as any;
-                  windowObj.dataLayer = windowObj.dataLayer || [];
-                  windowObj.dataLayer.push({ ecommerce: null });
-                  const purchaseData = {
-                    event: 'purchase',
-                    value: 9,
-                    currency: 'INR',
-                    transaction_id: response.razorpay_payment_id || `demo_txn_${Date.now()}`,
-                    content_ids: [`demo_${demoModalProg.id || 'program'}`],
-                    content_name: `${demoModalProg.title} - Demo Session`,
-                    content_type: 'product',
-                    ecommerce: {
-                      transaction_id: response.razorpay_payment_id || `demo_txn_${Date.now()}`,
-                      currency: 'INR',
-                      value: 9,
-                      items: [{
-                        item_id: `demo_${demoModalProg.id || 'program'}`,
-                        item_name: `${demoModalProg.title} - Demo Session`,
-                        item_category: 'Demo Session',
-                        price: 9,
-                        quantity: 1
-                      }]
-                    }
-                  };
-
-                  if (isAnalyticsEnabled()) {
-                    windowObj.dataLayer.push(purchaseData);
-                  } else {
-                    console.log("Analytics disabled. Simulated dataLayer push for 'purchase' (Demo Session):", purchaseData);
-                  }
-                }
-
-                setDemoSuccess(true);
-                toast.success('Demo session booked successfully! (Paid ₹9)');
-                void queryClient.invalidateQueries({
-                  queryKey: dashboardOverviewQueryKey(user?.id),
-                });
-              } catch (err: any) {
-                toast.error(err.message || 'Payment verification failed. Please contact support.');
-              } finally {
-                setDemoSubmitting(false);
-              }
-            },
-            prefill: {
-              name: demoName,
-              email: demoEmail || undefined,
-              contact: demoPhone
-            },
-            modal: {
-              ondismiss: () => {
-                setDemoSubmitting(false);
-                toast('Payment cancelled. You can complete your booking when ready.');
-              }
-            }
-          };
-
-          const rzp = new (window as any).Razorpay(options);
-          rzp.on('payment.failed', function (resp: any) {
-            toast.error(resp.error?.description || 'Payment failed. Please try again.');
-            setDemoSubmitting(false);
-          });
-          rzp.open();
-        } else {
-          // Fallback / mock mode
-          if (razorpayInfo?.orderId) {
-            await ProgramsService.verifyDemoPayment({
-              razorpayOrderId: razorpayInfo.orderId,
-              razorpayPaymentId: 'pay_mock_' + Date.now(),
-              razorpaySignature: 'mock_signature'
-            });
-          }
-
-          if (typeof window !== 'undefined') {
-            const windowObj = window as any;
-            windowObj.dataLayer = windowObj.dataLayer || [];
-            windowObj.dataLayer.push({ ecommerce: null });
-            const purchaseData = {
-              event: 'purchase',
-              value: 9,
-              currency: 'INR',
-              transaction_id: `demo_mock_${Date.now()}`,
-              content_ids: [`demo_${demoModalProg.id || 'program'}`],
-              content_name: `${demoModalProg.title} - Demo Session`,
-              content_type: 'product',
-              ecommerce: {
-                transaction_id: `demo_mock_${Date.now()}`,
-                currency: 'INR',
-                value: 9,
-                items: [{
-                  item_id: `demo_${demoModalProg.id || 'program'}`,
-                  item_name: `${demoModalProg.title} - Demo Session`,
-                  item_category: 'Demo Session',
-                  price: 9,
-                  quantity: 1
-                }]
-              }
-            };
-            if (isAnalyticsEnabled()) {
-              windowObj.dataLayer.push(purchaseData);
-            } else {
-              console.log("Analytics disabled. Simulated dataLayer push for 'purchase' (Demo Session):", purchaseData);
-            }
-          }
-
-          setDemoSuccess(true);
-          toast.success('Demo session booked successfully!');
-          void queryClient.invalidateQueries({
-            queryKey: dashboardOverviewQueryKey(user?.id),
-          });
-          setDemoSubmitting(false);
-        }
-      } else {
-        throw new Error('Booking failed');
-      }
-
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to book demo session.');
-      setDemoSubmitting(false);
-    }
+    toast.error('Demo session booking has been discontinued.');
+    return;
   };
 
   // Render the correct shell for each real ownership state instead of assuming a single "enrolled" dashboard.

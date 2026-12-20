@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { 
-  ShoppingBag, ArrowRight, Plus, FileText, Library, BarChart2, Award, BookOpen, ShieldCheck
+  ShoppingBag, ArrowRight, Plus, FileText, Library, BarChart2, BookOpen, Headphones
 } from 'lucide-react';
 import { useDashboardStats } from '../hooks/use-dashboard-data';
 
@@ -72,7 +72,7 @@ export function RecentActivity({ startDate, endDate }: RecentActivityProps) {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#F1F5F9]">
-                  <th className="text-[10px] font-black uppercase tracking-wider text-[#94A3B8] pb-3">User</th>
+                  <th className="text-[10px] font-black uppercase tracking-wider text-[#94A3B8] pb-3">Order &amp; Customer</th>
                   <th className="text-[10px] font-black uppercase tracking-wider text-[#94A3B8] pb-3">Date</th>
                   <th className="text-[10px] font-black uppercase tracking-wider text-[#94A3B8] pb-3">Amount</th>
                   <th className="text-[10px] font-black uppercase tracking-wider text-[#94A3B8] pb-3">Status</th>
@@ -96,16 +96,23 @@ export function RecentActivity({ startDate, endDate }: RecentActivityProps) {
                       displayName = order.guestName;
                     }
                     const firstChar = displayName[0]?.toUpperCase() || 'G';
+                    const displayOrderId = order.orderNumber || `INF-${order.id.slice(0, 8).toUpperCase()}`;
                     return (
                       <tr key={order.id} className="group hover:bg-[#F8F9FC]/30 transition-colors">
                         <td className="py-4 flex items-center gap-3">
                           {/* Round Avatar badge */}
-                          <div className="w-8 h-8 rounded-full bg-[#F3E8FF] text-[#9333EA] flex items-center justify-center font-black text-xs">
+                          <div className="w-8 h-8 rounded-full bg-[#F3E8FF] text-[#9333EA] flex items-center justify-center font-black text-xs shrink-0">
                             {firstChar}
                           </div>
-                          <span className="text-xs font-black text-[#0F172A]">
-                            {displayName}
-                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-black text-[#0F172A] truncate">
+                              {displayName}
+                            </p>
+                            <p className="text-[10px] font-bold text-[#64748B]">
+                              {displayOrderId}
+                              {order.paymentMethod ? ` · ${order.paymentMethod}` : ''}
+                            </p>
+                          </div>
                         </td>
                         <td className="py-4 text-[11px] text-[#64748B] font-bold">
                           {formatDate(order.createdAt)}
@@ -159,67 +166,53 @@ export function RecentActivity({ startDate, endDate }: RecentActivityProps) {
               </Link>
             </div>
 
-            {/* Shortcut 2: Add Shop Book */}
+            {/* Shortcut 2: Manage Store Products */}
             <div className="border border-[#E2E8F0] p-3 rounded-2xl flex items-center justify-between bg-white hover:border-slate-300 transition-colors">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-[#FFF1F2] text-[#E11D48] flex items-center justify-center border border-[#FFE4E6] shrink-0">
                   <Library size={16} />
                 </div>
                 <div>
-                  <h4 className="text-xs font-black text-[#0F172A]">Add Shop Book</h4>
-                  <p className="text-[9px] text-[#64748B] font-bold">Manage your book inventory</p>
+                  <h4 className="text-xs font-black text-[#0F172A]">Store &amp; Promo Codes</h4>
+                  <p className="text-[9px] text-[#64748B] font-bold">{data.books} products in catalog</p>
                 </div>
               </div>
-              <Link href="/admin/books" className="w-7 h-7 rounded-full bg-[#F8F9FC] text-[#0F172A] hover:bg-[#FFF1F2] hover:text-[#E11D48] flex items-center justify-center transition-colors border border-slate-100 shadow-sm shrink-0">
+              <Link href="/admin/products" className="w-7 h-7 rounded-full bg-[#F8F9FC] text-[#0F172A] hover:bg-[#FFF1F2] hover:text-[#E11D48] flex items-center justify-center transition-colors border border-slate-100 shadow-sm shrink-0">
                 <Plus size={14} />
               </Link>
             </div>
 
-            {/* Shortcut 3: Add Learning Program */}
-            <div className="border border-[#E2E8F0] p-3 rounded-2xl flex items-center justify-between bg-white hover:border-slate-300 transition-colors">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#FDF4FF] text-[#9333EA] flex items-center justify-center border border-[#F3E8FF] shrink-0">
-                  <Award size={16} />
-                </div>
-                <div>
-                  <h4 className="text-xs font-black text-[#0F172A]">Add Learning Program</h4>
-                  <p className="text-[9px] text-[#64748B] font-bold">{data.learningPrograms} total programs</p>
-                </div>
-              </div>
-              <Link href="/admin/programs" className="w-7 h-7 rounded-full bg-[#F8F9FC] text-[#0F172A] hover:bg-[#FDF4FF] hover:text-[#9333EA] flex items-center justify-center transition-colors border border-slate-100 shadow-sm shrink-0">
-                <Plus size={14} />
-              </Link>
-            </div>
-
-            {/* Shortcut 4: Create Learning Journey */}
+            {/* Shortcut 3: HerNext Course */}
             <div className="border border-[#E2E8F0] p-3 rounded-2xl flex items-center justify-between bg-white hover:border-slate-300 transition-colors">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-[#FFF7ED] text-[#EA580C] flex items-center justify-center border border-[#FFEDD5] shrink-0">
                   <BookOpen size={16} />
                 </div>
                 <div>
-                  <h4 className="text-xs font-black text-[#0F172A]">Create Learning Journey</h4>
-                  <p className="text-[9px] text-[#64748B] font-bold">{data.totalJourneys} total journeys</p>
+                  <h4 className="text-xs font-black text-[#0F172A]">HerNext Course</h4>
+                  <p className="text-[9px] text-[#64748B] font-bold">{data.totalJourneys} chapters · {data.totalEpisodes} lessons</p>
                 </div>
               </div>
-              <Link href="/admin/learning" className="w-7 h-7 rounded-full bg-[#F8F9FC] text-[#0F172A] hover:bg-[#FFF7ED] hover:text-[#EA580C] flex items-center justify-center transition-colors border border-slate-100 shadow-sm shrink-0">
+              <Link href="/admin/course" className="w-7 h-7 rounded-full bg-[#F8F9FC] text-[#0F172A] hover:bg-[#FFF7ED] hover:text-[#EA580C] flex items-center justify-center transition-colors border border-slate-100 shadow-sm shrink-0">
                 <Plus size={14} />
               </Link>
             </div>
 
-            {/* Shortcut 5: Register Partner School */}
+            {/* Shortcut 5: Support Desk */}
             <div className="border border-[#E2E8F0] p-3 rounded-2xl flex items-center justify-between bg-white hover:border-slate-300 transition-colors">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-[#ECFDF5] text-[#16A34A] flex items-center justify-center border border-[#D1FAE5] shrink-0">
-                  <ShieldCheck size={16} />
+                  <Headphones size={16} />
                 </div>
                 <div>
-                  <h4 className="text-xs font-black text-[#0F172A]">Register Partner School</h4>
-                  <p className="text-[9px] text-[#64748B] font-bold">{data.schools} partner schools</p>
+                  <h4 className="text-xs font-black text-[#0F172A]">Support Desk</h4>
+                  <p className="text-[9px] text-[#64748B] font-bold">
+                    {data.supportSummary?.totalActive ?? 0} active tickets
+                  </p>
                 </div>
               </div>
-              <Link href="/admin/schools" className="w-7 h-7 rounded-full bg-[#F8F9FC] text-[#0F172A] hover:bg-[#ECFDF5] hover:text-[#16A34A] flex items-center justify-center transition-colors border border-slate-100 shadow-sm shrink-0">
-                <Plus size={14} />
+              <Link href="/admin/support" className="w-7 h-7 rounded-full bg-[#F8F9FC] text-[#0F172A] hover:bg-[#ECFDF5] hover:text-[#16A34A] flex items-center justify-center transition-colors border border-slate-100 shadow-sm shrink-0">
+                <ArrowRight size={14} />
               </Link>
             </div>
           </div>

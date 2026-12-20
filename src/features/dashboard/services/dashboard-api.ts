@@ -2,8 +2,11 @@ import { apiClient } from "@/lib/api-client";
 
 export interface RecentOrder {
   id: string;
+  orderNumber?: string | null;
   totalAmount: number;
   orderStatus: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
   createdAt: string;
   guestName?: string | null;
   user?: {
@@ -12,6 +15,72 @@ export interface RecentOrder {
       displayName: string;
     } | null;
   } | null;
+}
+
+export interface OrderSummary {
+  total: number;
+  placed: number;
+  processing: number;
+  onHold: number;
+  shipped: number;
+  outForDelivery: number;
+  delivered: number;
+  cancelled: number;
+  onlineCount: number;
+  onlineRevenue: number;
+  codCount: number;
+  codRevenue: number;
+  avgOrderValue: number;
+}
+
+export interface PnlSummary {
+  grossSubtotal: number;
+  storeNetSales: number;
+  expertRevenue: number;
+  combinedGrossRevenue: number;
+  discountsGiven: number;
+  gstCollected: number;
+  shippingCollected: number;
+  cancelledCount: number;
+  cancelledValue: number;
+  refundRequestsCount: number;
+  refundRequestsAmount: number;
+  netRevenueBeforeCogs: number;
+  netExTaxRevenue: number;
+}
+
+export interface UserSummary {
+  total: number;
+  newInPeriod: number;
+  parents: number;
+  teens: number;
+  learners: number;
+  active: number;
+}
+
+export interface RecentSupportTicket {
+  id: string;
+  ticketCode: string;
+  subject: string;
+  source: string;
+  status: string;
+  priority: string;
+  customerName?: string | null;
+  customerEmail?: string | null;
+  orderCode?: string | null;
+  createdAt: string;
+  slaDueAt?: string | null;
+}
+
+export interface SupportSummary {
+  open: number;
+  inProgress: number;
+  waitingOnCustomer: number;
+  totalActive: number;
+  urgent: number;
+  refunds: number;
+  enquiries: number;
+  recentOpenTickets: RecentSupportTicket[];
 }
 
 export interface RecentSchool {
@@ -67,27 +136,27 @@ export interface DashboardStats {
   totalJourneys: number;
   totalEpisodes: number;
   totalEnquiries: number;
-  learningPrograms: number;
   books: number;
   blogs: number;
   schools: number;
   orders: number;
   bookRevenue: number;
-  programRevenue: number;
   expertRevenue: number;
   totalRevenue: number;
   growth: string;
   memberGrowth: string;
   schoolGrowth: string;
-  programGrowth: string;
   journeyGrowth: string;
   bookGrowth: string;
   orderGrowth: string;
   recentOrders: RecentOrder[];
   recentSchools: RecentSchool[];
   recentBookings: RecentBooking[];
-  recentPrograms: RecentProgram[];
   trends: MonthlyTrend[];
+  orderSummary?: OrderSummary;
+  pnl?: PnlSummary;
+  userSummary?: UserSummary;
+  supportSummary?: SupportSummary;
 }
 
 export const fetchDashboardStats = async (startDate?: string, endDate?: string): Promise<DashboardStats> => {

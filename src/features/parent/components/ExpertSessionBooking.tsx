@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import Script from 'next/script';
 import { ParentService } from '@/services/parent.service';
 import { useAuthStore } from '@/store/auth-store';
-import { ProgramsService } from '@/services/programs.service';
 import {
   Loader2, Search, Filter, Star, Clock, Video, Calendar,
   X, ChevronRight, ChevronLeft, AlertCircle, CheckCircle2, XCircle, RefreshCw, Sparkles, Info, Lock
@@ -123,27 +122,13 @@ export function ExpertSessionBooking({ initialTab }: { initialTab?: 'browse' | '
   }, [activeFilter]);
 
   const fetchEnrollments = async () => {
-    try {
-      setEnrollmentsLoading(true);
-      const res = await ProgramsService.getUserEnrollments();
-      setEnrollments(res.data || []);
-    } catch (err) {
-      console.error('Failed to fetch enrollments:', err);
-    } finally {
-      setEnrollmentsLoading(false);
-    }
+    setEnrollments([]);
+    setEnrollmentsLoading(false);
   };
 
   const fetchDemoSessions = async () => {
-    try {
-      setDemosLoading(true);
-      const res = await ProgramsService.getUserDemos();
-      setDemoSessions(res.data || []);
-    } catch (err) {
-      console.error('Failed to fetch user demo sessions', err);
-    } finally {
-      setDemosLoading(false);
-    }
+    setDemoSessions([]);
+    setDemosLoading(false);
   };
 
   const fetchExperts = async () => {

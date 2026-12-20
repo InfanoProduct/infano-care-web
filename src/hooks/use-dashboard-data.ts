@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { OnboardingService } from "@/services/onboarding.service";
 import { ParentLink, ParentService } from "@/services/parent.service";
-import { DemoSession, Program, ProgramEnrollment, ProgramsService } from "@/services/programs.service";
 import { ShopService } from "@/services/shop.service";
 import { apiClient } from "@/lib/api-client";
 import { LearnerProfile } from "@/store/auth-store";
@@ -38,10 +37,10 @@ interface DashboardPeerStats {
 }
 
 export type DashboardOverviewData = {
-  enrollments: ProgramEnrollment[];
-  programs: Program[];
+  enrollments: any[];
+  programs: any[];
   isLinked: boolean;
-  demoSessions: DemoSession[];
+  demoSessions: any[];
   orders: Awaited<ReturnType<typeof ShopService.getUserOrders>>;
   parentBookmarks: Awaited<ReturnType<typeof ParentService.getTeenParentBookmarks>>;
   peerStats: DashboardPeerStats | null;
@@ -85,27 +84,21 @@ export function useDashboardOverview(
       }
 
       const [
-        enrollmentsRes,
-        programs,
         links,
-        demosRes,
         orders,
         bookmarks,
       ] = await Promise.all([
-        ProgramsService.getUserEnrollments(),
-        ProgramsService.getPrograms(),
         ParentService.getLinks(),
-        ProgramsService.getUserDemos(),
         Promise.resolve([]),
         isTeen ? ParentService.getTeenParentBookmarks() : Promise.resolve([]),
       ]);
 
       const isLinked = links.some((link) => link.status === "LINKED");
       return {
-        enrollments: enrollmentsRes.data || [],
-        programs: programs || [],
+        enrollments: [],
+        programs: [],
         isLinked,
-        demoSessions: demosRes.data || [],
+        demoSessions: [],
         orders: orders || [],
         parentBookmarks: isLinked ? bookmarks || [] : [],
         peerStats: null,

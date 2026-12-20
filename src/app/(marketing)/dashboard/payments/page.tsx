@@ -8,7 +8,6 @@ import {
   DollarSign, FileText, AlertCircle, HelpCircle, BadgeCheck, MapPin,
   GraduationCap, BookOpen
 } from 'lucide-react';
-import { ProgramsService } from '@/services/programs.service';
 import { ShopService } from '@/services/shop.service';
 import { useAuthStore } from '@/store/auth-store';
 import Link from 'next/link';
@@ -36,13 +35,10 @@ export default function CustomerPaymentsOverview() {
     queryKey: ['dashboard-payments', user?.id],
     enabled: Boolean(user?.id && (user.role === 'EXPERT' || user.role === 'ADMIN')),
     queryFn: async () => {
-      const [enrollRes, ordersRes] = await Promise.all([
-        ProgramsService.getUserEnrollments().catch(() => ({ success: true, data: [] })),
-        ShopService.getUserOrders().catch(() => [])
-      ]);
+      const ordersRes = await ShopService.getUserOrders().catch(() => []);
       return {
-        enrollments: enrollRes.data || [],
-        orders: ordersRes || [],
+        enrollments: [] as any[],
+        orders: (ordersRes || []) as any[],
       };
     },
   });
@@ -54,13 +50,13 @@ export default function CustomerPaymentsOverview() {
   }
 
   // Calculate totals and statistics
-  const totalProgramsCost = enrollments.reduce((sum, e) => sum + e.pricePaid, 0);
-  const totalBooksCost = orders.reduce((sum, o) => sum + o.totalAmount, 0);
+  const totalProgramsCost = enrollments.reduce((sum: number, e: any) => sum + e.pricePaid, 0);
+  const totalBooksCost = orders.reduce((sum: number, o: any) => sum + o.totalAmount, 0);
   const totalInvested = totalProgramsCost + totalBooksCost;
 
   // Unify and format transactions chronologically
   const allTransactions = [
-    ...enrollments.map(e => ({
+    ...enrollments.map((e: any) => ({
       id: e.id,
       type: 'PROGRAM' as const,
       title: `${e.program.title} Program`,
@@ -72,7 +68,7 @@ export default function CustomerPaymentsOverview() {
       invoiceData: e,
       original: e,
     })),
-    ...orders.map(o => ({
+    ...orders.map((o: any) => ({
       id: o.id,
       type: 'BOOK' as const,
       title: o.items?.map((it: any) => `${it.book?.title || 'Gigi Book'} (x${it.quantity})`).join(', ') || 'Gigi Book',

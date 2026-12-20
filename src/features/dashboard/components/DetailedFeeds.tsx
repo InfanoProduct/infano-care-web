@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { 
-  ShieldCheck, Award, Calendar, ArrowRight, ExternalLink 
+  ShieldCheck, Calendar, ArrowRight, ExternalLink 
 } from 'lucide-react';
 import { useDashboardStats } from '../hooks/use-dashboard-data';
 
@@ -41,7 +41,7 @@ export function DetailedFeeds({ startDate, endDate }: DetailedFeedsProps) {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
       {/* 1. School Partnerships Feed */}
       <div className="bg-white border border-[#E2E8F0] p-8 rounded-[2rem] flex flex-col justify-between">
         <div>
@@ -86,53 +86,7 @@ export function DetailedFeeds({ startDate, endDate }: DetailedFeedsProps) {
         </div>
       </div>
 
-      {/* 2. Learning Programs Feed */}
-      <div className="bg-white border border-[#E2E8F0] p-8 rounded-[2rem] flex flex-col justify-between">
-        <div>
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h3 className="text-base font-black text-[#0F172A] tracking-tight flex items-center gap-2">
-                <Award size={18} className="text-[#9333EA]" />
-                <span>Learning Programs</span>
-              </h3>
-              <p className="text-[10px] text-[#64748B] font-bold mt-1">
-                Latest created learning courses.
-              </p>
-            </div>
-            <Link href="/admin/programs" className="text-xs font-black text-[#4F46E5] flex items-center gap-1 hover:underline">
-              <span>View All</span>
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-
-          <div className="space-y-4">
-            {data.recentPrograms.length === 0 ? (
-              <p className="text-xs text-[#94A3B8] text-center py-6 font-bold">No learning programs created.</p>
-            ) : (
-              data.recentPrograms.map((prog) => (
-                <div key={prog.id} className="flex justify-between items-center border-b border-[#F1F5F9] pb-3 last:border-0 last:pb-0">
-                  <div>
-                    <p className="text-xs font-black text-[#0f172a] truncate max-w-[180px]" title={prog.title}>
-                      {prog.title}
-                    </p>
-                    <p className="text-[10px] text-[#64748B] font-bold mt-0.5">
-                      {prog.duration}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs font-black text-[#0f172a]">
-                      ₹{(prog.revenue ?? 0).toLocaleString('en-IN')}
-                    </p>
-                    <span className="text-[9px] font-bold text-[#16A34A]">{prog.enrolledCount} enrolled</span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 3. 1:1 Expert Bookings Feed */}
+      {/* 2. 1:1 Expert Bookings Feed */}
       <div className="bg-white border border-[#E2E8F0] p-8 rounded-[2rem] flex flex-col justify-between">
         <div>
           <div className="flex justify-between items-center mb-6">

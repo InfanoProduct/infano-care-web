@@ -21,21 +21,18 @@ export default function MarketingLayout({
   const isDashboard = cleanPathname.startsWith("/dashboard");
   const isLogin = cleanPathname.startsWith("/login");
   const isOnboarding = cleanPathname.startsWith("/onboarding");
-  const isProgramDetail = cleanPathname.startsWith("/programs/") && cleanPathname !== "/programs" && cleanPathname !== "/programs/";
   const isCoursePage = cleanPathname.startsWith("/course");
   const isPurchaseSuccess = cleanPathname.startsWith("/purchase-success");
   const isSchoolLanding = cleanPathname === "/schools" || cleanPathname.startsWith("/schools/");
 
   // Portal routes where the website main navbar, footer, and top padding must be hidden
-  const isPortal = isDashboard || isLogin || isOnboarding || isProgramDetail || isPurchaseSuccess;
+  const isPortal = isDashboard || isLogin || isOnboarding || isPurchaseSuccess;
 
   const hideWidgets =
     cleanPathname.startsWith("/checkout") ||
     cleanPathname.startsWith("/gigi-the-awkward-age-book") ||
     isPurchaseSuccess ||
     cleanPathname.startsWith("/parents") ||
-    cleanPathname.startsWith("/programs") ||
-    cleanPathname.startsWith("/program-enrollment") ||
     isCoursePage ||
     isPortal;
 
@@ -43,7 +40,7 @@ export default function MarketingLayout({
 
   return (
     <div className="flex flex-col min-h-screen">
-      {!isPortal && !isSchoolLanding && (
+      {!isPortal && (
         <Suspense fallback={null}>
           <MarketingNavbar />
         </Suspense>

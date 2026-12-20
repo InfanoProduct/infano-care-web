@@ -12,6 +12,7 @@ import { useAuthStore } from '@/store/auth-store';
 import { AuthService } from '@/services/auth.service';
 import { toast } from 'react-hot-toast';
 import { AdminTopBar, type QuickJumpItem } from '@/features/admin/components/AdminTopBar';
+import { SupportService } from '@/services/support.service';
 
 const ROLE_LABELS: Record<string, string> = {
   ADMIN: 'Super Admin',
@@ -36,6 +37,7 @@ export default function AdminLayout({
   const [mounted, setMounted] = useState(false);
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openTicketCount, setOpenTicketCount] = useState<number>(0);
   
   // Password Reset State
   const token = useAuthStore((state) => state.token);
@@ -97,7 +99,6 @@ export default function AdminLayout({
         title: 'Learning & Experts',
         items: [
           { name: 'HerNext Course', icon: MonitorPlay, href: '/admin/course' },
-          { name: 'Learning Programs', icon: Award, href: '/admin/programs' },
           { name: user?.role === 'EXPERT' ? 'Consultations' : 'Experts & Consultations', icon: Calendar, href: '/admin/expert-consultations' },
           { name: 'My Calendar', icon: CalendarDays, href: '/admin/calendar' },
         ],
@@ -145,7 +146,7 @@ export default function AdminLayout({
         items:
           user?.role === 'EXPERT'
             ? section.items.filter((item) =>
-                ['Learning Programs', 'Connect', 'Consultations', 'My Calendar', 'Settings'].includes(item.name)
+                ['Connect', 'Consultations', 'My Calendar', 'Settings'].includes(item.name)
               )
             : section.items.filter((item) => item.name !== 'My Calendar'),
       }))
@@ -184,15 +185,41 @@ export default function AdminLayout({
   useEffect(() => {
     if (!mounted || !user) return;
     
-    // Redirect experts away from dashboard or root to Learning Programs
+    // Redirect experts away from dashboard or root to Consultations
     if (user.role === 'EXPERT' && (pathname === '/admin' || pathname === '/admin/dashboard')) {
-      router.push('/admin/programs');
+      router.push('/admin/expert-consultations');
     }
   }, [mounted, user, pathname, router]);
 
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!mounted || isLoginPage || !isAuthenticated || user?.role === 'EXPERT') {
+      setOpenTicketCount(0);
+      return;
+    }
+
+    let cancelled = false;
+    const fetchOpenTickets = async () => {
+      try {
+        const res = await SupportService.adminListTickets({ status: 'ALL' });
+        if (!cancelled) {
+          setOpenTicketCount(res?.counts?.open ?? 0);
+        }
+      } catch {
+        // Silently ignore badge polling errors so navigation stays clean
+      }
+    };
+
+    fetchOpenTickets();
+    const timer = setInterval(fetchOpenTickets, 60000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [mounted, isLoginPage, isAuthenticated, user?.role, pathname]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -321,6 +348,17 @@ export default function AdminLayout({
                 >
                   <item.icon size={18} className={`shrink-0 ${isActive ? 'text-white' : 'group-hover:scale-105 transition-transform'}`} />
                   <span className="font-medium text-[13.5px] flex-1 text-left truncate">{item.name}</span>
+                  {item.name === 'Support Desk' && openTicketCount > 0 && (
+                    <span
+                      className={`shrink-0 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-black inline-flex items-center justify-center ${
+                        isActive
+                          ? 'bg-white text-rose-600'
+                          : 'bg-rose-600 text-white'
+                      }`}
+                    >
+                      {openTicketCount > 99 ? '99+' : openTicketCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}

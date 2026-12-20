@@ -19,11 +19,9 @@ export function RevenueOverview({ startDate, endDate }: RevenueOverviewProps) {
 
   const total = data.totalRevenue || 1;
   const bookVal = data.bookRevenue ?? 0;
-  const progVal = data.programRevenue ?? 0;
   const expVal = data.expertRevenue ?? 0;
 
   const bookPct = Math.round((bookVal / total) * 100);
-  const progPct = Math.round((progVal / total) * 100);
   const expPct = Math.round((expVal / total) * 100);
 
   // SVG Donut Chart Geometry
@@ -31,12 +29,10 @@ export function RevenueOverview({ startDate, endDate }: RevenueOverviewProps) {
   const perimeter = 2 * Math.PI * r; // ~314.16
 
   const seg1Length = (bookVal / total) * perimeter;
-  const seg2Length = (progVal / total) * perimeter;
-  const seg3Length = (expVal / total) * perimeter;
+  const seg2Length = (expVal / total) * perimeter;
 
   const offset1 = 0;
   const offset2 = -seg1Length;
-  const offset3 = -(seg1Length + seg2Length);
 
   return (
     <div className="bg-white border border-[#E2E8F0] p-8 rounded-[2rem] flex flex-col justify-between h-full">
@@ -68,7 +64,7 @@ export function RevenueOverview({ startDate, endDate }: RevenueOverviewProps) {
           <div className="p-4 bg-[#FEF3C7] rounded-2xl border border-[#FDE68A] flex items-start gap-2.5">
             <Sparkles size={16} className="text-[#D97706] shrink-0 mt-0.5" />
             <p className="text-[10px] text-[#D97706] font-bold leading-normal">
-              Aggregated across all store sales, learning program enrollment fees, and expert bookings.
+              Aggregated across store sales and expert consultation bookings.
             </p>
           </div>
         </div>
@@ -102,22 +98,7 @@ export function RevenueOverview({ startDate, endDate }: RevenueOverviewProps) {
                   className="transition-all duration-500"
                 />
               )}
-              {/* Segment 2: Program Enrollment Fees (Purple: #8B5CF6) */}
-              {progVal > 0 && (
-                <circle
-                  cx="60"
-                  cy="60"
-                  r={r}
-                  fill="transparent"
-                  stroke="#8B5CF6"
-                  strokeWidth="12"
-                  strokeDasharray={`${seg2Length} ${perimeter}`}
-                  strokeDashoffset={offset2}
-                  strokeLinecap={progVal === total ? 'butt' : 'round'}
-                  className="transition-all duration-500"
-                />
-              )}
-              {/* Segment 3: Expert Consultation Bookings (Green: #10B981) */}
+              {/* Segment 2: Expert Consultation Bookings (Green: #10B981) */}
               {expVal > 0 && (
                 <circle
                   cx="60"
@@ -126,8 +107,8 @@ export function RevenueOverview({ startDate, endDate }: RevenueOverviewProps) {
                   fill="transparent"
                   stroke="#10B981"
                   strokeWidth="12"
-                  strokeDasharray={`${seg3Length} ${perimeter}`}
-                  strokeDashoffset={offset3}
+                  strokeDasharray={`${seg2Length} ${perimeter}`}
+                  strokeDashoffset={offset2}
                   strokeLinecap={expVal === total ? 'butt' : 'round'}
                   className="transition-all duration-500"
                 />
@@ -153,17 +134,6 @@ export function RevenueOverview({ startDate, endDate }: RevenueOverviewProps) {
                 ₹{bookVal.toLocaleString('en-IN')}
               </p>
               <p className="text-[9px] text-[#64748B] pl-3.5 font-bold">{bookPct}% of total</p>
-            </div>
-
-            <div className="space-y-0.5">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#8B5CF6]" />
-                <span className="text-[10px] font-bold text-[#475569]">Program Enrollment Fees</span>
-              </div>
-              <p className="text-xs font-black text-[#0F172A] pl-3.5">
-                ₹{progVal.toLocaleString('en-IN')}
-              </p>
-              <p className="text-[9px] text-[#64748B] pl-3.5 font-bold">{progPct}% of total</p>
             </div>
 
             <div className="space-y-0.5">

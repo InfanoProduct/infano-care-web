@@ -484,10 +484,9 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
               
               <div className="pt-2">
                 <span className="text-[9px] font-bold text-slate-400 block uppercase tracking-wider">Payment Details</span>
-                <span className="text-slate-800 font-black text-[10px] block mt-0.5 uppercase">{paymentMethod}</span>
-                {transactionId && (
-                  <span className="text-slate-500 font-mono text-[9px] block mt-0.5">ID: {transactionId}</span>
-                )}
+                <span className="text-slate-800 font-black text-[10px] block mt-0.5 uppercase">
+                  {paymentMethod.replace(/\s*\(ONLINE\)/i, '').replace(/Razorpay/gi, 'Online Payment')}
+                </span>
               </div>
             </div>
           </div>

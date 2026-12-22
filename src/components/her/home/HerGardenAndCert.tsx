@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Flower2, Sparkles } from 'lucide-react';
+import Link from 'next/link';
+import { Award, Flower2, Sparkles } from 'lucide-react';
 import { useFamily } from '@/components/shell/family-context';
+import { useLearnerCourseState } from '@/hooks/use-course';
 import { BloomFlower, NextBloomSprout, SeedMound } from './BloomGardenArtwork';
 
 const TOTAL_PLOTS = 15;
@@ -12,6 +14,7 @@ const FLOWER_NAMES = ['Sky Daisy', 'Rose Tulip', 'Marigold', 'Lavender'];
 export function HerGardenAndCert() {
   const f = useFamily();
   const [activePlot, setActivePlot] = useState<number | null>(null);
+  const { data: learnerState } = useLearnerCourseState(f.has('course') ? f.kid.id : undefined);
   const hasAnyOwned = Object.keys(f.owned).length > 0;
   const flowers = Math.min(TOTAL_PLOTS, Math.max(0, f.flowers));
   const progressPct = Math.round((flowers / TOTAL_PLOTS) * 100);
@@ -30,8 +33,15 @@ export function HerGardenAndCert() {
       (lessonsDone > 0 ? 1 : 0)
   );
 
+  const courseCheckinsPassed = f.has('course')
+    ? ['checkin-ch1', 'checkin-ch2', 'checkin-ch3', 'checkin-ch4'].filter((id) =>
+        learnerState?.passedCheckins?.includes(id)
+      ).length
+    : 0;
+  const certUnlocked = Boolean(f.has('course') && learnerState?.certificateUnlocked);
+
   const sealsDone = f.has('course')
-    ? Math.min(4, Math.floor(lessonsDone / 4) + (lessonsDone > 0 ? 1 : 0))
+    ? courseCheckinsPassed
     : f.has('bubble')
     ? Math.min(6, bubbleDone)
     : hasAnyOwned
@@ -274,10 +284,25 @@ export function HerGardenAndCert() {
           {sealsDone} of {sealsTotal} {hasAnyOwned ? 'seals filled' : 'starter seals'}
         </div>
         <div className="text-[13px] text-muted-plum">
-          {hasAnyOwned
-            ? 'Each chapter or world you finish fills one seal.'
+          {certUnlocked
+            ? 'You passed The Bloom Challenge! Your PDF certificate is ready.'
+            : hasAnyOwned
+            ? 'Each chapter check-in you pass fills one seal.'
             : 'Mood check-in, diary and your first seed fill these.'}
         </div>
+        {f.has('course') && (
+          <Link
+            href="/dashboard/courses/certificate"
+            className={`mt-auto inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-extrabold transition-colors ${
+              certUnlocked
+                ? 'bg-[#C2456A] text-white hover:bg-[#A8365A]'
+                : 'bg-[#FFF5F7] text-[#C2456A] border border-[#F1D5DC] hover:bg-[#FFEBEF]'
+            }`}
+          >
+            <Award size={14} />
+            <span>{certUnlocked ? 'View & Download Certificate' : 'View Certificate Progress'}</span>
+          </Link>
+        )}
       </section>
     </div>
   );

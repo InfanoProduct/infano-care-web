@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { 
   LayoutDashboard, Users, Calendar, Settings, ShieldCheck, LogOut, 
   BookOpen, FileText, ShoppingBag, ChevronDown, Zap, 
-  Ticket, Image, Award, CalendarDays, MonitorPlay, Headphones, X
+  Ticket, Image, Award, CalendarDays, MonitorPlay, Headphones, X, Mail
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth-store';
 import { AuthService } from '@/services/auth.service';
@@ -135,6 +135,7 @@ export default function AdminLayout({
         items: [
           { name: 'User Management', icon: Users, href: '/admin/users' },
           { name: 'Support Desk', icon: Headphones, href: '/admin/support' },
+          { name: 'Email Tester', icon: Mail, href: '/admin/email-tester' },
           { name: 'Settings', icon: Settings, href: '/admin/settings' },
         ],
       },

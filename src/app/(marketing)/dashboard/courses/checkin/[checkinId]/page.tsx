@@ -24,7 +24,7 @@ export default function CheckinQuizPage() {
   const { checkinId } = useParams<{ checkinId: string }>();
   const learnerId = useActiveLearnerId();
   const invalidateCourse = useInvalidateCourse();
-  const { data, isLoading, isError } = useCheckinDetail(checkinId);
+  const { data, isLoading, isError, error } = useCheckinDetail(checkinId);
 
   const [qIdx, setQIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -40,11 +40,17 @@ export default function CheckinQuizPage() {
   } | null>(null);
 
   if (isError) {
+    const errMsg = error instanceof Error ? error.message : '';
+    const isPrereqLocked = errMsg.toLowerCase().includes('complete all lessons') || errMsg.toLowerCase().includes('pass all 4');
     return (
       <CoursePlayerShell backHref="/dashboard/journey" backLabel="Journey">
         <LessonLockedCard
-          title="Unlock HerNext to take chapter check-ins"
-          description="Chapter check-ins and certificates unlock with full course enrollment. Lesson 1.1 remains free to try anytime."
+          title={isPrereqLocked ? "Complete earlier steps first" : "Unlock HerNext to take chapter check-ins"}
+          description={
+            isPrereqLocked
+              ? errMsg
+              : "Chapter check-ins and certificates unlock with full course enrollment. Lesson 1.1 remains free to try anytime."
+          }
         />
       </CoursePlayerShell>
     );
@@ -88,33 +94,17 @@ export default function CheckinQuizPage() {
     }
 
     // Submit check-in to backend
+    if (!learnerId || learnerId === "default") {
+      toast.error("Please set up your learner profile before submitting this check-in.");
+      return;
+    }
     setSubmitting(true);
     try {
-      if (learnerId && learnerId !== "default") {
-        const res = await CourseService.submitCheckin(learnerId, checkin.id, answers);
-        await invalidateCourse();
-        setServerResult(res);
-        if (res.petalsAwarded > 0) {
-          toast.success(`+${res.petalsAwarded} petals earned! 🌸`);
-        }
-      } else {
-        // Offline / preview fallback calculation
-        let score = 0;
-        const knows: string[] = [];
-        for (const q of questions) {
-          if (answers[q.id] === q.correct_option_id) {
-            score += 1;
-            if (q.skill_tag && !knows.includes(q.skill_tag)) knows.push(q.skill_tag);
-          }
-        }
-        setServerResult({
-          score,
-          total,
-          passMark: checkin.passMark,
-          passed: score >= checkin.passMark,
-          knows,
-          petalsAwarded: score >= checkin.passMark ? 50 : 0,
-        });
+      const res = await CourseService.submitCheckin(learnerId, checkin.id, answers);
+      await invalidateCourse();
+      setServerResult(res);
+      if (res.petalsAwarded > 0) {
+        toast.success(`+${res.petalsAwarded} petals earned! 🌸`);
       }
     } catch (err: any) {
       toast.error(err?.message || "Failed to submit quiz.");
@@ -349,6 +339,14 @@ export default function CheckinQuizPage() {
                       </span>
                     ))}
                   </div>
+                )}
+                {checkin.id === "bloom-challenge" && (
+                  <Link
+                    href="/dashboard/courses/certificate"
+                    className="min-h-[56px] rounded-full bg-[#1F6B4B] hover:bg-[#17553B] text-white font-bold text-base flex items-center justify-center shadow-lg transition-colors"
+                  >
+                    View &amp; Download My Certificate 🎓
+                  </Link>
                 )}
                 <Link
                   href={`/dashboard/courses/badge/${badgeId}`}

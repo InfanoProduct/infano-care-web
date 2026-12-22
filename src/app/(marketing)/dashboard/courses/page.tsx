@@ -277,26 +277,50 @@ export default function CourseHomePage() {
             })}
           </section>
 
-          {/* Bloom Challenge Banner */}
-          <section className="bg-[#FFF4C7] rounded-[28px] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border border-[#F3E3A1]">
+          {/* Bloom Challenge / Certificate Banner */}
+          <section
+            className={`rounded-[28px] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border ${
+              learnerState?.certificateUnlocked
+                ? 'bg-[#EFFBF4] border-[#CBE8DA]'
+                : 'bg-[#FFF4C7] border-[#F3E3A1]'
+            }`}
+          >
             <div className="flex items-center gap-4">
               <span className="w-14 h-14 rounded-full bg-white grid place-items-center shrink-0 shadow-xs">
-                <Award size={28} className="text-[#8A6410]" />
+                <Award size={28} className={learnerState?.certificateUnlocked ? 'text-[#1F6B4B]' : 'text-[#8A6410]'} />
               </span>
               <div>
-                <div className="text-xs font-extrabold uppercase tracking-wider text-[#7A5A0C]">
-                  FINAL MILESTONE · CERTIFICATE OF CONFIDENCE
+                <div
+                  className={`text-xs font-extrabold uppercase tracking-wider ${
+                    learnerState?.certificateUnlocked ? 'text-[#1F6B4B]' : 'text-[#7A5A0C]'
+                  }`}
+                >
+                  {learnerState?.certificateUnlocked
+                    ? 'CONGRATULATIONS · CERTIFICATE UNLOCKED'
+                    : 'FINAL MILESTONE · CERTIFICATE OF CONFIDENCE'}
                 </div>
                 <h3 className="m-0 font-['Baloo_2',sans-serif] text-xl sm:text-2xl font-bold text-[#3D2C4A]">
-                  The Bloom Challenge (12 questions)
+                  {learnerState?.certificateUnlocked
+                    ? 'Your Certificate of Confidence is ready!'
+                    : 'The Bloom Challenge (12 questions)'}
                 </h3>
                 <p className="m-0 text-sm text-[#5E4B6B]">
-                  Pass all 4 chapter check-ins to unlock the Bloom Challenge and earn your printable certificate!
+                  {learnerState?.certificateUnlocked
+                    ? 'Confirm your name, download your PDF certificate, and share your verification link.'
+                    : 'Pass all 4 chapter check-ins to unlock the Bloom Challenge and earn your downloadable PDF certificate!'}
                 </p>
               </div>
             </div>
 
-            {learnerState?.bloomChallengeUnlocked ? (
+            {learnerState?.certificateUnlocked ? (
+              <Link
+                href="/dashboard/courses/certificate"
+                className="min-h-[48px] px-6 rounded-full bg-[#1F6B4B] hover:bg-[#17553B] text-white font-bold text-sm inline-flex items-center gap-2 shadow-sm transition-colors"
+              >
+                <span>View &amp; Download Certificate</span>
+                <ArrowRight size={16} />
+              </Link>
+            ) : learnerState?.bloomChallengeUnlocked ? (
               <Link
                 href="/dashboard/courses/checkin/bloom-challenge"
                 className="min-h-[48px] px-6 rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-bold text-sm inline-flex items-center gap-2 shadow-sm transition-colors"

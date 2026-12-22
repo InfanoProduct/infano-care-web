@@ -45,9 +45,17 @@ export default function LessonWatchPage() {
   const [selectedAns, setSelectedAns] = useState<string | null>(null);
   const [pauseAnswers, setPauseAnswers] = useState<Record<string, string>>({});
   const [initialized, setInitialized] = useState(false);
+  const [actualDurationSec, setActualDurationSec] = useState<number | null>(null);
+
+  useEffect(() => {
+    setActualDurationSec(null);
+  }, [lessonId]);
 
   const lesson = data?.lesson;
-  const totalSec = lesson?.video?.duration_seconds || 900;
+  const totalSec =
+    actualDurationSec && actualDurationSec > 0
+      ? actualDurationSec
+      : lesson?.video?.duration_seconds || 900;
   const unlockSec = Math.round(totalSec * 0.8);
   const pauseQuestions = useMemo(() => lesson?.pauseAndThink || [], [lesson?.pauseAndThink]);
   const topics = useMemo(() => lesson?.topics || [], [lesson?.topics]);
@@ -460,6 +468,7 @@ export default function LessonWatchPage() {
               }
               initialTime={data?.progress?.watchPositionS || 0}
               totalDurationSec={totalSec}
+              onDurationChange={(dur) => setActualDurationSec(dur)}
               borderColor={borderBg}
               captionText={currentCaption}
               ccEnabled={cc}

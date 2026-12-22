@@ -56,6 +56,7 @@ interface HlsCourseVideoPlayerProps {
   currentTime: number;
   onTimeUpdate: (timeSec: number) => void;
   onUserSeek: (targetSec: number) => void;
+  onDurationChange?: (durationSec: number) => void;
   blockedByModal?: boolean;
 }
 
@@ -85,6 +86,7 @@ export const HlsCourseVideoPlayer = forwardRef<
     currentTime,
     onTimeUpdate,
     onUserSeek,
+    onDurationChange,
     blockedByModal = false,
   },
   ref
@@ -574,6 +576,7 @@ export const HlsCourseVideoPlayer = forwardRef<
               const dur = e.currentTarget.duration;
               if (Number.isFinite(dur) && dur > 0) {
                 setVideoDuration(dur);
+                onDurationChange?.(dur);
               }
               if (e.currentTarget.videoHeight > 0) {
                 setDetectedHeight(e.currentTarget.videoHeight);

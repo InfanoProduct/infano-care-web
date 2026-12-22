@@ -369,5 +369,58 @@ export const CourseService = {
       nextLesson: LessonPointer | null;
     }>(`/course/parent/preview/${encodeURIComponent(lessonId)}`, { signal });
   },
+
+  getCertificateStatus(learnerId: string) {
+    return apiClient.get<CertificateStatusResponse>(
+      `/course/learner/${encodeURIComponent(learnerId)}/certificate`
+    );
+  },
+
+  claimCertificate(learnerId: string, recipientName: string) {
+    return apiClient.post<{ claimed: boolean; certificate: LearnerCertificate }>(
+      `/course/learner/${encodeURIComponent(learnerId)}/certificate/claim`,
+      { recipientName }
+    );
+  },
+
+  verifyCertificatePublic(code: string) {
+    return apiClient.get<{
+      valid: boolean;
+      certificate: {
+        certificateCode: string;
+        recipientName: string;
+        courseTitle: string;
+        issuedAt: string;
+      } | null;
+    }>(`/course/certificate/verify/${encodeURIComponent(code)}`);
+  },
 };
+
+export interface LearnerCertificate {
+  id: string;
+  certificateCode: string;
+  learnerId: string;
+  courseId: string;
+  recipientName: string;
+  courseTitle: string;
+  score: number | null;
+  issuedAt: string;
+  updatedAt: string;
+}
+
+export interface CertificateStatusResponse {
+  eligible: boolean;
+  claimed: boolean;
+  certificate: LearnerCertificate | null;
+  defaultName: string;
+  courseTitle: string;
+  progress: {
+    passedChapterCheckins: string[];
+    totalChapterCheckins: number;
+    bloomChallengeUnlocked: boolean;
+    bloomChallengePassed: boolean;
+    bestBloomScore: number | null;
+    completedLessonsCount: number;
+  };
+}
 

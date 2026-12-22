@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { isParentDashboardPath } from "@/lib/dashboard-routes";
 import { useAuthStore } from "@/store/auth-store";
 import { ParentSpaceService } from "@/services/parent-space.service";
+import { parentOrdersSummaryQueryKey } from "@/hooks/use-parent-space-data";
 import {
   rewardsService,
   type ChildWishRecord,
@@ -23,7 +24,7 @@ import type {
   WalletSummary,
 } from "@/lib/rewards";
 import { emptyState, walletSummary, badgeProgress } from "@/lib/rewards";
-import { PRODUCTS, type Owned, type ProductKey } from "@/lib/catalog";
+import { CATALOG_TO_SHOP_SLUG, PRODUCTS, type Owned, type ProductKey } from "@/lib/catalog";
 
 export interface Look {
   style: "buns" | "braid" | "curly" | "wavy" | "pony" | "bob" | "pixie" | "hijab";
@@ -152,6 +153,12 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
   const dashboardAccessQuery = useQuery({
     queryKey: ["parent-dashboard-access", user?.id] as const,
     queryFn: () => ParentSpaceService.getDashboardAccess(),
+    enabled: Boolean(token && parentView && ["PARENT", "GUARDIAN"].includes(user?.role ?? "")),
+    staleTime: 60 * 1000,
+  });
+  const parentOrdersQuery = useQuery({
+    queryKey: parentOrdersSummaryQueryKey(user?.id),
+    queryFn: () => ParentSpaceService.getOrdersSummary(),
     enabled: Boolean(token && parentView && ["PARENT", "GUARDIAN"].includes(user?.role ?? "")),
     staleTime: 60 * 1000,
   });
@@ -357,20 +364,54 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       awards: new Set(state.awards),
     };
 
+    // Build actual paid prices per product slug from completed/active orders
+    // so bundle upgrade credit in modals matches the backend Razorpay amount exactly.
+    const slugToKey = Object.entries(CATALOG_TO_SHOP_SLUG).reduce<Record<string, ProductKey>>((acc, [key, slug]) => {
+      if (key in PRODUCTS) acc[slug] = key as ProductKey;
+      return acc;
+    }, {});
+    const actualPaidByKey: Partial<Record<ProductKey, number>> = {};
+    const summaryOrders = parentOrdersQuery.data?.orders || [];
+    for (const order of summaryOrders) {
+      if (order.orderStatus === "CANCELLED") continue;
+      if (order.paymentStatus !== "COMPLETED" && order.paymentMethod !== "COD") continue;
+      for (const item of order.items || []) {
+        const p = item.product;
+        if (!p) continue;
+        const paid = Number(item.price || 0);
+        if (p.slug && slugToKey[p.slug]) {
+          const k = slugToKey[p.slug];
+          actualPaidByKey[k] = Math.max(actualPaidByKey[k] ?? 0, paid);
+        }
+        if (p.type === "COMBO" && Array.isArray(p.bundleItems) && p.bundleItems.length > 0) {
+          const perPart = paid / p.bundleItems.length;
+          for (const part of p.bundleItems as any[]) {
+            const s = String(part?.slug || "").trim();
+            if (s && slugToKey[s]) {
+              const k = slugToKey[s];
+              if (actualPaidByKey[k] === undefined) {
+                actualPaidByKey[k] = perPart;
+              }
+            }
+          }
+        }
+      }
+    }
+
     const owned: Owned = {};
     for (const ent of state.entitlements) {
       if (ent.offering !== "free" && (ent.status === "active" || ent.status === "awaiting_delivery")) {
         const k = ent.offering as ProductKey;
-        if (PRODUCTS[k]) owned[k] = PRODUCTS[k].price;
+        if (PRODUCTS[k]) owned[k] = actualPaidByKey[k] ?? PRODUCTS[k].price;
       }
     }
     if (dashboardAccessQuery.data) {
       const access = dashboardAccessQuery.data;
-      if (access.hasCourse && owned.course === undefined) owned.course = PRODUCTS.course.price;
-      if (access.hasEbook && owned.ebook === undefined) owned.ebook = PRODUCTS.ebook.price;
-      if (access.hasBook && owned.book === undefined) owned.book = PRODUCTS.book.price;
-      if (access.hasWorkbook && owned.wb === undefined) owned.wb = PRODUCTS.wb.price;
-      if (access.hasBubble && owned.bubble === undefined) owned.bubble = PRODUCTS.bubble.price;
+      if (access.hasCourse && owned.course === undefined) owned.course = actualPaidByKey.course ?? PRODUCTS.course.price;
+      if (access.hasEbook && owned.ebook === undefined) owned.ebook = actualPaidByKey.ebook ?? PRODUCTS.ebook.price;
+      if (access.hasBook && owned.book === undefined) owned.book = actualPaidByKey.book ?? PRODUCTS.book.price;
+      if (access.hasWorkbook && owned.wb === undefined) owned.wb = actualPaidByKey.wb ?? PRODUCTS.wb.price;
+      if (access.hasBubble && owned.bubble === undefined) owned.bubble = actualPaidByKey.bubble ?? PRODUCTS.bubble.price;
     }
 
     const learner = learners.find((profile) => profile.id === selectedChildId);
@@ -462,6 +503,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
     loading,
     error,
     dashboardAccessQuery.data,
+    parentOrdersQuery.data,
     data,
     learners,
     setActiveChildId,

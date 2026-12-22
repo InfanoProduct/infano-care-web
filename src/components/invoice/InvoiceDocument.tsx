@@ -15,7 +15,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
   if (t.discount > 0) rows.push(['Promo discount', '− ' + money(t.discount), true]);
   rows.push(['Shipping', t.shipping === null ? 'Not applicable' : t.shipping === 0 ? 'Free' : money(t.shipping)]);
   if (t.tax > 0) {
-    rows.push(['Taxable value', money(t.taxable)], ['CGST', money(t.cgst)], ['SGST', money(t.sgst)]);
+    rows.push(['Taxable value', money(t.taxable)], ['CGST (9%)', money(t.cgst)], ['SGST (9%)', money(t.sgst)]);
   } else {
     rows.push(['GST (Exempt · HSN 4901)', money(0)]);
   }
@@ -53,7 +53,12 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
           <tbody>{inv.lines.map((l, i) => (
             <tr key={l.name} className="border-b border-line align-top">
               <td className="p-2.5 text-muted2">{i + 1}</td><td className="p-2.5"><strong className="block">{l.name}</strong><span className="text-xs text-muted2">{l.description}</span></td>
-              <td className="hidden p-2.5 text-muted md:table-cell">{l.hsnSac}</td><td className="p-2.5 text-right">{l.qty}</td><td className="hidden p-2.5 text-right md:table-cell">{money(l.rate)}</td><td className="p-2.5 text-right font-bold">{money(l.rate * l.qty)}</td>
+              <td className="hidden p-2.5 text-muted md:table-cell">
+                <div>{l.hsnSac}</div>
+                {l.gstRate !== undefined && (
+                  <div className="text-[11px] text-muted2">{l.gstRate === 0 ? '0% Exempt' : `${l.gstRate}% GST`}</div>
+                )}
+              </td><td className="p-2.5 text-right">{l.qty}</td><td className="hidden p-2.5 text-right md:table-cell">{money(l.rate)}</td><td className="p-2.5 text-right font-bold">{money(l.rate * l.qty)}</td>
             </tr>))}</tbody>
         </table>
       </div>
@@ -69,7 +74,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
         </tbody></table>
       </div>
       <footer className="flex flex-col gap-1.5 border-t border-dashed border-line2 pt-4 text-xs text-muted2">
-        <span>All prices are inclusive of applicable GST (18% GST: 9% CGST + 9% SGST on digital services; printed books under HSN 4901 are GST-exempt).</span>
+        <span>All prices are inclusive of applicable GST: Printed Books (HSN 4901) are 0% Exempt; eBooks &amp; PDFs (OIDAR / Service) and Digital Courses (SAC 999293 / 999294) attract 18% GST (9% CGST + 9% SGST).</span>
         <span>Refunds follow our Refund policy: digital items within [7] days if less than [20%] is used; printed items within [7] days of delivery if unused.<Confirm /></span>
         <span>Questions about this invoice? WhatsApp {inv.seller.phone} or email {inv.seller.email} with your invoice number.</span>
         <span>This is a computer-generated document and does not need a signature.<Confirm /></span>

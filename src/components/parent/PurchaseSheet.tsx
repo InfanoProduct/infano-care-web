@@ -192,7 +192,7 @@ export function PurchaseSheet() {
                 {busyAction === 'cart' ? 'Adding…' : 'Add to cart'}
               </button>
             </div>
-            <p className="text-center text-xs text-muted2">UPI, cards and netbanking. No GST on this order.</p>
+            <p className="text-center text-xs text-muted2">UPI, cards and netbanking. Prices inclusive of applicable GST.</p>
           </div>
         )}
       </div>

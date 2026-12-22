@@ -30,15 +30,15 @@ const common = { placeOfSupply: 'Karnataka (29)', method: 'UPI via Razorpay', le
 export const SAMPLE_INVOICES: Record<'full' | 'upgrade' | 'ebook', Invoice> = {
   full: { ...common, number: 'INF/26-27/000482', date: '3 Nov 2026', orderId: 'HN-2611-48213', paymentId: 'pay_P9xK2mQ7vT41aZ', paidAt: '3 Nov 2026, 7:42 pm',
     shipTo: { heading: 'SHIP TO', name: 'Priya Sharma', line1: 'Flat 4B, [Area], [City], Karnataka 5600XX', line2: 'Courier: [Delhivery] · AWB [1489 2207 1163] · plain packaging' },
-    lines: [{ name: 'The Awkward Age book', description: 'Paperback book, 230 pages', hsnSac: '4901 [CONFIRM]', qty: 1, rate: 499 },
-      { name: 'Gigi’s Field Guide', description: 'Paperback activity workbook, 90 pages', hsnSac: '4903 [CONFIRM]', qty: 1, rate: 349 },
-      { name: 'GirlHood: HerNext course', description: 'Online course · 15 video lessons · lifetime access for Meera', hsnSac: '999293 [CONFIRM]', qty: 1, rate: 499 }],
+    lines: [{ name: 'The Awkward Age book', description: 'Paperback book, 230 pages', hsnSac: 'HSN 4901', qty: 1, rate: 499, gstRate: 0 },
+      { name: 'Gigi’s Field Guide', description: 'Paperback activity workbook, 90 pages', hsnSac: 'HSN 4901', qty: 1, rate: 349, gstRate: 0 },
+      { name: 'GirlHood: HerNext course', description: 'Online course · 15 video lessons · lifetime access for Meera', hsnSac: 'SAC 999293 / 999294', qty: 1, rate: 499, gstRate: 18 }],
     bundle: { name: 'The Awkward Age complete bundle', price: 1099 }, shipping: 0 },
   upgrade: { ...common, number: 'INF/26-27/000517', date: '12 Nov 2026', orderId: 'HN-2611-50077', paymentId: 'pay_PA1c8wYt3Lh09Q', paidAt: '12 Nov 2026, 7:42 pm', shipTo: DIGITAL,
-    lines: [{ name: 'GirlHood: HerNext course', description: 'Online course · 15 video lessons · lifetime access for Meera', hsnSac: '999293 [CONFIRM]', qty: 1, rate: 499 }],
+    lines: [{ name: 'GirlHood: HerNext course', description: 'Online course · 15 video lessons · lifetime access for Meera', hsnSac: 'SAC 999293 / 999294', qty: 1, rate: 499, gstRate: 18 }],
     bundle: { name: 'eBook + HerNext bundle price', price: 699, credit: 299, creditFrom: 'INF/26-27/000390 · The Awkward Age eBook, 28 Oct 2026' }, shipping: null },
   ebook: { ...common, number: 'INF/26-27/000390', date: '28 Oct 2026', orderId: 'HN-2610-39940', paymentId: 'pay_P7Qm0aZ2rK8sLd', paidAt: '28 Oct 2026, 7:42 pm', shipTo: DIGITAL,
-    lines: [{ name: 'The Awkward Age eBook', description: 'eBook · 9 chapters + 36 activities · lifetime access for Meera', hsnSac: '4901 [CONFIRM]', qty: 1, rate: 299 }], shipping: null },
+    lines: [{ name: 'The Awkward Age eBook', description: 'eBook · 9 chapters + 36 activities · lifetime access for Meera', hsnSac: 'OIDAR / Service', qty: 1, rate: 299, gstRate: 18 }], shipping: null },
 };
 
 export interface InvoiceTotals {
@@ -155,9 +155,19 @@ export function buildInvoiceFromOrder(
     const isPrintBook =
       normalizedType === 'BOOK' ||
       normalizedType === 'WORKBOOK' ||
-      (normalizedFormat === 'PHYSICAL' && normalizedType !== 'COMBO') ||
-      (Boolean(ord.hasPhysical) && /book|workbook|field guide/i.test(name) && !/ebook|course/i.test(name));
+      (normalizedFormat === 'PHYSICAL' && (normalizedType === 'COMBO' || normalizedType === '')) ||
+      (!normalizedType && Boolean(ord.hasPhysical) && /book|workbook|field guide/i.test(name) && !/ebook|course/i.test(name));
+    const isEbook = normalizedType === 'EBOOK' || (!normalizedType && /ebook|e-book|pdf/i.test(name));
+    const isHybridCombo = normalizedType === 'COMBO' && normalizedFormat === 'HYBRID';
+
     const gstRate = isPrintBook ? 0 : 18;
+    const hsnSac = isPrintBook
+      ? 'HSN 4901'
+      : isEbook
+        ? 'OIDAR / Service'
+        : isHybridCombo
+          ? 'HSN 4901 / SAC 999293'
+          : 'SAC 999293 / 999294';
     const lineTotal = rate * qty;
     const taxableVal = gstRate > 0 ? Math.round((lineTotal / 1.18) * 100) / 100 : lineTotal;
     const gstAmt = Math.round((lineTotal - taxableVal) * 100) / 100;
@@ -166,7 +176,7 @@ export function buildInvoiceFromOrder(
     return {
       name,
       description,
-      hsnSac: isPrintBook ? '4901' : '999299',
+      hsnSac,
       qty,
       rate,
       gstRate,

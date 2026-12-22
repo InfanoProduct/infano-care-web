@@ -64,25 +64,28 @@ export function DownloadInvoiceButton({
         )
       );
 
-      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-        import('html2canvas'),
+      const [{ toPng }, { jsPDF }] = await Promise.all([
+        import('html-to-image'),
         import('jspdf'),
       ]);
 
       const target = (container.firstElementChild as HTMLElement) || container;
-      const canvas = await html2canvas(target, {
-        scale: 2,
-        useCORS: true,
+      const targetWidth = target.offsetWidth || 900;
+      const targetHeight = target.offsetHeight || 1100;
+
+      const imgData = await toPng(target, {
+        width: targetWidth,
+        height: targetHeight,
+        pixelRatio: 2,
         backgroundColor: '#ffffff',
-        logging: false,
+        cacheBust: true,
       });
 
-      const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF('p', 'mm', 'a4');
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
       const imgWidth = pageWidth;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      const imgHeight = (targetHeight * imgWidth) / targetWidth;
 
       let heightLeft = imgHeight;
       let position = 0;

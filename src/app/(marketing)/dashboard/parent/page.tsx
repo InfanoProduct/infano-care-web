@@ -127,7 +127,7 @@ function ParentPageInner() {
       ) : tab === 'orderDetail' ? (
         <>
           <ModuleHeader title="Order details" />
-          <Page className="max-w-5xl">
+          <Page className="max-w-7xl">
             <OrderDetailPanel orderId={view?.orderId} />
           </Page>
         </>

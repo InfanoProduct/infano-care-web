@@ -76,10 +76,12 @@ export const CertificateArtwork = forwardRef<HTMLDivElement, CertificateArtworkP
     return (
       <div
         ref={wrapperRef}
+        data-cert-outer
         className="relative mx-auto w-full max-w-[1000px] overflow-hidden rounded-[18px] shadow-2xl"
         style={{ height: `${Math.round(CERT_HEIGHT * scale)}px` }}
       >
         <div
+          data-cert-scale
           style={{
             width: `${CERT_WIDTH}px`,
             height: `${CERT_HEIGHT}px`,
@@ -272,17 +274,25 @@ export const CertificateArtwork = forwardRef<HTMLDivElement, CertificateArtworkP
                 {/* Recipient Name + Golden Wave Underline */}
                 <div className="relative">
                   <div
-                    className="font-['Fraunces',serif] italic font-bold leading-[1.02] tracking-[-0.01em] pr-[20px] whitespace-nowrap"
+                    data-cert-name
+                    className="inline-block font-['Fraunces',serif] italic font-bold leading-[1.02] tracking-[-0.01em] pr-[20px] whitespace-nowrap"
                     style={{
                       fontSize: `${nameFontSize}px`,
                       ...(motion
                         ? {
-                            background: `linear-gradient(90deg, ${t.accent}, ${t.accent2})`,
+                            backgroundImage: `linear-gradient(90deg, ${t.accent}, ${t.accent2})`,
                             WebkitBackgroundClip: 'text',
                             backgroundClip: 'text',
+                            WebkitTextFillColor: 'transparent',
                             color: 'transparent',
                           }
-                        : { color: t.accent2 }),
+                        : {
+                            backgroundImage: 'none',
+                            WebkitBackgroundClip: 'border-box',
+                            backgroundClip: 'border-box',
+                            WebkitTextFillColor: t.accent2,
+                            color: t.accent2,
+                          }),
                     }}
                   >
                     {recipientName}

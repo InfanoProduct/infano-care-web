@@ -114,24 +114,32 @@ export default function CourseCertificatePage() {
     if (!certRef.current || !status?.certificate) return;
     setDownloadingPdf(true);
     try {
-      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-        import('html2canvas'),
+      const [{ toPng }, { jsPDF }] = await Promise.all([
+        import('html-to-image'),
         import('jspdf'),
       ]);
 
-      // Wait one frame so motion={false} static foil & text styles settle cleanly
-      await new Promise((r) => setTimeout(r, 80));
+      // Wait for webfonts and static state to settle
+      if (document.fonts?.ready) {
+        await document.fonts.ready;
+      }
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 120)));
 
-      const canvas = await html2canvas(certRef.current, {
-        scale: 1.5,
-        useCORS: true,
+      // Use browser-native SVG foreignObject rendering via html-to-image
+      // (avoids html2canvas text-overlap & font-metric bugs with Tailwind v4)
+      const imgData = await toPng(certRef.current, {
         width: 1600,
         height: 1131,
-        windowWidth: 1600,
-        windowHeight: 1131,
+        canvasWidth: 2400,
+        canvasHeight: 1697,
+        pixelRatio: 1.5,
+        cacheBust: true,
+        style: {
+          transform: 'none',
+          margin: '0',
+        },
       });
 
-      const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF({
         orientation: 'landscape',
         unit: 'mm',
@@ -147,7 +155,7 @@ export default function CourseCertificatePage() {
         .replace(/^-|-$/g, '') || 'Learner';
       pdf.save(`${safeName}-HerNext-Certificate.pdf`);
       toast.success('PDF downloaded!');
-    } catch (err) {
+    } catch {
       toast.error('Could not generate PDF. Try the Print button → Save as PDF.');
     } finally {
       setDownloadingPdf(false);

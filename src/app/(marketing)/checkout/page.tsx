@@ -505,7 +505,7 @@ function UnifiedCheckoutContent() {
     if (!firstPhysical) return 0;
     if (region === 'US') return firstPhysical.shippingUS ?? 0;
     if (region === 'UK') return firstPhysical.shippingUK ?? 0;
-    if (subtotal >= 699) return 0;
+    if (subtotal >= 599) return 0;
     return firstPhysical.shippingIN ?? 0;
   }, [items, needsShipping, region, subtotal]);
 
@@ -590,7 +590,10 @@ function UnifiedCheckoutContent() {
       return;
     }
     const cleanPhone = phone.replace(/\D/g, '');
-    if (cleanPhone.length < 10) {
+    const inDigits = region === 'IN' && cleanPhone.length === 12 && cleanPhone.startsWith('91')
+      ? cleanPhone.slice(2)
+      : cleanPhone;
+    if (region === 'IN' ? !/^[6-9]\d{9}$/.test(inDigits) : cleanPhone.length < 10) {
       setError('Please enter a valid 10-digit mobile / WhatsApp number.');
       return;
     }
@@ -604,6 +607,10 @@ function UnifiedCheckoutContent() {
         setError('Please fill in your city, state, and PIN/postal code.');
         return;
       }
+      if (region === 'IN' && !/^\d{6}$/.test(pincode.trim())) {
+        setError('Please enter a valid 6-digit Indian PIN code.');
+        return;
+      }
     }
 
     setProcessing(true);
@@ -615,7 +622,7 @@ function UnifiedCheckoutContent() {
         : undefined;
 
       const formattedPhone =
-        region === 'IN' && cleanPhone.length === 10 ? `+91${cleanPhone}` : `${dialCode}${cleanPhone}`;
+        region === 'IN' ? `+91${inDigits}` : `${dialCode}${cleanPhone}`;
 
       const orderRes = await ShopService.createOrder({
         userId: user?.id,
@@ -706,7 +713,6 @@ function UnifiedCheckoutContent() {
         value: String(finalOrderTotal),
         item_name: items.map((i) => i.title).join(', ').slice(0, 120),
         currency: orderRes.currency || currencyCode || 'INR',
-        phone: formattedPhone,
       });
       if (orderRes.invoiceId) successParams.set('invoice_id', orderRes.invoiceId);
       if (needsShipping) {
@@ -753,8 +759,20 @@ function UnifiedCheckoutContent() {
         return;
       }
 
-      // Fallback redirect
-      completeCheckout();
+      // Allow non-gateway completion ONLY when backend explicitly confirms order is already paid or zero-amount
+      if ((orderRes as any).paymentStatus === 'COMPLETED') {
+        completeCheckout();
+        return;
+      }
+
+      if (orderRes.paypalOrderId) {
+        setError('PayPal checkout is temporarily unavailable on this screen. Your cart has been preserved — please try again shortly.');
+        setProcessing(false);
+        return;
+      }
+
+      setError('Could not initialize payment gateway. Your cart has been preserved — please try again.');
+      setProcessing(false);
     } catch (err: any) {
       setError(err?.response?.data?.message || err?.message || 'Unable to place order. Please try again.');
       setProcessing(false);

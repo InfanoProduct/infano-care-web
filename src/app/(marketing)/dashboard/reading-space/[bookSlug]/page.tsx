@@ -26,20 +26,28 @@ function ReaderContent() {
   const { data, isPending, isError, refetch } = useEbookReaderState(bookSlug, Boolean(activeLearner?.id));
   const { recordEvent } = useFamily();
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingBubbleStateRef = useRef<{ learnerId: string; state: Record<string, unknown> } | null>(null);
   const syncedStoriesRef = useRef<Set<number>>(new Set());
   const syncedActivitiesRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (pendingBubbleStateRef.current) {
+        const { learnerId, state } = pendingBubbleStateRef.current;
+        pendingBubbleStateRef.current = null;
+        void EbooksService.saveState('my-body-my-bubble', learnerId, state as any).catch(() => {});
+      }
     };
   }, []);
 
   const handleBubbleStateChange = useCallback(
     (nextState: Record<string, unknown>) => {
       if (!activeLearner?.id) return;
+      pendingBubbleStateRef.current = { learnerId: activeLearner.id, state: nextState };
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       saveTimerRef.current = setTimeout(() => {
+        pendingBubbleStateRef.current = null;
         void EbooksService.saveState('my-body-my-bubble', activeLearner.id, nextState as any).catch(() => {});
       }, 1000);
 

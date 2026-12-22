@@ -12,6 +12,7 @@ const STEPS = [
   { key: 'PLACED', label: 'Order placed', hint: 'We received your order.' },
   { key: 'PROCESSING', label: 'Packed with care', hint: 'Preparing your parcel in plain packaging.' },
   { key: 'SHIPPED', label: 'Shipped', hint: 'Handed over to our courier partner.' },
+  { key: 'OUT_FOR_DELIVERY', label: 'Out for delivery', hint: 'Arriving soon at your doorstep.' },
   { key: 'DELIVERED', label: 'Delivered', hint: 'Reached your doorstep.' },
 ] as const;
 
@@ -26,7 +27,7 @@ export function TrackBook({ orderId }: { orderId?: string }) {
   const currentIdx = latest
     ? Math.max(0, STEPS.findIndex((s) => s.key === String(latest.orderStatus || '').toUpperCase()))
     : 0;
-  const delivered = currentIdx === 3;
+  const delivered = currentIdx === STEPS.length - 1;
 
   if (isLoading) {
     return <SectionSkeleton variant="list" />;

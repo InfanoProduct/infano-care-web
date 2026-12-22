@@ -50,7 +50,11 @@ export async function openRazorpayCheckout({
   onDismiss,
 }: OpenRazorpayOptions): Promise<void> {
   if (!orderRes.razorpayOrderId) {
-    await onSuccess();
+    if (orderRes.totalAmount === 0 || (orderRes as any).paymentStatus === 'COMPLETED') {
+      await onSuccess();
+      return;
+    }
+    onError('Could not initialize payment order. Please try again.');
     return;
   }
 
@@ -71,15 +75,32 @@ export async function openRazorpayCheckout({
     prefill,
     theme: { color: '#C2456A' },
     handler: async (response: any) => {
+      const verifyPayload = {
+        razorpayOrderId: response.razorpay_order_id,
+        razorpayPaymentId: response.razorpay_payment_id,
+        razorpaySignature: response.razorpay_signature,
+      };
       try {
-        await ShopService.verifyPayment({
-          razorpayOrderId: response.razorpay_order_id,
-          razorpayPaymentId: response.razorpay_payment_id,
-          razorpaySignature: response.razorpay_signature,
-        });
+        sessionStorage.setItem('infano_pending_verification', JSON.stringify(verifyPayload));
+      } catch {
+        // ignore storage errors
+      }
+      try {
+        await ShopService.verifyPayment(verifyPayload);
+        try { sessionStorage.removeItem('infano_pending_verification'); } catch {}
         await onSuccess();
-      } catch (verifyErr: any) {
-        onError(verifyErr?.message || 'Payment verification failed.');
+      } catch {
+        // Auto-retry once on transient network drop before surfacing recovery guidance
+        try {
+          await new Promise((r) => setTimeout(r, 1200));
+          await ShopService.verifyPayment(verifyPayload);
+          try { sessionStorage.removeItem('infano_pending_verification'); } catch {}
+          await onSuccess();
+        } catch (verifyErr: any) {
+          onError(
+            `${verifyErr?.message || 'Payment verification failed.'} Payment Ref: ${verifyPayload.razorpayPaymentId || 'N/A'}. Please contact support with this reference — do not pay again.`
+          );
+        }
       }
     },
     modal: {

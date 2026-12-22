@@ -99,12 +99,15 @@ export function PurchaseSheet() {
           contact: user.phone || undefined,
         },
         onSuccess: async () => {
-          queryClient.invalidateQueries({ queryKey: parentOrdersSummaryQueryKey(user.id) });
-          queryClient.invalidateQueries({ queryKey: dashboardOverviewQueryKey(user.id) });
-          queryClient.invalidateQueries({ queryKey: ['ebooks-library'] });
-          await f.refresh();
-          setBusyAction(null);
-          f.pay();
+          try {
+            queryClient.invalidateQueries({ queryKey: parentOrdersSummaryQueryKey(user.id) });
+            queryClient.invalidateQueries({ queryKey: dashboardOverviewQueryKey(user.id) });
+            queryClient.invalidateQueries({ queryKey: ['ebooks-library'] });
+            await f.refresh();
+            f.pay();
+          } finally {
+            setBusyAction(null);
+          }
         },
         onError: (message) => {
           toast.error(message);

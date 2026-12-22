@@ -51,7 +51,10 @@ export default function CourseCertificatePage() {
 
   const certRef = useRef<HTMLDivElement>(null);
   const realPetals = learnerState?.learner?.petalsCount ?? 0;
-  const realLessons = status?.progress?.completedLessonsCount || 15;
+  const realLessons = status?.progress?.completedLessonsCount ?? 0;
+  const realBadges = Array.isArray((learnerState as any)?.earnedBadges)
+    ? (learnerState as any).earnedBadges.length
+    : status?.progress?.passedChapterCheckins?.length ?? 0;
 
   useEffect(() => {
     if (!learnerId) {
@@ -351,7 +354,7 @@ export default function CourseCertificatePage() {
               issuedAt={status.certificate.issuedAt}
               petals={realPetals}
               lessonsCount={realLessons}
-              badgesCount={4}
+              badgesCount={realBadges}
               theme={theme}
               promise={promise}
               motion={!downloadingPdf}
@@ -437,7 +440,7 @@ export default function CourseCertificatePage() {
               issuedAt={new Date()}
               petals={realPetals}
               lessonsCount={realLessons}
-              badgesCount={4}
+              badgesCount={realBadges}
               theme={theme}
               promise={promise}
             />

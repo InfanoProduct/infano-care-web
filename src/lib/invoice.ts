@@ -124,6 +124,7 @@ export function buildInvoiceFromOrder(
       unitPrice?: number;
       type?: string;
       format?: string;
+      bundleItems?: Array<{ slug?: string; title?: string; type?: string; format?: string }>;
     }>;
     amount: number;
     subtotal?: number;
@@ -204,16 +205,37 @@ export function buildInvoiceFromOrder(
 
   const lines: InvoiceLine[] =
     ord.items && ord.items.length > 0
-      ? ord.items.map((it) =>
-          mapLine(
+      ? ord.items.map((it) => {
+          const categoryForBundleItem = (type?: string, format?: string) => {
+            const t = String(type || '').toUpperCase();
+            const f = String(format || '').toUpperCase();
+            if (t === 'EBOOK' || (t === 'BOOK' && f === 'DIGITAL')) return 'eBook';
+            if (t === 'BOOK') return 'Book (Paperback)';
+            if (t === 'WORKBOOK') return 'Workbook (Paperback)';
+            if (t === 'COURSE') return 'Course';
+            return '';
+          };
+          const included =
+            Array.isArray(it.bundleItems) && it.bundleItems.length > 0
+              ? `Includes: ${it.bundleItems
+                  .map((b) => {
+                    const cat = categoryForBundleItem(b.type, b.format);
+                    return `${b.title || b.slug || ''}${cat ? ` — ${cat}` : ''}`.trim();
+                  })
+                  .filter(Boolean)
+                  .join(', ')}`
+              : '';
+          const baseDesc = it.subtitle || ord.accessText || '';
+          const fullDesc = [baseDesc, included].filter(Boolean).join(' · ');
+          return mapLine(
             it.title || ord.title,
-            it.subtitle || ord.accessText,
+            fullDesc,
             it.qty ?? it.quantity ?? 1,
             Number(it.unitPrice ?? it.price ?? ord.amount) || 0,
             it.type,
             it.format
-          )
-        )
+          );
+        })
       : [mapLine(ord.title, ord.accessText, 1, Number(ord.amount) || 0)];
 
   const rawTaxable = ord.raw?.taxableAmount;

@@ -168,7 +168,16 @@ export default function ExpertConsultationsPage() {
   const handleSaveMeetLink = async (sessionId: string) => {
     const trimmed = linkInput.trim();
     if (!trimmed) { setSaveError('Please enter a meeting link.'); return; }
-    try { new URL(trimmed); } catch { setSaveError('Please enter a valid URL.'); return; }
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'https:') {
+        setSaveError('Meeting link must start with https://');
+        return;
+      }
+    } catch {
+      setSaveError('Please enter a valid URL.');
+      return;
+    }
 
     setSaving(true);
     setSaveError('');
@@ -295,7 +304,7 @@ export default function ExpertConsultationsPage() {
     }
   };
 
-  const dateFilteredSessions = sessions.filter(s => filterByDate(s.createdAt));
+  const dateFilteredSessions = sessions.filter(s => filterByDate(s.scheduledAt || s.createdAt));
 
   const finalFilteredSessions = dateFilteredSessions.filter(s => {
     const clientName = s.user?.profile?.displayName || s.user?.username || '';

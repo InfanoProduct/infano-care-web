@@ -305,7 +305,7 @@ export default function ExpertCalendarPage() {
                 ) : (
                   blockDates.map(date => (
                     <div key={date} className="flex justify-between items-center bg-rose-50/50 text-rose-700 px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-rose-100">
-                      <span>{new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                      <span>{new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                       <button onClick={() => removeBlockDate(date)} className="text-rose-500 hover:text-rose-700 cursor-pointer">
                         <X size={14} />
                       </button>

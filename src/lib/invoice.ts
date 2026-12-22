@@ -90,11 +90,23 @@ const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'
 const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
 const w2 = (n: number) => (n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : ''));
 const w3 = (n: number) => (n >= 100 ? ONES[Math.floor(n / 100)] + ' Hundred' + (n % 100 ? ' and ' : '') : '') + (n % 100 ? w2(n % 100) : '');
-/** Indian numbering up to 99,99,999. */
+/** Indian numbering with optional paise support. */
 export function rupeesInWords(n: number): string {
-  const lakh = Math.floor(n / 100000), th = Math.floor((n % 100000) / 1000), rest = n % 1000;
-  const parts = [lakh ? w2(lakh) + ' Lakh' : '', th ? w2(th) + ' Thousand' : '', rest ? w3(rest) : ''].filter(Boolean);
-  return 'Indian Rupees ' + (parts.join(' ') || 'Zero') + ' only';
+  const safe = Math.max(0, Number.isFinite(n) ? n : 0);
+  const whole = Math.floor(safe);
+  const paise = Math.round((safe - whole) * 100);
+  const crore = Math.floor(whole / 10000000);
+  const lakh = Math.floor((whole % 10000000) / 100000);
+  const th = Math.floor((whole % 100000) / 1000);
+  const rest = whole % 1000;
+  const parts = [
+    crore ? w2(crore) + ' Crore' : '',
+    lakh ? w2(lakh) + ' Lakh' : '',
+    th ? w2(th) + ' Thousand' : '',
+    rest ? w3(rest) : '',
+  ].filter(Boolean);
+  const rupeesText = 'Indian Rupees ' + (parts.join(' ') || 'Zero');
+  return paise > 0 ? `${rupeesText} and ${w2(paise)} Paise only` : `${rupeesText} only`;
 }
 
 export function buildInvoiceFromOrder(

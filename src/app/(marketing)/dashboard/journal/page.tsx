@@ -7,6 +7,7 @@ import { useDaughterState } from '@/features/daughter/daughter-state';
 import { useFamily } from '@/components/shell/family-context';
 import { Lock, MessageCircle, X, ArrowLeft, Shield, Heart, Sparkles, Pencil } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { apiClient } from '@/lib/api-client';
 
 const STICKERS = [
   { name: 'Sun', bg: '#FFF4C7', icon: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3' },
@@ -718,9 +719,18 @@ function JournalPageContent() {
 
             <button
               type="button"
-              onClick={() => {
-                toast.success("Private note sent to Infano's counsellor.");
-                setHelpOpen(false);
+              onClick={async () => {
+                try {
+                  await apiClient.post('/support/tickets', {
+                    subject: 'Private note from a learner',
+                    category: 'SAFETY',
+                    message: 'A learner tapped "Talk to Infano\'s counsellor" from their Journal space and asked for private support.',
+                  });
+                  toast.success("We've sent your request to Infano's support team. You can also call Childline 1098 anytime.");
+                  setHelpOpen(false);
+                } catch {
+                  toast.error("We couldn't send that note right now. Please tell a trusted adult or call Childline 1098.");
+                }
               }}
               className="min-h-[48px] rounded-full border-2 border-[#3D2C4A] bg-white hover:bg-[#3D2C4A] hover:text-white text-[#3D2C4A] font-bold text-sm cursor-pointer transition-colors"
             >

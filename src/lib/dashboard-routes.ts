@@ -22,15 +22,23 @@ export function isParentDashboardPath(path: string) {
     path === '/dashboard/orders' || path.startsWith('/dashboard/orders/');
 }
 
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 export function getParentView(path: string) {
   path = dashboardPathname(path);
   const page = Object.entries(parentTabs).find(([, href]) => href === path)?.[0];
   if (page) return { tab: page };
   if (path === `${parentTabs.report}/ebook`) return { tab: 'ebook' };
   const invoice = /^\/dashboard\/parent\/orders\/([^/]+)\/invoice$/.exec(path);
-  if (invoice) return { tab: 'invoice', orderId: decodeURIComponent(invoice[1]) };
+  if (invoice) return { tab: 'invoice', orderId: safeDecode(invoice[1]) };
   const tracking = /^\/dashboard\/parent\/track\/([^/]+)$/.exec(path);
-  if (tracking) return { tab: 'track', orderId: decodeURIComponent(tracking[1]) };
+  if (tracking) return { tab: 'track', orderId: safeDecode(tracking[1]) };
   return null;
 }
 

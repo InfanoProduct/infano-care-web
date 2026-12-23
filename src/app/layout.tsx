@@ -1,5 +1,32 @@
 import type { Metadata } from "next";
+import { Baloo_2, Caveat, Fraunces, Noto_Sans } from "next/font/google";
 import "./globals.css";
+
+const baloo2 = Baloo_2({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-baloo-2",
+  display: "swap",
+});
+const caveat = Caveat({
+  subsets: ["latin"],
+  weight: ["700"],
+  variable: "--font-caveat",
+  display: "swap",
+});
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: ["700", "900"],
+  style: ["normal", "italic"],
+  variable: "--font-fraunces",
+  display: "swap",
+});
+const notoSans = Noto_Sans({
+  subsets: ["latin"],
+  weight: ["400", "600", "700", "800"],
+  variable: "--font-noto-sans",
+  display: "swap",
+});
 import { QueryProvider } from "@/providers/query-provider";
 import { Analytics, AnalyticsNoScript } from "@/components/common/Analytics";
 import { DeferredGigiChatWidget } from "@/providers/deferred-gigi-chat-widget";
@@ -82,7 +109,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className="h-full antialiased"
+      className={`h-full antialiased ${baloo2.variable} ${caveat.variable} ${fraunces.variable} ${notoSans.variable}`}
       suppressHydrationWarning
     >
       <head>

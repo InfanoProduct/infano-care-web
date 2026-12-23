@@ -36,7 +36,7 @@ export const CertificateArtwork = forwardRef<HTMLDivElement, CertificateArtworkP
       promise = CERTIFICATE_PROMISES[0],
       founderName = 'Infano Care',
       motion = true,
-      verifyLabel = 'infano.care/verify',
+      verifyLabel = 'infano.care/verify/certificate',
     },
     ref
   ) {
@@ -92,10 +92,10 @@ export const CertificateArtwork = forwardRef<HTMLDivElement, CertificateArtworkP
           {/* Export Target Ref — exact 1600×1131 unscaled A4 landscape canvas */}
           <div
             ref={ref}
-            className={`ct relative overflow-hidden w-[1600px] h-[1131px] font-['Noto_Sans',system-ui,sans-serif] select-none ${
+            className={`ct relative overflow-hidden w-[1600px] h-[1131px] select-none ${
               motion ? '' : 'ct-static'
             }`}
-            style={{ background: t.bg, color: t.ink }}
+            style={{ background: t.bg, color: t.ink, fontFamily: "var(--font-noto-sans), 'Noto Sans', system-ui, sans-serif" }}
           >
             <div className={motion ? 'absolute inset-0' : 'still absolute inset-0'}>
               {/* Theme Background Layers */}
@@ -143,8 +143,8 @@ export const CertificateArtwork = forwardRef<HTMLDivElement, CertificateArtworkP
 
                   {/* Speech Bubble */}
                   <div
-                    className="ctbob absolute -right-[78px] -top-[8px] bg-white text-[#2E2240] rounded-[22px_22px_22px_4px] px-[18px] py-[12px] font-['Caveat',cursive] text-[30px] font-bold leading-none whitespace-nowrap"
-                    style={{ boxShadow: '0 10px 24px rgba(46,34,64,.16)' }}
+                    className="ctbob absolute -right-[78px] -top-[8px] bg-white text-[#2E2240] rounded-[22px_22px_22px_4px] px-[18px] py-[12px] text-[30px] font-bold leading-none whitespace-nowrap"
+                    style={{ boxShadow: '0 10px 24px rgba(46,34,64,.16)', fontFamily: "var(--font-caveat), 'Caveat', cursive" }}
                   >
                     So proud of you!
                   </div>
@@ -155,10 +155,11 @@ export const CertificateArtwork = forwardRef<HTMLDivElement, CertificateArtworkP
                       <path d="M34 4 L0 4 L10 22 L0 40 L34 40 Z" fill={t.ribbon2} />
                     </svg>
                     <div
-                      className="text-white px-[22px] py-[10px] font-['Baloo_2',sans-serif] font-extrabold text-[20px] tracking-[0.06em] whitespace-nowrap"
+                      className="text-white px-[22px] py-[10px] font-extrabold text-[20px] tracking-[0.06em] whitespace-nowrap"
                       style={{
                         background: t.ribbon,
                         boxShadow: '0 8px 18px rgba(46,34,64,.2)',
+                        fontFamily: "var(--font-baloo-2), 'Baloo 2', sans-serif",
                       }}
                     >
                       HERNEXT · FOUNDATION
@@ -184,8 +185,8 @@ export const CertificateArtwork = forwardRef<HTMLDivElement, CertificateArtworkP
                     HER PROMISE TO HERSELF
                   </div>
                   <div
-                    className="font-['Caveat',cursive] font-bold text-[34px] leading-[1.08] mt-[8px]"
-                    style={{ color: t.cardInk }}
+                    className="font-bold text-[34px] leading-[1.08] mt-[8px]"
+                    style={{ color: t.cardInk, fontFamily: "var(--font-caveat), 'Caveat', cursive" }}
                   >
                     “{promise}”
                   </div>
@@ -215,8 +216,8 @@ export const CertificateArtwork = forwardRef<HTMLDivElement, CertificateArtworkP
                   style={{ color: t.sub }}
                 >
                   <span
-                    className="font-['Baloo_2',sans-serif] text-[26px] tracking-normal"
-                    style={{ color: t.accent }}
+                    className="text-[26px] tracking-normal font-extrabold"
+                    style={{ color: t.accent, fontFamily: "var(--font-baloo-2), 'Baloo 2', sans-serif" }}
                   >
                     infano
                   </span>
@@ -253,12 +254,15 @@ export const CertificateArtwork = forwardRef<HTMLDivElement, CertificateArtworkP
 
                 {/* Title Block */}
                 <div className="relative h-[176px]">
-                  <div className="foil font-['Fraunces',serif] font-black text-[116px] leading-none tracking-[-0.02em]">
+                  <div
+                    className="foil font-black text-[116px] leading-none tracking-[-0.02em]"
+                    style={{ fontFamily: "var(--font-fraunces), 'Fraunces', serif" }}
+                  >
                     Certificate
                   </div>
                   <div
-                    className="absolute left-[420px] top-[96px] font-['Caveat',cursive] font-bold text-[82px] leading-none -rotate-[4deg]"
-                    style={{ color: t.accent2 }}
+                    className="absolute left-[420px] top-[96px] font-bold text-[82px] leading-none -rotate-[4deg]"
+                    style={{ color: t.accent2, fontFamily: "var(--font-caveat), 'Caveat', cursive" }}
                   >
                     of Confidence
                   </div>
@@ -275,8 +279,9 @@ export const CertificateArtwork = forwardRef<HTMLDivElement, CertificateArtworkP
                 <div className="relative">
                   <div
                     data-cert-name
-                    className="inline-block font-['Fraunces',serif] italic font-bold leading-[1.02] tracking-[-0.01em] pr-[20px] whitespace-nowrap"
+                    className="inline-block italic font-bold leading-[1.02] tracking-[-0.01em] pr-[20px] whitespace-nowrap"
                     style={{
+                      fontFamily: "var(--font-fraunces), 'Fraunces', serif",
                       fontSize: `${nameFontSize}px`,
                       ...(motion
                         ? {
@@ -340,8 +345,8 @@ export const CertificateArtwork = forwardRef<HTMLDivElement, CertificateArtworkP
                 <div className="flex items-end gap-[34px] mt-[30px]">
                   <div className="flex flex-col gap-[4px] w-[190px]">
                     <div
-                      className="font-['Caveat',cursive] font-bold text-[44px] leading-[0.9]"
-                      style={{ color: t.accent }}
+                      className="font-bold text-[44px] leading-[0.9]"
+                      style={{ color: t.accent, fontFamily: "var(--font-caveat), 'Caveat', cursive" }}
                     >
                       Gigi
                     </div>
@@ -356,8 +361,8 @@ export const CertificateArtwork = forwardRef<HTMLDivElement, CertificateArtworkP
 
                   <div className="flex flex-col gap-[4px] w-[250px]">
                     <div
-                      className="font-['Caveat',cursive] font-bold text-[36px] whitespace-nowrap leading-[0.9]"
-                      style={{ color: t.accent }}
+                      className="font-bold text-[36px] whitespace-nowrap leading-[0.9]"
+                      style={{ color: t.accent, fontFamily: "var(--font-caveat), 'Caveat', cursive" }}
                     >
                       {founderName}
                     </div>
@@ -377,7 +382,10 @@ export const CertificateArtwork = forwardRef<HTMLDivElement, CertificateArtworkP
                     >
                       Earned on
                     </div>
-                    <div className="font-['Baloo_2',sans-serif] font-extrabold text-[26px] leading-[1.1]">
+                    <div
+                      className="font-extrabold text-[26px] leading-[1.1]"
+                      style={{ fontFamily: "var(--font-baloo-2), 'Baloo 2', sans-serif" }}
+                    >
                       {formattedDate}
                     </div>
                     <div

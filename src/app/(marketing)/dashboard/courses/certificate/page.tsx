@@ -163,11 +163,9 @@ export default function CourseCertificatePage() {
   };
 
   const verifyUrl =
-    typeof window !== 'undefined' && status?.certificate
-      ? `${window.location.origin}/verify/certificate/${status.certificate.certificateCode}`
-      : status?.certificate
-      ? `/verify/certificate/${status.certificate.certificateCode}`
-      : '';
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/verify/certificate`
+      : '/verify/certificate';
 
   const handleCopyVerifyLink = async () => {
     if (!verifyUrl) return;
@@ -262,24 +260,6 @@ export default function CourseCertificatePage() {
               {downloadingPdf ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
               <span>{downloadingPdf ? 'Preparing PDF…' : 'Download PDF'}</span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-full bg-white border border-[#ECE1E6] hover:bg-slate-50 text-[#2E2240] px-4 py-2.5 text-xs font-extrabold cursor-pointer transition-colors"
-            >
-              <Printer size={14} />
-              <span>Print</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCopyVerifyLink}
-              className="inline-flex items-center gap-2 rounded-full bg-[#EFFBF4] border border-[#CBE8DA] hover:bg-[#E1F5EB] text-[#1F6B4B] px-4 py-2.5 text-xs font-extrabold cursor-pointer transition-colors"
-            >
-              <Copy size={14} />
-              <span>Copy Verify Link</span>
-            </button>
           </div>
         )}
       </div>
@@ -296,7 +276,7 @@ export default function CourseCertificatePage() {
               </p>
             </div>
             <Link
-              href={`/verify/certificate/${status.certificate.certificateCode}`}
+              href="/verify/certificate"
               target="_blank"
               className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1F6B4B] hover:underline"
             >

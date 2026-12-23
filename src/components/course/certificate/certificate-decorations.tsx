@@ -212,7 +212,10 @@ export function ScallopedBadgeMedallion({
           <path d={path} />
         </g>
       </svg>
-      <div className="font-['Baloo_2',sans-serif] font-extrabold text-[19px] leading-[1.1] text-center">
+      <div
+        className="font-extrabold text-[19px] leading-[1.1] text-center"
+        style={{ fontFamily: "var(--font-baloo-2), 'Baloo 2', sans-serif" }}
+      >
         {label}
       </div>
     </div>
@@ -236,7 +239,7 @@ export function WaxSeal() {
         <circle cx={100} cy={100} r={88} fill="none" stroke="#FFE7A3" strokeWidth={2} />
         <g className="ctspin">
           <text
-            fontFamily="Noto Sans, sans-serif"
+            style={{ fontFamily: "var(--font-noto-sans), 'Noto Sans', sans-serif" }}
             fontSize="15"
             fontWeight="800"
             letterSpacing="4.2"

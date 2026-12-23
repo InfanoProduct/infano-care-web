@@ -164,9 +164,9 @@ export default function CourseCertificatePage() {
 
   const verifyUrl =
     typeof window !== 'undefined' && status?.certificate
-      ? `${window.location.origin}/verify/${status.certificate.certificateCode}`
+      ? `${window.location.origin}/verify/certificate/${status.certificate.certificateCode}`
       : status?.certificate
-      ? `/verify/${status.certificate.certificateCode}`
+      ? `/verify/certificate/${status.certificate.certificateCode}`
       : '';
 
   const handleCopyVerifyLink = async () => {
@@ -296,7 +296,7 @@ export default function CourseCertificatePage() {
               </p>
             </div>
             <Link
-              href={`/verify/${status.certificate.certificateCode}`}
+              href={`/verify/certificate/${status.certificate.certificateCode}`}
               target="_blank"
               className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1F6B4B] hover:underline"
             >

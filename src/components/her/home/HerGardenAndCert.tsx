@@ -16,13 +16,14 @@ export function HerGardenAndCert() {
   const [activePlot, setActivePlot] = useState<number | null>(null);
   const { data: learnerState } = useLearnerCourseState(f.has('course') ? f.kid.id : undefined);
   const hasAnyOwned = Object.keys(f.owned).length > 0;
-  const flowers = Math.min(TOTAL_PLOTS, Math.max(0, f.flowers));
+  const realCourseLessons = learnerState?.completedLessons?.length ?? 0;
+  const flowers = Math.min(TOTAL_PLOTS, Math.max(0, f.flowers, realCourseLessons));
   const progressPct = Math.round((flowers / TOTAL_PLOTS) * 100);
   const nextMilestone = MILESTONES.find((m) => m > flowers) ?? TOTAL_PLOTS;
   const toNextMilestone = Math.max(0, nextMilestone - flowers);
 
   const sealsTotal = f.has('course') ? 4 : f.has('bubble') ? 6 : hasAnyOwned ? 9 : 3;
-  const lessonsDone = f.rewards.metrics['course.lessons_completed'] || 0;
+  const lessonsDone = Math.max(f.rewards.metrics['course.lessons_completed'] || 0, realCourseLessons);
   const ebookDone = f.rewards.metrics['ebook.chapters_completed'] || 0;
   const bubbleDone = f.rewards.metrics['bubble.stories_read'] || 0;
   const bookDone = f.rewards.metrics['book.chapters_ticked'] || 0;

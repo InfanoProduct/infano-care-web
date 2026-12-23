@@ -25,16 +25,11 @@ import { TemporaryUnavailable } from '@/components/parent/TemporaryUnavailable';
 import { Shop as ParentShop } from '@/components/parent/Shop';
 import { useFamily } from '@/components/shell/family-context';
 import { ExpertSessionBooking } from '@/features/parent/components/ExpertSessionBooking';
-import { useParentOrdersSummary } from '@/hooks/use-parent-space-data';
-import { normalizeParentOrders } from '@/features/parent/lib/orders-utils';
-import { useAuthStore } from '@/store/auth-store';
-import { InvoiceDocument } from '@/components/invoice/InvoiceDocument';
-import { PrintButton } from '@/components/invoice/PrintButton';
 import { OrdersBillingPanel } from '@/components/parent/OrdersBillingPanel';
+import { OrderDetailPanel } from '@/components/parent/OrderDetailPanel';
 import { ParentSettings } from '@/components/parent/ParentSettings';
 import { TrackBook } from '@/components/parent/TrackBook';
 import { ParentHelp } from '@/components/parent/ParentHelp';
-import { buildInvoiceFromOrder } from '@/lib/invoice';
 import { SectionSkeleton } from '@/components/common/SectionSkeleton';
 import { toast } from 'react-hot-toast';
 
@@ -77,42 +72,6 @@ function GiftRedeemView() {
       </form>
     </div>
   );
-}
-
-function OrderInvoiceView({ orderId }: { orderId?: string }) {
-  const user = useAuthStore((s) => s.user);
-  const { data: ordersSummary, isLoading, isError, refetch } = useParentOrdersSummary(user?.id);
-  const orders = normalizeParentOrders(ordersSummary);
-
-  if (isLoading) {
-    return <SectionSkeleton variant="list" />;
-  }
-  if (isError) {
-    return <div role="alert" className="card">Could not load this invoice. <button type="button" className="btn" onClick={() => void refetch()}>Try again</button></div>;
-  }
-
-  const ord = orderId ? orders.find((order) => order.id === orderId) : undefined;
-  if (!ord) {
-    return (
-      <div className="card text-center">
-        <p className="font-bold">No invoice found</p>
-        <Link href="/dashboard/parent/orders" className="btn mt-4">
-          Back to Orders
-        </Link>
-      </div>
-    );
-  }
-
-  const inv = buildInvoiceFromOrder(
-    ord as any,
-    {
-      name: user?.profile?.displayName || user?.username || 'Parent',
-      contact: [user?.phone, user?.email].filter(Boolean).join(' · '),
-      address: ord.addressText,
-    }
-  );
-
-  return <><div className="mb-4 flex justify-end print:hidden"><PrintButton /></div><InvoiceDocument inv={inv} /></>;
 }
 
 function ParentPageInner() {
@@ -160,22 +119,16 @@ function ParentPageInner() {
         </>
       ) : tab === 'orders' ? (
         <>
-          <ModuleHeader title="Orders, billing & refunds" />
-          <Page className="max-w-5xl">
+          <ModuleHeader title="Orders & billing" />
+          <Page className="max-w-4xl">
             <OrdersBillingPanel />
           </Page>
         </>
-      ) : tab === 'invoice' ? (
+      ) : tab === 'orderDetail' ? (
         <>
-          <ModuleHeader title="Invoice">
-            <div className="flex flex-wrap items-center gap-2">
-              <Link href="/dashboard/parent/orders" className="btn-ghost min-h-[44px]">
-                ← Back to Orders
-              </Link>
-            </div>
-          </ModuleHeader>
-          <Page>
-            <OrderInvoiceView orderId={view?.orderId} />
+          <ModuleHeader title="Order details" />
+          <Page className="max-w-7xl">
+            <OrderDetailPanel orderId={view?.orderId} />
           </Page>
         </>
       ) : tab === 'settings' ? (

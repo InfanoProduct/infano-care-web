@@ -465,10 +465,14 @@ function PurchaseSuccessContent() {
     }
   }, [transactionId, baseTotal, activeCurrency, itemSummaryText]);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(formattedOrderId);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(formattedOrderId);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API unavailable in restricted contexts
+    }
   };
 
   // 1-Click Razorpay purchase of HerNext for ₹299
@@ -478,12 +482,16 @@ function PurchaseSuccessContent() {
 
     try {
       const cleanPhone = recipientPhone.replace(/[^\d+]/g, '');
+      if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 10) {
+        setAddonError('Please enter your mobile number from your order confirmation to unlock the reader price.');
+        setIsProcessingAddon(false);
+        return;
+      }
       const payload = {
         name: 'Parent',
-        email: `${cleanPhone.replace(/\D/g, '') || 'parent'}@infano.care`,
-        phone: cleanPhone || '9876543210',
+        email: `${cleanPhone.replace(/\D/g, '')}@infano.care`,
+        phone: cleanPhone,
         courseId: 'hernext-foundation', // Girlhood: HerNext
-        amount: 299,
         currency: 'INR',
         plan: 'reader',
         isGift: false,
@@ -494,9 +502,15 @@ function PurchaseSuccessContent() {
       const res: any = await apiClient.post('/course/public/purchase', payload);
 
       if (res?.razorpay) {
+        const rzpKey = res.razorpay.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+        if (!rzpKey) {
+          setAddonError('Payment gateway is not configured right now. Please try again later.');
+          setIsProcessingAddon(false);
+          return;
+        }
         const options = {
-          key: res.razorpay.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_51MyrUp6eE3K0e',
-          amount: (res.razorpay.amount || 299) * 100,
+          key: rzpKey,
+          amount: Math.round((res.razorpay.amount || 299) * 100),
           currency: res.razorpay.currency || 'INR',
           name: 'Infano Care',
           description: 'Girlhood: HerNext — Reader Add-on',
@@ -510,15 +524,16 @@ function PurchaseSuccessContent() {
                 razorpaySignature: response.razorpay_signature
               });
               setBoughtCourse(true);
-              setIsProcessingAddon(false);
             } catch (vErr: any) {
-              // Mark as bought anyway if payment captured
-              setBoughtCourse(true);
+              setAddonError(
+                `Payment captured (Ref: ${response.razorpay_payment_id || 'pending'}), but verification failed. Please contact support with this reference — do not pay again.`
+              );
+            } finally {
               setIsProcessingAddon(false);
             }
           },
           prefill: {
-            contact: cleanPhone || '',
+            contact: cleanPhone,
           },
           theme: {
             color: '#C2456A',
@@ -538,12 +553,14 @@ function PurchaseSuccessContent() {
           });
           rzp.open();
         } else {
-          // Script fallback simulation
-          setBoughtCourse(true);
+          setAddonError('Payment gateway could not load. Please check your connection and try again.');
           setIsProcessingAddon(false);
         }
-      } else {
+      } else if (res?.enrollment?.status === 'ACTIVE') {
         setBoughtCourse(true);
+        setIsProcessingAddon(false);
+      } else {
+        setAddonError('Unable to start course checkout. Please try again.');
         setIsProcessingAddon(false);
       }
     } catch (err: any) {

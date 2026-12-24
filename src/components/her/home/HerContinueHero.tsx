@@ -79,6 +79,20 @@ export function HerContinueHero() {
         steps: ['Watch', 'Play', 'Discover', 'Reflect'],
         cover: PRODUCTS.course.cover,
       });
+    } else if (learnerState?.certificateUnlocked) {
+      cards.push({
+        key: 'course',
+        kicker: 'HERNEXT · CERTIFICATE EARNED',
+        title: 'Certificate of Confidence',
+        sub: 'Download & share your official PDF certificate',
+        mins: 'Unlocked',
+        href: '/dashboard/courses/certificate',
+        cta: 'View certificate',
+        bg: '#E1F5EB',
+        ink: '#1F6B4B',
+        steps: ['Verified', 'PDF ready'],
+        cover: PRODUCTS.course.cover,
+      });
     } else if (learnerState?.bloomChallengeUnlocked && !learnerState.certificateUnlocked) {
       cards.push({
         key: 'course',

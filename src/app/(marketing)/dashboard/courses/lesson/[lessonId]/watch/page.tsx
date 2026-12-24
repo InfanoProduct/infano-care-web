@@ -27,6 +27,16 @@ const formatSec = (sec: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
+const CAPTION_LANG_LABELS: Record<string, string> = {
+  en: "English",
+  hi: "Hindi",
+};
+
+const formatCaptionLang = (code?: string) => {
+  if (!code) return "English";
+  return CAPTION_LANG_LABELS[code.toLowerCase()] || code;
+};
+
 export default function LessonWatchPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
   const learnerId = useActiveLearnerId();
@@ -45,9 +55,19 @@ export default function LessonWatchPage() {
   const [selectedAns, setSelectedAns] = useState<string | null>(null);
   const [pauseAnswers, setPauseAnswers] = useState<Record<string, string>>({});
   const [initialized, setInitialized] = useState(false);
+  const [actualDurationSec, setActualDurationSec] = useState<number | null>(null);
+  const [expertImgError, setExpertImgError] = useState(false);
+
+  useEffect(() => {
+    setActualDurationSec(null);
+    setExpertImgError(false);
+  }, [lessonId]);
 
   const lesson = data?.lesson;
-  const totalSec = lesson?.video?.duration_seconds || 900;
+  const totalSec =
+    actualDurationSec && actualDurationSec > 0
+      ? actualDurationSec
+      : lesson?.video?.duration_seconds || 900;
   const unlockSec = Math.round(totalSec * 0.8);
   const pauseQuestions = useMemo(() => lesson?.pauseAndThink || [], [lesson?.pauseAndThink]);
   const topics = useMemo(() => lesson?.topics || [], [lesson?.topics]);
@@ -460,6 +480,7 @@ export default function LessonWatchPage() {
               }
               initialTime={data?.progress?.watchPositionS || 0}
               totalDurationSec={totalSec}
+              onDurationChange={(dur) => setActualDurationSec(dur)}
               borderColor={borderBg}
               captionText={currentCaption}
               ccEnabled={cc}
@@ -480,23 +501,49 @@ export default function LessonWatchPage() {
             />
 
             {/* Expert & Lesson Info Bar under video */}
-            <div className="bg-white border border-[#F1E4E8] rounded-[24px] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <svg width="46" height="46" viewBox="0 0 104 104" aria-hidden="true" className="shrink-0">
-                  <path d="M52 4c26 0 48 18 48 46s-20 50-48 50S4 80 4 52 26 4 52 4z" fill={borderBg} />
-                  <circle cx="52" cy="44" r="18" fill="#C98B67" />
-                  <path d="M33 44c0-14 9-22 19-22s19 8 19 22c-4-6-10-10-19-10s-15 4-19 10z" fill="#3D2C4A" />
-                  <path d="M22 96c4-18 16-26 30-26s26 8 30 26z" fill="#FFFFFF" />
-                </svg>
-                <div className="min-w-0">
-                  <div className="font-bold text-sm sm:text-base text-[#3D2C4A] truncate">
-                    {(lesson.video?.expert?.name || chapter?.expert?.name || "Infano Expert").replace(" [placeholder]", "")}
+            {(() => {
+              const expertName = (
+                lesson.video?.expert?.name ||
+                chapter?.expert?.name ||
+                "Infano Expert"
+              ).replace(" [placeholder]", "");
+              const expertRole =
+                lesson.video?.expert?.role || chapter?.expert?.role || "Specialist";
+              const expertPhotoUrl =
+                lesson.video?.expert?.photo_url || chapter?.expert?.photo_url;
+              const videoLang =
+                lesson.video?.language || chapter?.course?.videoLanguage || "Hinglish";
+              const captionLang = formatCaptionLang(
+                lesson.video?.captions_language || chapter?.course?.captionLanguage
+              );
+
+              return (
+                <div className="bg-white border border-[#F1E4E8] rounded-[24px] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    {expertPhotoUrl && !expertImgError ? (
+                      <img
+                        src={expertPhotoUrl}
+                        alt={expertName}
+                        onError={() => setExpertImgError(true)}
+                        className="w-[46px] h-[46px] rounded-full object-cover shrink-0 border border-[#F1E4E8]"
+                      />
+                    ) : (
+                      <svg width="46" height="46" viewBox="0 0 104 104" aria-hidden="true" className="shrink-0">
+                        <path d="M52 4c26 0 48 18 48 46s-20 50-48 50S4 80 4 52 26 4 52 4z" fill={borderBg} />
+                        <circle cx="52" cy="44" r="18" fill="#C98B67" />
+                        <path d="M33 44c0-14 9-22 19-22s19 8 19 22c-4-6-10-10-19-10s-15 4-19 10z" fill="#3D2C4A" />
+                        <path d="M22 96c4-18 16-26 30-26s26 8 30 26z" fill="#FFFFFF" />
+                      </svg>
+                    )}
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm sm:text-base text-[#3D2C4A] truncate">
+                        {expertName}
+                      </div>
+                      <div className="text-xs sm:text-sm text-[#5E4B6B] truncate">
+                        {expertRole} · {videoLang} with {captionLang} captions
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-xs sm:text-sm text-[#5E4B6B] truncate">
-                    {lesson.video?.expert?.role || chapter?.expert?.role || "Specialist"} · Hinglish with English captions
-                  </div>
-                </div>
-              </div>
 
               {/* Pause & Think Checkpoint Badges */}
               {pauseQuestions.length > 0 && (
@@ -531,7 +578,9 @@ export default function LessonWatchPage() {
                   })}
                 </div>
               )}
-            </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Right Companion Panel: Topics, Progress, Save Spot & Next CTA */}

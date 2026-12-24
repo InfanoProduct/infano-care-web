@@ -22,15 +22,23 @@ export function isParentDashboardPath(path: string) {
     path === '/dashboard/orders' || path.startsWith('/dashboard/orders/');
 }
 
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 export function getParentView(path: string) {
   path = dashboardPathname(path);
   const page = Object.entries(parentTabs).find(([, href]) => href === path)?.[0];
   if (page) return { tab: page };
   if (path === `${parentTabs.report}/ebook`) return { tab: 'ebook' };
-  const invoice = /^\/dashboard\/parent\/orders\/([^/]+)\/invoice$/.exec(path);
-  if (invoice) return { tab: 'invoice', orderId: decodeURIComponent(invoice[1]) };
+  const orderDetail = /^\/dashboard\/parent\/orders\/([^/]+)$/.exec(path);
+  if (orderDetail) return { tab: 'orderDetail', orderId: safeDecode(orderDetail[1]) };
   const tracking = /^\/dashboard\/parent\/track\/([^/]+)$/.exec(path);
-  if (tracking) return { tab: 'track', orderId: decodeURIComponent(tracking[1]) };
+  if (tracking) return { tab: 'track', orderId: safeDecode(tracking[1]) };
   return null;
 }
 
@@ -40,7 +48,7 @@ export function getDashboardRedirect(path: string, query: URLSearchParams) {
   if (path === parentTabs.home && tab) {
     if (tab.startsWith('invoice')) {
       const id = query.get('order') || tab.slice('invoice'.length);
-      return id ? `${parentTabs.orders}/${encodeURIComponent(id)}/invoice` : parentTabs.orders;
+      return id ? `${parentTabs.orders}/${encodeURIComponent(id)}` : parentTabs.orders;
     }
     const known = Object.entries(parentTabs).find(([key]) => key === tab);
     return known?.[1] ?? null;
@@ -48,7 +56,7 @@ export function getDashboardRedirect(path: string, query: URLSearchParams) {
 
   if (path === '/dashboard/orders') return parentTabs.orders;
   const oldOrder = /^\/dashboard\/orders\/([^/]+)$/.exec(path);
-  if (oldOrder) return `${parentTabs.orders}/${oldOrder[1]}/invoice`;
+  if (oldOrder) return `${parentTabs.orders}/${oldOrder[1]}`;
 
   if (path === '/dashboard/parent/course-preview') {
     return `/dashboard/parent/preview${query.size ? `?${query}` : ''}`;

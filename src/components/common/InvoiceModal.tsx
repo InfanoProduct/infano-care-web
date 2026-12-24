@@ -182,38 +182,72 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
     sgstTotal = sgstAmt;
     grandTotal = pricePaid;
   } else {
-    // Domestic India Book Order: 5% inclusive GST for books, 18% for programs
+    // Domestic India GST Rates by Format:
+    // - Printed Books (BOOK, WORKBOOK, physical-only COMBO): 0% Exempt (HSN 4901)
+    // - eBooks & PDFs (EBOOK): 18% GST (OIDAR / Service)
+    // - Digital Courses (COURSE, digital-only COMBO): 18% GST (SAC 999293 / 999294)
+    // - Hybrid COMBO: 0% print / 18% digital (uses server-computed GST totals when present)
     const items = data.items || [];
     deliveryCharge = Number(data.deliveryCharge ?? data.shippingCharge ?? 0);
 
     items.forEach((item: any) => {
       const prod = item.product || item.book || {};
+      const prodType = String(prod.type || '').toUpperCase();
+      const prodFormat = String(prod.format || '').toUpperCase();
+      const itemName = prod.title || item.bookTitle || 'The Awkward Age Book';
       const itemPrice = item.price != null ? Number(item.price) : Number(prod.price || 0);
       const qty = Number(item.quantity || 1);
       const itemTotal = itemPrice * qty;
-      const baseSubtotal = Number(data.subtotal) > 0 ? Number(data.subtotal) : items.reduce((s: number, it: any) => s + Number(it.price ?? it.product?.price ?? it.book?.price ?? 0) * Number(it.quantity || 1), 0);
+      const baseSubtotal = Number(data.subtotal) > 0
+        ? Number(data.subtotal)
+        : items.reduce((s: number, it: any) => s + Number(it.price ?? it.product?.price ?? it.book?.price ?? 0) * Number(it.quantity || 1), 0);
       const itemDiscount = baseSubtotal > 0 ? (itemTotal / baseSubtotal) * discountAmt : 0;
-      const finalItemTotal = itemTotal - itemDiscount;
-      
-      const isProg = isItemProgram(item);
-      const taxRate = isProg ? 0.18 : 0.05;
-      const gstPercent = isProg ? 18 : 5;
-      
-      const taxableVal = Math.round((finalItemTotal / (1 + taxRate)) * 100) / 100;
-      const gstAmt = Math.round((finalItemTotal - taxableVal) * 100) / 100;
+      const finalItemTotal = Math.max(0, itemTotal - itemDiscount);
+
+      const isPrintBook =
+        prodType === 'BOOK' ||
+        prodType === 'WORKBOOK' ||
+        (prodFormat === 'PHYSICAL' && (prodType === 'COMBO' || !prodType)) ||
+        (!prodType && !isItemProgram(item) && !/ebook|e-book|pdf|course|hernext/i.test(itemName));
+      const isEbook = prodType === 'EBOOK' || (!prodType && /ebook|e-book|pdf/i.test(itemName));
+      const isHybrid = prodType === 'COMBO' && prodFormat === 'HYBRID';
+
+      let taxRate = isPrintBook ? 0 : 0.18;
+      let gstPercent = isPrintBook ? 0 : 18;
+      const hsnLabel = isPrintBook
+        ? 'HSN 4901'
+        : isEbook
+          ? 'OIDAR / Service'
+          : isHybrid
+            ? 'HSN 4901 / SAC 999293'
+            : 'SAC 999293 / 999294';
+
+      let taxableVal = taxRate > 0 ? Math.round((finalItemTotal / (1 + taxRate)) * 100) / 100 : finalItemTotal;
+      let gstAmt = Math.round((finalItemTotal - taxableVal) * 100) / 100;
+
+      // For single-item hybrid orders, prefer exact server-computed GST breakdown
+      if (isHybrid && items.length === 1 && (data.cgstAmount != null || data.sgstAmount != null) && data.taxableAmount != null) {
+        taxableVal = Number(data.taxableAmount);
+        const srvCgst = Number(data.cgstAmount || 0);
+        const srvSgst = Number(data.sgstAmount || 0);
+        gstAmt = Math.round((srvCgst + srvSgst) * 100) / 100;
+        taxRate = taxableVal > 0 ? gstAmt / taxableVal : 0;
+        gstPercent = Math.round(taxRate * 100);
+      }
+
       const cgstAmt = Math.round((gstAmt / 2) * 100) / 100;
-      const sgstAmt = Math.round((gstAmt / 2) * 100) / 100;
+      const sgstAmt = Math.round((gstAmt - cgstAmt) * 100) / 100;
 
       domesticLineItems.push({
-        name: prod.title || item.bookTitle || 'The Awkward Age Book',
-        productCode: item.productCode || formatProductId(item.productId || item.bookId || prod.id || data.id, prod.type || (isProg ? 'PROGRAM' : 'BOOK')),
-        hsn: isProg ? '999299' : '4901',
+        name: itemName,
+        productCode: item.productCode || formatProductId(item.productId || item.bookId || prod.id || data.id, prod.type || (isPrintBook ? 'BOOK' : isEbook ? 'EBOOK' : 'COURSE')),
+        hsn: hsnLabel,
         qty,
-        rate: Math.round((itemPrice / (1 + taxRate)) * 100) / 100,
+        rate: taxRate > 0 ? Math.round((itemPrice / (1 + taxRate)) * 100) / 100 : itemPrice,
         taxableVal,
-        cgstRate: gstPercent / 2,
+        cgstRate: isHybrid ? 0 : gstPercent / 2,
         cgstAmt,
-        sgstRate: gstPercent / 2,
+        sgstRate: isHybrid ? 0 : gstPercent / 2,
         sgstAmt,
         total: finalItemTotal
       });
@@ -224,9 +258,23 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
       grandTotal += finalItemTotal;
     });
 
-    subtotal = Math.round(subtotal * 100) / 100;
-    cgstTotal = Math.round(cgstTotal * 100) / 100;
-    sgstTotal = Math.round(sgstTotal * 100) / 100;
+    // If order has multiple items including a hybrid combo and server provided exact totals, align summary
+    if (
+      items.some((it: any) => String(it.product?.format || '').toUpperCase() === 'HYBRID') &&
+      items.length > 1 &&
+      data.taxableAmount != null &&
+      data.cgstAmount != null &&
+      data.sgstAmount != null
+    ) {
+      subtotal = Number(data.taxableAmount);
+      cgstTotal = Number(data.cgstAmount);
+      sgstTotal = Number(data.sgstAmount);
+    } else {
+      subtotal = Math.round(subtotal * 100) / 100;
+      cgstTotal = Math.round(cgstTotal * 100) / 100;
+      sgstTotal = Math.round(sgstTotal * 100) / 100;
+    }
+
     grandTotal = data.totalAmount != null
       ? Number(data.totalAmount)
       : Math.round((grandTotal + deliveryCharge) * 100) / 100;
@@ -436,10 +484,9 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
               
               <div className="pt-2">
                 <span className="text-[9px] font-bold text-slate-400 block uppercase tracking-wider">Payment Details</span>
-                <span className="text-slate-800 font-black text-[10px] block mt-0.5 uppercase">{paymentMethod}</span>
-                {transactionId && (
-                  <span className="text-slate-500 font-mono text-[9px] block mt-0.5">ID: {transactionId}</span>
-                )}
+                <span className="text-slate-800 font-black text-[10px] block mt-0.5 uppercase">
+                  {paymentMethod.replace(/\s*\(ONLINE\)/i, '').replace(/Razorpay/gi, 'Online Payment')}
+                </span>
               </div>
             </div>
           </div>
@@ -479,7 +526,7 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
                 <thead>
                   <tr className="bg-slate-50 text-[9px] font-black uppercase text-slate-500 border-b border-slate-200">
                     <th className="py-2.5 px-3">Item Description</th>
-                    <th className="py-2.5 px-2 text-center">HSN</th>
+                    <th className="py-2.5 px-2 text-center">HSN / SAC</th>
                     <th className="py-2.5 px-2 text-center">Qty</th>
                     <th className="py-2.5 px-2 text-right">Taxable Rate</th>
                     <th className="py-2.5 px-2 text-center">CGST %</th>
@@ -501,9 +548,9 @@ export function InvoiceModal({ isOpen, onClose, type, data }: InvoiceModalProps)
                       <td className="py-3 px-2 text-center text-slate-500 font-semibold font-mono">{item.hsn}</td>
                       <td className="py-3 px-2 text-center font-bold text-slate-900">{item.qty}</td>
                       <td className="py-3 px-2 text-right font-mono">{currencySymbol}{item.rate.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                      <td className="py-3 px-2 text-center text-slate-400 font-bold">{item.cgstRate}%</td>
+                      <td className="py-3 px-2 text-center text-slate-400 font-bold">{item.cgstRate === 0 && item.cgstAmt === 0 ? 'Exempt' : item.cgstRate === 0 ? 'Blended' : `${item.cgstRate}%`}</td>
                       <td className="py-3 px-2 text-right font-mono text-slate-600">{currencySymbol}{item.cgstAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                      <td className="py-3 px-2 text-center text-slate-400 font-bold">{item.sgstRate}%</td>
+                      <td className="py-3 px-2 text-center text-slate-400 font-bold">{item.sgstRate === 0 && item.sgstAmt === 0 ? 'Exempt' : item.sgstRate === 0 ? 'Blended' : `${item.sgstRate}%`}</td>
                       <td className="py-3 px-2 text-right font-mono text-slate-600">{currencySymbol}{item.sgstAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
                       <td className="py-3 px-3 text-right font-black text-slate-900 font-mono">{currencySymbol}{item.total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
                     </tr>

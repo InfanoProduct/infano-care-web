@@ -216,7 +216,8 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       id?: string
     ): Promise<EventResult | null> => {
       if (!token) return null;
-      const localDate = new Date().toISOString().slice(0, 10);
+      const now = new Date();
+      const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       const res = await rewardsService.recordEvent({
         childId: data?.child.id ?? selectedChildId,
         id,
@@ -240,7 +241,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       }
       return res.result;
     },
-    [token, data?.child.id, selectedChildId]
+    [token, data?.child.id, selectedChildId, setData]
   );
 
   const purchaseShopItem = useCallback(
@@ -257,7 +258,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       );
       return res.ok;
     },
-    [data?.child.id, selectedChildId]
+    [data?.child.id, selectedChildId, setData]
   );
 
   const buyShopItem = useCallback(

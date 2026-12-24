@@ -142,14 +142,16 @@ export const useCartStore = create<CartState>()(
       },
 
       updateQuantity: (productId, quantity) => {
-        if (quantity <= 0) {
+        if (!Number.isFinite(quantity)) return;
+        const clamped = Math.floor(quantity);
+        if (clamped <= 0) {
           get().removeItem(productId);
           return;
         }
         set((state) => ({
           items: state.items.map((i) =>
             i.productId === productId
-              ? { ...i, quantity: Math.min(50, Math.max(1, quantity)) }
+              ? { ...i, quantity: Math.min(50, Math.max(1, clamped)) }
               : i
           ),
         }));
@@ -182,12 +184,7 @@ export const useCartStore = create<CartState>()(
             ? { ...productOrItem, quantity: 1 }
             : productToCartItem(productOrItem, 1);
 
-        const existing = get().items.find(
-          (i) => i.productId === incoming.productId || i.slug === incoming.slug
-        );
-        if (!existing) {
-          set((state) => ({ items: [...state.items, incoming] }));
-        }
+        set({ items: [incoming] });
       },
 
       clearCart: () => set({ items: [] }),

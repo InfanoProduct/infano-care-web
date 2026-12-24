@@ -10,8 +10,23 @@ export type OrderCategory = "DIGITAL" | "PHYSICAL" | "HYBRID";
 export type UnifiedOrderSource = "SHOP" | "COURSE" | "PROGRAM";
 
 export interface RawBundleItem {
+  slug?: string;
+  title?: string;
   type?: string;
   format?: string;
+}
+
+export function formatProductCategoryLabel(type?: string, format?: string): string {
+  const t = String(type || "").toUpperCase();
+  const f = String(format || "").toUpperCase();
+  if (t === "EBOOK" || (t === "BOOK" && f === "DIGITAL")) return "eBook";
+  if (t === "BOOK") return "Book (Paperback)";
+  if (t === "WORKBOOK") return "Workbook (Paperback)";
+  if (t === "COURSE") return "Course";
+  if (t === "COMBO") return "Combo Bundle";
+  if (f === "DIGITAL") return "eBook";
+  if (f === "PHYSICAL") return "Book (Paperback)";
+  return "";
 }
 
 export interface RawProduct {
@@ -114,7 +129,9 @@ export interface NormalizedOrderItem {
   imageUrl?: string | null;
   quantity: number;
   unitPrice: number;
+  catalogPrice?: number;
   lineTotal: number;
+  bundleItems?: RawBundleItem[];
 }
 
 export interface UnifiedParentOrder {
@@ -256,10 +273,12 @@ export function normalizeParentOrders(
         title: prod?.title || it.title || "Infano Product",
         type: itemType,
         format: String(prod?.format || it.format || "").toUpperCase(),
-        imageUrl: prod?.imageUrl || it.imageUrl || null,
+        imageUrl: prod?.imageUrl || it.imageUrl || (itemType === "COURSE" ? "/all-products-template/img/hernext-course.png" : null),
         quantity: qty,
         unitPrice,
+        catalogPrice: prod?.price != null ? Number(prod.price) : undefined,
         lineTotal: unitPrice * qty,
+        bundleItems: Array.isArray(prod?.bundleItems) ? prod.bundleItems : undefined,
       };
     });
 

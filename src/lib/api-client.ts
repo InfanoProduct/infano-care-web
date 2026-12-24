@@ -105,7 +105,7 @@ class ApiClient {
           searchParams.append(key, String(value));
         }
       });
-      url += `?${searchParams.toString()}`;
+      url += `${url.includes('?') ? '&' : '?'}${searchParams.toString()}`;
     }
 
     // Get current token
@@ -159,6 +159,7 @@ class ApiClient {
         if (typeof window !== 'undefined') {
           useAuthStore.getState().clearAuth();
           document.cookie = 'customer-token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+          document.cookie = 'peer-token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
           document.cookie = 'admin-token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
 
           const path = window.location.pathname;
@@ -167,7 +168,7 @@ class ApiClient {
           } else if (path.startsWith('/schools') && !path.includes('/login')) {
             window.location.href = '/schools/login';
           } else if (path.startsWith('/dashboard')) {
-            window.location.href = '/login';
+            window.location.href = `/login?redirect=${encodeURIComponent(path)}`;
           }
         }
         throw new Error('Unauthorized');

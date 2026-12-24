@@ -51,7 +51,10 @@ export default function CourseCertificatePage() {
 
   const certRef = useRef<HTMLDivElement>(null);
   const realPetals = learnerState?.learner?.petalsCount ?? 0;
-  const realLessons = status?.progress?.completedLessonsCount || 15;
+  const realLessons = status?.progress?.completedLessonsCount ?? 0;
+  const realBadges = Array.isArray((learnerState as any)?.earnedBadges)
+    ? (learnerState as any).earnedBadges.length
+    : status?.progress?.passedChapterCheckins?.length ?? 0;
 
   useEffect(() => {
     if (!learnerId) {
@@ -111,24 +114,32 @@ export default function CourseCertificatePage() {
     if (!certRef.current || !status?.certificate) return;
     setDownloadingPdf(true);
     try {
-      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-        import('html2canvas'),
+      const [{ toPng }, { jsPDF }] = await Promise.all([
+        import('html-to-image'),
         import('jspdf'),
       ]);
 
-      // Wait one frame so motion={false} static foil & text styles settle cleanly
-      await new Promise((r) => setTimeout(r, 80));
+      // Wait for webfonts and static state to settle
+      if (document.fonts?.ready) {
+        await document.fonts.ready;
+      }
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 120)));
 
-      const canvas = await html2canvas(certRef.current, {
-        scale: 1.5,
-        useCORS: true,
+      // Use browser-native SVG foreignObject rendering via html-to-image
+      // (avoids html2canvas text-overlap & font-metric bugs with Tailwind v4)
+      const imgData = await toPng(certRef.current, {
         width: 1600,
         height: 1131,
-        windowWidth: 1600,
-        windowHeight: 1131,
+        canvasWidth: 2400,
+        canvasHeight: 1697,
+        pixelRatio: 1.5,
+        cacheBust: true,
+        style: {
+          transform: 'none',
+          margin: '0',
+        },
       });
 
-      const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF({
         orientation: 'landscape',
         unit: 'mm',
@@ -144,7 +155,7 @@ export default function CourseCertificatePage() {
         .replace(/^-|-$/g, '') || 'Learner';
       pdf.save(`${safeName}-HerNext-Certificate.pdf`);
       toast.success('PDF downloaded!');
-    } catch (err) {
+    } catch {
       toast.error('Could not generate PDF. Try the Print button → Save as PDF.');
     } finally {
       setDownloadingPdf(false);
@@ -152,11 +163,9 @@ export default function CourseCertificatePage() {
   };
 
   const verifyUrl =
-    typeof window !== 'undefined' && status?.certificate
-      ? `${window.location.origin}/verify/${status.certificate.certificateCode}`
-      : status?.certificate
-      ? `/verify/${status.certificate.certificateCode}`
-      : '';
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/verify/certificate`
+      : '/verify/certificate';
 
   const handleCopyVerifyLink = async () => {
     if (!verifyUrl) return;
@@ -251,24 +260,6 @@ export default function CourseCertificatePage() {
               {downloadingPdf ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
               <span>{downloadingPdf ? 'Preparing PDF…' : 'Download PDF'}</span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-full bg-white border border-[#ECE1E6] hover:bg-slate-50 text-[#2E2240] px-4 py-2.5 text-xs font-extrabold cursor-pointer transition-colors"
-            >
-              <Printer size={14} />
-              <span>Print</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCopyVerifyLink}
-              className="inline-flex items-center gap-2 rounded-full bg-[#EFFBF4] border border-[#CBE8DA] hover:bg-[#E1F5EB] text-[#1F6B4B] px-4 py-2.5 text-xs font-extrabold cursor-pointer transition-colors"
-            >
-              <Copy size={14} />
-              <span>Copy Verify Link</span>
-            </button>
           </div>
         )}
       </div>
@@ -285,7 +276,7 @@ export default function CourseCertificatePage() {
               </p>
             </div>
             <Link
-              href={`/verify/${status.certificate.certificateCode}`}
+              href="/verify/certificate"
               target="_blank"
               className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1F6B4B] hover:underline"
             >
@@ -351,7 +342,7 @@ export default function CourseCertificatePage() {
               issuedAt={status.certificate.issuedAt}
               petals={realPetals}
               lessonsCount={realLessons}
-              badgesCount={4}
+              badgesCount={realBadges}
               theme={theme}
               promise={promise}
               motion={!downloadingPdf}
@@ -437,7 +428,7 @@ export default function CourseCertificatePage() {
               issuedAt={new Date()}
               petals={realPetals}
               lessonsCount={realLessons}
-              badgesCount={4}
+              badgesCount={realBadges}
               theme={theme}
               promise={promise}
             />

@@ -328,10 +328,10 @@ export default function CustomerDashboardOverview() {
             </p>
             <div className="pt-2 flex flex-wrap gap-3">
               <Link 
-                href="/dashboard/program-sessions" 
+                href="/dashboard/expert-consultations" 
                 className="px-5 py-3 bg-white text-indigo-900 hover:bg-slate-50 transition-all font-bold text-xs rounded-xl shadow-md active:scale-95 flex items-center gap-2"
               >
-                <Layers size={15} /> Program Sessions
+                <Layers size={15} /> Sessions
               </Link>
               <Link 
                 href="/dashboard/expert-consultations" 
@@ -421,20 +421,31 @@ export default function CustomerDashboardOverview() {
                     </div>
                     
                     <div className="flex flex-wrap items-center gap-2 pt-2 md:pt-0 w-full md:w-auto">
-                      {session.meetLink ? (
-                        <a 
-                          href={session.meetLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex-1 md:flex-none text-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-xs"
-                        >
-                          <Video size={13} /> Join Call
-                        </a>
-                      ) : (
-                        <span className="flex-1 md:flex-none text-center text-xs font-semibold text-slate-400 border border-slate-200 px-3 py-2 rounded-xl bg-slate-50">
-                          No Link Yet
-                        </span>
-                      )}
+                      {(() => {
+                        let safeMeetLink: string | null = null;
+                        if (session.meetLink) {
+                          try {
+                            const parsed = new URL(session.meetLink);
+                            if (parsed.protocol === 'https:') safeMeetLink = parsed.toString();
+                          } catch {
+                            safeMeetLink = null;
+                          }
+                        }
+                        return safeMeetLink ? (
+                          <a 
+                            href={safeMeetLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex-1 md:flex-none text-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-xs"
+                          >
+                            <Video size={13} /> Join Call
+                          </a>
+                        ) : (
+                          <span className="flex-1 md:flex-none text-center text-xs font-semibold text-slate-400 border border-slate-200 px-3 py-2 rounded-xl bg-slate-50">
+                            No Link Yet
+                          </span>
+                        );
+                      })()}
                       <Link 
                         href={`/dashboard/expert-consultations?session=${session.id}`} 
                         className="flex-1 md:flex-none text-center px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-slate-800 rounded-xl font-bold text-xs transition-colors"

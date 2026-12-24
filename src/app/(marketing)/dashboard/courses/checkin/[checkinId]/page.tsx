@@ -2,12 +2,12 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { CoursePlayerShell } from "@/components/course/CoursePlayerShell";
 import { LessonLockedCard } from "@/components/course/LessonLockedCard";
 import { useActiveLearnerId, useCheckinDetail, useInvalidateCourse } from "@/hooks/use-course";
 import { CourseService } from "@/services/course.service";
-import { ArrowRight, Lightbulb, Loader2 } from "lucide-react";
+import { ArrowRight, Award, Lightbulb, Loader2, Sparkles, X } from "lucide-react";
 import { toast } from "react-hot-toast";
 
 // Map seed target_screen (e.g. "L11-Watch", "L12-Play") to Next.js routes
@@ -22,6 +22,7 @@ function resolveReviewTarget(targetScreen: string): string {
 
 export default function CheckinQuizPage() {
   const { checkinId } = useParams<{ checkinId: string }>();
+  const router = useRouter();
   const learnerId = useActiveLearnerId();
   const invalidateCourse = useInvalidateCourse();
   const { data, isLoading, isError, error } = useCheckinDetail(checkinId);
@@ -30,6 +31,7 @@ export default function CheckinQuizPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [hintsShown, setHintsShown] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [showCertPopup, setShowCertPopup] = useState(false);
   const [serverResult, setServerResult] = useState<{
     score: number;
     total: number;
@@ -105,6 +107,9 @@ export default function CheckinQuizPage() {
       setServerResult(res);
       if (res.petalsAwarded > 0) {
         toast.success(`+${res.petalsAwarded} petals earned! 🌸`);
+      }
+      if (checkin.id === "bloom-challenge" && res.passed) {
+        setShowCertPopup(true);
       }
     } catch (err: any) {
       toast.error(err?.message || "Failed to submit quiz.");
@@ -386,6 +391,73 @@ export default function CheckinQuizPage() {
           </div>
         )}
       </div>
+
+      {/* Certificate Unlocked Celebration Popup */}
+      {showCertPopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bloom-cert-unlocked-title"
+          className="fixed inset-0 z-50 grid place-items-center bg-[#2E2240]/50 p-4 backdrop-blur-[2px]"
+        >
+          <div className="relative w-full max-w-md rounded-[32px] border border-[#F1D5DC] bg-gradient-to-b from-[#FFF7F9] via-white to-[#EFFBF4] p-7 text-center shadow-2xl animate-in zoom-in-95 duration-200">
+            <button
+              type="button"
+              onClick={() => setShowCertPopup(false)}
+              aria-label="Close popup"
+              className="absolute right-4 top-4 rounded-full p-2 text-[#6E5B7A] hover:bg-[#F1E4E8] cursor-pointer"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-full bg-[#FFD86B]/40 text-[#9A6E0A] ring-8 ring-[#FFF4C7]/60">
+              <Award size={40} />
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF7F1] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#1F6B4B]">
+              <Sparkles size={13} />
+              Course Completed
+            </div>
+
+            <h2
+              id="bloom-cert-unlocked-title"
+              className="mt-3 font-['Baloo_2',sans-serif] text-3xl font-extrabold leading-tight text-[#2E2240]"
+            >
+              Hey! You unlocked your certificate!
+            </h2>
+            <p className="mt-2 text-sm font-medium leading-relaxed text-[#5E4B6B]">
+              Amazing work finishing the Bloom Challenge! Let’s go personalize and download your
+              official Certificate of Confidence.
+            </p>
+
+            <div className="mt-6 flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCertPopup(false);
+                  try {
+                    localStorage.setItem(`infano.cert-popup-seen.${learnerId || "default"}`, "1");
+                  } catch {
+                    // ignore
+                  }
+                  router.push("/dashboard/courses/certificate");
+                }}
+                className="min-h-[52px] w-full rounded-full bg-[#C2456A] hover:bg-[#A8365A] text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-md cursor-pointer transition-colors"
+              >
+                <span>Open My Certificate</span>
+                <ArrowRight size={17} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCertPopup(false)}
+                className="min-h-[40px] w-full rounded-full text-xs font-bold text-[#6E5B7A] hover:text-[#2E2240] cursor-pointer"
+              >
+                Stay on results
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </CoursePlayerShell>
   );
 }

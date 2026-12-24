@@ -12,6 +12,7 @@ import { Lock, Sparkles } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { ProfilePickerSkeleton } from '@/components/common/DashboardSkeletons';
 import { ParentPinModal } from '@/components/shell/ParentPinModal';
+import { clearParentGrant } from '@/lib/parent-access';
 
 export default function ProfilePickerPage() {
   const router = useRouter();
@@ -70,21 +71,13 @@ export default function ProfilePickerPage() {
   };
 
   const handleSelectLearner = (learner: LearnerProfile) => {
-    try {
-      sessionStorage.removeItem('infano_parent_pin_session');
-    } catch {
-      // ignore
-    }
+    clearParentGrant();
     setActiveProfile({ type: 'DAUGHTER', learner });
     router.push('/dashboard');
   };
 
   const handleLogout = () => {
-    try {
-      sessionStorage.removeItem('infano_parent_pin_session');
-    } catch {
-      // ignore
-    }
+    clearParentGrant();
     void AuthService.logout().catch(() => {});
     clearAuth();
     router.push('/login');

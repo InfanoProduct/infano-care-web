@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Package, Truck, MapPin, Receipt, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Package, Truck, MapPin, Receipt, ArrowLeft, CheckCircle2, ExternalLink } from 'lucide-react';
 import { useAuthStore } from '@/store/auth-store';
 import { useFamily } from '@/components/shell/family-context';
 import { useParentOrdersSummary } from '@/hooks/use-parent-space-data';
@@ -113,9 +113,15 @@ export function TrackBook({ orderId }: { orderId?: string }) {
                   {delivered ? 'Delivered' : STEPS[currentIdx]?.label || 'On its way'}
                 </span>
                 {latest.awbNumber && (
-                  <span className="rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-ink border border-line">
+                  <a
+                    href={`https://www.delhivery.com/track-v2/package/${encodeURIComponent(latest.awbNumber)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold text-ink border border-line hover:border-rose-deep hover:text-rose-deep transition-colors"
+                  >
                     AWB: {latest.awbNumber}
-                  </span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
                 )}
               </div>
 

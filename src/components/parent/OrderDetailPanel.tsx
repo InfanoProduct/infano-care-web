@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   Check,
+  ExternalLink,
   Package,
   RefreshCcw,
   ShieldCheck,
@@ -312,9 +313,19 @@ export function OrderDetailPanel({ orderId }: { orderId?: string }) {
                       Delivery status
                     </div>
                     <div className="flex items-center gap-3 text-xs">
-                      <span className="font-semibold text-muted2">
-                        {ord.awbNumber ? `AWB ${ord.awbNumber}` : 'Standard courier'}
-                      </span>
+                      {ord.awbNumber ? (
+                        <a
+                          href={`https://www.delhivery.com/track-v2/package/${encodeURIComponent(ord.awbNumber)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-ink hover:text-rose-deep hover:underline"
+                        >
+                          AWB {ord.awbNumber}
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : (
+                        <span className="font-semibold text-muted2">Standard courier</span>
+                      )}
                       <Link
                         href={`/dashboard/parent/track/${encodeURIComponent(ord.id)}`}
                         className="font-bold text-rose-deep hover:underline"

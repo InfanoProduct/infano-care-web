@@ -755,12 +755,31 @@ export default function OrderDetailPage() {
                   <div className="bg-green-50 border border-green-200 rounded-md p-3">
                     <p className="text-xs text-green-800 mb-1 font-semibold">AWB Saved Successfully</p>
                     <p className="text-sm font-mono text-green-900">{order.awbNumber}</p>
-                    <button 
-                      onClick={() => setAwbInput(order.awbNumber)}
-                      className="text-xs text-green-700 underline mt-2 hover:text-green-800"
-                    >
-                      Edit AWB
-                    </button>
+                    <div className="flex flex-wrap items-center gap-3 mt-2">
+                      <a
+                        href={`https://www.delhivery.com/track-v2/package/${encodeURIComponent(order.awbNumber)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold text-indigo-700 underline hover:text-indigo-800"
+                      >
+                        Verify on Delhivery ↗
+                      </a>
+                      <button
+                        onClick={() => setAwbInput(order.awbNumber)}
+                        className="text-xs text-green-700 underline hover:text-green-800"
+                      >
+                        Edit AWB
+                      </button>
+                    </div>
+                    {!awbInput && (
+                      <button
+                        onClick={() => updateStatus('SHIPPED')}
+                        disabled={updating}
+                        className="w-full py-2 rounded-md bg-green-700 text-white text-xs font-semibold hover:bg-green-800 disabled:opacity-50 transition-colors mt-3"
+                      >
+                        {updating ? 'Updating...' : 'Mark Shipped & Notify Customer'}
+                      </button>
+                    )}
                   </div>
                 ) : null}
 

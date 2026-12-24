@@ -89,7 +89,8 @@ export interface CourseLesson {
     duration_seconds: number;
     duration_label: string;
     language?: string;
-    expert?: { name: string; role: string };
+    captions_language?: string;
+    expert?: { name: string; role: string; photo_url?: string | null };
     poster_image?: string;
   };
   topics: CourseTopic[];
@@ -131,6 +132,10 @@ export interface CourseChapter {
   badgeId: string | null;
   lessons: CourseLesson[];
   checkin?: CourseCheckin | null;
+  course?: {
+    videoLanguage?: string;
+    captionLanguage?: string;
+  };
 }
 
 export interface CourseCheckin {

@@ -38,15 +38,17 @@ export async function POST(request: NextRequest) {
       console.warn("Backend API not reachable for check-reader-status:", apiErr);
     }
 
-    // Test numbers or local fallback
-    const testPhones = ["9999999999", "9876543210", "1234567890", "9243019243"];
-    if (testPhones.includes(tenDigit)) {
-      return NextResponse.json({
-        isReader: true,
-        verified: true,
-        phone: tenDigit,
-        message: "Verified Gigi Reader! Reader price of ₹299 is unlocked.",
-      });
+    // Test numbers fallback only outside production
+    if (process.env.NODE_ENV !== "production") {
+      const testPhones = ["9999999999", "9876543210", "1234567890", "9243019243"];
+      if (testPhones.includes(tenDigit)) {
+        return NextResponse.json({
+          isReader: true,
+          verified: true,
+          phone: tenDigit,
+          message: "Verified Gigi Reader! Reader price of ₹299 is unlocked.",
+        });
+      }
     }
 
     return NextResponse.json({

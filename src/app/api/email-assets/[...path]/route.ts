@@ -20,15 +20,11 @@ export async function GET(
     // In Next.js 15+, params is a Promise and must be awaited
     const { path: pathSegments } = await params;
 
-    // Build the file path: pathSegments already contains ['assets', 'filename']
-    // because the template uses IMAGE_BASE_URL + '/assets/filename'
-    const filePath = path.join(
-      process.cwd(),
-      '..',
-      'infano-care-api',
-      'uploads',
-      ...pathSegments
-    );
+    const uploadsRoot = path.resolve(process.cwd(), '..', 'infano-care-api', 'uploads');
+    const filePath = path.resolve(uploadsRoot, ...pathSegments);
+    if (!filePath.startsWith(uploadsRoot + path.sep)) {
+      return NextResponse.json({ error: 'Invalid asset path' }, { status: 400 });
+    }
 
     const fileBuffer = await fs.readFile(filePath);
     const ext = path.extname(filePath).toLowerCase();

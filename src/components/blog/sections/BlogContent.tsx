@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getImageUrl } from '@/lib/utils';
+import { sanitizeHtml } from '@/lib/sanitize-html';
 import { ArrowRight, MessageSquare, User, Clock } from 'lucide-react';
 import { blogService } from '@/services/blog.service';
 import toast from 'react-hot-toast';
@@ -59,7 +60,7 @@ export function BlogContent({ post }: BlogContentProps) {
         <div
           className="blog-content-rich-text prose prose-lg max-w-none prose-headings:font-black prose-headings:tracking-tight prose-p:font-medium prose-p:leading-relaxed prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-img:rounded-xl prose-img:shadow-xl prose-blockquote:before:content-none prose-blockquote:after:content-none"
           style={{ color: 'var(--blog-text-main)' }}
-          dangerouslySetInnerHTML={{ __html: post.content }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content) }}
         />
 
         {/* Tags */}

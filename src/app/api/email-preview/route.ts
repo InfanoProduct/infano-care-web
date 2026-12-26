@@ -71,20 +71,31 @@ function simpleRender(template: string, data: any): string {
 }
 
 export async function GET(request: NextRequest) {
+  if (process.env.NODE_ENV === 'production') {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
+
   const { searchParams } = new URL(request.url);
-  const templateName = searchParams.get('template') || 'order-placed';
+  const rawTemplate = searchParams.get('template') || 'order-placed';
+  const templateName = /^[a-z0-9-]+$/i.test(rawTemplate) ? rawTemplate : '';
+  if (!templateName) {
+    return NextResponse.json({ error: 'Invalid template name' }, { status: 400 });
+  }
   const isEnhanced = searchParams.get('enhanced') === 'true';
 
   try {
     // Resolve the paths relative to the current API project
-    const baseDir = path.join(process.cwd(), '..', 'infano-care-api', 'src', 'common', 'templates', 'emails');
-    const templatesDir = isEnhanced ? path.join(baseDir, 'enhanced') : baseDir;
+    const baseDir = path.resolve(process.cwd(), '..', 'infano-care-api', 'src', 'common', 'templates', 'emails');
+    const templatesDir = isEnhanced ? path.resolve(baseDir, 'enhanced') : baseDir;
     
     // Read the base layout
-    const baseSource = await fs.readFile(path.join(templatesDir, 'base.hbs'), 'utf-8');
+    const baseSource = await fs.readFile(path.resolve(templatesDir, 'base.hbs'), 'utf-8');
     
-    // Read the specific email template
-    const templatePath = path.join(templatesDir, `${templateName}.hbs`);
+    // Read the specific email template with strict containment check
+    const templatePath = path.resolve(templatesDir, `${templateName}.hbs`);
+    if (!templatePath.startsWith(templatesDir + path.sep)) {
+      return NextResponse.json({ error: 'Invalid template path' }, { status: 400 });
+    }
     const templateSource = await fs.readFile(templatePath, 'utf-8');
 
     // Compile templates using the custom simple template engine

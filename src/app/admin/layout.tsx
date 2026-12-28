@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { 
   LayoutDashboard, Users, Calendar, Settings, ShieldCheck, LogOut, 
   BookOpen, FileText, ShoppingBag, ChevronDown, Zap, 
-  Ticket, Image, Award, CalendarDays, MonitorPlay, Headphones, X, Mail
+  Ticket, Image, Award, CalendarDays, MonitorPlay, Headphones, X, Mail, ClipboardList
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth-store';
 import { AuthService } from '@/services/auth.service';
@@ -127,6 +127,7 @@ export default function AdminLayout({
         title: 'Content',
         items: [
           { name: 'Blogs', icon: FileText, href: '/admin/blogs' },
+          { name: 'Surveys', icon: ClipboardList, href: '/admin/surveys' },
           { name: 'Assets', icon: Image, href: '/admin/assets' },
         ],
       },

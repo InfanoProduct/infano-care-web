@@ -1,0 +1,455 @@
+.sv * {
+  box-sizing: border-box;
+}
+.sv button {
+  font-family: inherit;
+  cursor: pointer;
+  color: #2e2240;
+}
+.sv button:disabled {
+  cursor: not-allowed;
+}
+.sv button:focus-visible,
+.sv input:focus-visible,
+.sv a:focus-visible {
+  outline: 3px solid #f2b544;
+  outline-offset: 2px;
+}
+.sv .svh {
+  font-family: var(--font-baloo, 'Baloo 2'), sans-serif;
+  font-weight: 800;
+  font-size: 27px;
+  line-height: 1.08;
+}
+.sv .svsub {
+  font-size: 14px;
+  color: #6b5a78;
+  margin: 2px 0 12px;
+}
+.sv .svlab {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #a8365a;
+  margin: 16px 0 8px;
+}
+.sv .svchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 6px 14px rgba(46, 34, 64, 0.08);
+}
+.sv .svtile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 20px;
+  border: 2.5px solid;
+  text-align: left;
+  transition: transform 0.15s;
+}
+.sv .svtile:active,
+.sv .svpic:active,
+.sv .svpill:active {
+  transform: scale(0.96);
+}
+.sv .svtic {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.sv .svtopic {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a8365a;
+  background: #ffe9ef;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.sv .svtl {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.sv .svtick {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #5a4385;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s;
+}
+.sv .svpill {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 2px solid;
+  font-size: 14px;
+  font-weight: 700;
+}
+.sv .svrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 2.5px solid;
+  min-height: 62px;
+}
+.sv .svsw {
+  flex: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  padding: 3px;
+  transition: background 0.2s;
+}
+.sv .svknob {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.sv .svmini {
+  border-radius: 14px;
+  background: #ffffff;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sv .svage {
+  position: relative;
+  height: 170px;
+  border-radius: 24px;
+  border: 3px solid;
+  overflow: hidden;
+  padding: 0;
+}
+.sv .svface {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 2px;
+  border-radius: 16px;
+  border: 2.5px solid;
+  min-height: 84px;
+}
+.sv .svbig {
+  transition: transform 0.3s;
+}
+.sv .svpic {
+  position: relative;
+  padding: 0;
+  border-radius: 20px;
+  border: 2.5px solid;
+  overflow: hidden;
+  background: #ffffff;
+}
+.sv .svrank {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: #ffffff;
+  font-family: var(--font-baloo, 'Baloo 2'), sans-serif;
+  font-weight: 800;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+.sv .svstage {
+  position: relative;
+  height: 330px;
+  border-radius: 24px;
+  overflow: hidden;
+}
+.sv .svyear {
+  display: flex;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 10px 6px;
+  border-radius: 20px;
+  background: #ffffff;
+}
+.sv .svtier {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 22px;
+  border: 3px solid;
+}
+.sv .svcoin {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffd37a;
+  color: #8a5a10;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: svspin 3s ease-in-out infinite;
+}
+.sv .svwho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 10px;
+  border-radius: 22px;
+  border: 2.5px solid;
+}
+.sv .svinput {
+  min-height: 48px;
+  border-radius: 14px;
+  border: 2px solid #e6d9e2;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-family: inherit;
+  width: 100%;
+  background: #ffffff;
+}
+.sv .svgift {
+  border-radius: 24px;
+  overflow: hidden;
+  background: linear-gradient(140deg, #5a4385, #a8365a);
+  color: #ffffff;
+  box-shadow: 0 16px 30px rgba(90, 67, 133, 0.3);
+  animation: svpop 0.7s 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.sv .svconf {
+  position: absolute;
+  top: -10px;
+  width: 9px;
+  height: 14px;
+  border-radius: 3px;
+  animation: svfall 3.5s linear infinite;
+}
+.sv .svsel {
+  animation: svbounce 0.45s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.sv .svin {
+  animation: svin 0.4s ease-out both;
+}
+@keyframes svin {
+  0% {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sv .svpop {
+  animation: svpop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@keyframes svpop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes svbounce {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.sv .svfl1 {
+  animation: svfl 5s ease-in-out infinite;
+}
+.sv .svfl2 {
+  animation: svfl 6s ease-in-out -2s infinite;
+}
+.sv .svfl3 {
+  animation: svfl 4.5s ease-in-out -1s infinite;
+}
+@keyframes svfl {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(3deg);
+  }
+}
+.sv .svblob {
+  animation: svblob 9s ease-in-out infinite;
+}
+@keyframes svblob {
+  0%,
+  100% {
+    border-radius: 46% 54% 52% 48%;
+    transform: rotate(0);
+  }
+  50% {
+    border-radius: 56% 44% 42% 58%;
+    transform: rotate(12deg);
+  }
+}
+.sv .svwob {
+  animation: svwob 1.6s ease-in-out infinite;
+}
+@keyframes svwob {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-6deg);
+  }
+  40% {
+    transform: rotate(6deg);
+  }
+  60% {
+    transform: rotate(-3deg);
+  }
+  80% {
+    transform: rotate(0);
+  }
+}
+.sv .svlid {
+  transform-origin: 2px 28px;
+  animation: svlid 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@keyframes svlid {
+  0% {
+    transform: rotate(0);
+  }
+  100% {
+    transform: rotate(-24deg) translateY(-6px);
+  }
+}
+.sv .svfly {
+  animation: svfly 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes svfly {
+  0% {
+    opacity: 0;
+    transform: translateY(150px) scale(0.3);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes svspin {
+  0%,
+  100% {
+    transform: rotateY(0);
+  }
+  50% {
+    transform: rotateY(180deg);
+  }
+}
+@keyframes svfall {
+  0% {
+    transform: translateY(0) rotate(0);
+  }
+  100% {
+    transform: translateY(230px) rotate(540deg);
+    opacity: 0;
+  }
+}
+.sv .svjump {
+  animation: svjump 1.4s ease-in-out infinite;
+}
+.sv .svjump2 {
+  animation: svjump 1.4s ease-in-out -0.7s infinite;
+}
+@keyframes svjump {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+.sv .svsteam path {
+  animation: svsteam 2.4s ease-in-out infinite;
+}
+.sv .svsteam path:nth-child(2) {
+  animation-delay: 0.5s;
+}
+.sv .svsteam path:nth-child(3) {
+  animation-delay: 1s;
+}
+@keyframes svsteam {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translateY(4px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+.sv .svtea {
+  transition: y 0.6s ease;
+}
+.sv .svbob {
+  animation: svbob 3.2s ease-in-out infinite;
+}
+@keyframes svbob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(3deg);
+  }
+}
+.sv .svscroll::-webkit-scrollbar {
+  width: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sv * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

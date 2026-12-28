@@ -394,41 +394,41 @@ export function SurveyEngine({ survey }: SurveyEngineProps) {
     >
       {/* s0: Welcome */}
       {step === 0 && (
-        <div className="svin">
-          <div style={{ position: 'relative', height: 330 }}>
+        <div className="svin max-w-2xl mx-auto">
+          <div className="relative h-[330px] md:h-[360px]">
             <div
               className="svblob"
               style={{
                 position: 'absolute',
                 left: '50%',
                 top: 40,
-                width: 250,
-                height: 250,
-                marginLeft: -125,
+                width: 260,
+                height: 260,
+                marginLeft: -130,
                 borderRadius: '46% 54% 52% 48%',
                 background: 'radial-gradient(circle at 35% 30%,#FFE6D2,#F7C3DA 70%)',
               }}
             />
-            <img src={IMG.fTara} alt="" className="svfl1" style={{ position: 'absolute', borderRadius: '50%', border: '4px solid #FFFFFF', boxShadow: '0 10px 22px rgba(46,34,64,.18)', objectFit: 'cover', left: 18, top: 30, width: 86, height: 86 }} />
-            <img src={IMG.fGigi} alt="" className="svfl2" style={{ position: 'absolute', borderRadius: '50%', border: '4px solid #FFFFFF', boxShadow: '0 10px 22px rgba(46,34,64,.18)', objectFit: 'cover', right: 14, top: 16, width: 98, height: 98 }} />
-            <img src={IMG.fBubbli} alt="" className="svfl2" style={{ position: 'absolute', borderRadius: '50%', border: '4px solid #FFFFFF', boxShadow: '0 10px 22px rgba(46,34,64,.18)', objectFit: 'cover', left: 4, top: 196, width: 70, height: 70 }} />
-            <img src={IMG.fJugnu} alt="" className="svfl1" style={{ position: 'absolute', borderRadius: '50%', border: '4px solid #FFFFFF', boxShadow: '0 10px 22px rgba(46,34,64,.18)', objectFit: 'cover', right: 26, top: 214, width: 72, height: 72 }} />
-            <img src={IMG.fMumma} alt="" className="svfl3" style={{ position: 'absolute', borderRadius: '50%', border: '4px solid #FFFFFF', boxShadow: '0 10px 22px rgba(46,34,64,.18)', objectFit: 'cover', left: 120, top: 262, width: 58, height: 58 }} />
+            <img src={IMG.fTara} alt="" className="svfl1 left-[18px] md:left-[12%] top-[30px] w-[82px] h-[82px] md:w-[96px] md:h-[96px]" style={{ position: 'absolute', borderRadius: '50%', border: '4px solid #FFFFFF', boxShadow: '0 10px 22px rgba(46,34,64,.18)', objectFit: 'cover' }} />
+            <img src={IMG.fGigi} alt="" className="svfl2 right-[14px] md:right-[10%] top-[16px] w-[92px] h-[92px] md:w-[108px] md:h-[108px]" style={{ position: 'absolute', borderRadius: '50%', border: '4px solid #FFFFFF', boxShadow: '0 10px 22px rgba(46,34,64,.18)', objectFit: 'cover' }} />
+            <img src={IMG.fBubbli} alt="" className="svfl2 left-[4px] md:left-[8%] top-[196px] w-[68px] h-[68px] md:w-[80px] md:h-[80px]" style={{ position: 'absolute', borderRadius: '50%', border: '4px solid #FFFFFF', boxShadow: '0 10px 22px rgba(46,34,64,.18)', objectFit: 'cover' }} />
+            <img src={IMG.fJugnu} alt="" className="svfl1 right-[24px] md:right-[12%] top-[214px] w-[70px] h-[70px] md:w-[82px] md:h-[82px]" style={{ position: 'absolute', borderRadius: '50%', border: '4px solid #FFFFFF', boxShadow: '0 10px 22px rgba(46,34,64,.18)', objectFit: 'cover' }} />
+            <img src={IMG.fMumma} alt="" className="svfl3 left-[42%] top-[266px] w-[58px] h-[58px] md:w-[66px] md:h-[66px]" style={{ position: 'absolute', borderRadius: '50%', border: '4px solid #FFFFFF', boxShadow: '0 10px 22px rgba(46,34,64,.18)', objectFit: 'cover' }} />
             <div className="svpop" style={{ position: 'absolute', left: 0, right: 0, top: 102, textAlign: 'center' }}>
-              <div style={{ fontFamily: "var(--font-baloo, 'Baloo 2'), sans-serif", fontWeight: 800, fontSize: 38, lineHeight: 0.98 }}>
+              <div className="text-[38px] md:text-[46px] font-extrabold leading-[0.98]" style={{ fontFamily: "var(--font-baloo, 'Baloo 2'), sans-serif" }}>
                 Growing up<br />is awkward.
               </div>
-              <div style={{ fontFamily: "var(--font-caveat, 'Caveat'), cursive", fontWeight: 700, fontSize: 34, color: '#A8365A', transform: 'rotate(-3deg)', marginTop: 2 }}>
+              <div className="text-[34px] md:text-[40px] font-bold text-[#A8365A]" style={{ fontFamily: "var(--font-caveat, 'Caveat'), cursive", transform: 'rotate(-3deg)', marginTop: 2 }}>
                 This survey isn’t.
               </div>
             </div>
           </div>
-          <div className="flex justify-center gap-2 mt-1">
+          <div className="flex flex-wrap justify-center gap-2.5 mt-2">
             <span className="svchip"><SurveyIcon name="clock" size={16} /> 4 min</span>
             <span className="svchip"><SurveyIcon name="lock" size={16} /> No names</span>
             <span className="svchip"><SurveyIcon name="gift" size={16} /> A gift</span>
           </div>
-          <div className="text-center text-[13px] text-[#6B5A78] mt-3">For parents of girls aged 8 to 12</div>
+          <div className="text-center text-[13.5px] text-[#6B5A78] mt-3">For parents of girls aged 8 to 12</div>
         </div>
       )}
 
@@ -486,7 +486,7 @@ export function SurveyEngine({ survey }: SurveyEngineProps) {
       {step === 2 && (
         <div className="svin">
           <div className="svh">How old is she?</div>
-          <div className="grid grid-cols-2 gap-3 mt-[14px]">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-[14px]">
             {bands.map((b, i) => {
               const on = bandIdx === i;
               return (
@@ -532,7 +532,7 @@ export function SurveyEngine({ survey }: SurveyEngineProps) {
         <div className="svin">
           <div className="svh">Sound familiar?</div>
           <div className="svsub">Each card is a topic we cover. Tap all that apply.</div>
-          <div className="grid grid-cols-2 gap-[10px]">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-[10px] md:gap-3">
             {band0.probs.map((p, i) => {
               const on = probs.includes(i);
               const noneIdx = band0.probs.length - 1;
@@ -640,7 +640,7 @@ export function SurveyEngine({ survey }: SurveyEngineProps) {
         <div className="svin">
           <div className="svh">Pick your top 3</div>
           <div className="svsub">What would help most? Tap in order.</div>
-          <div className="grid grid-cols-2 gap-[10px]">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-[10px] md:gap-3">
             {RANK_ITEMS.map((k, i) => {
               const pos = order.indexOf(i);
               const on = pos >= 0;
@@ -925,7 +925,7 @@ export function SurveyEngine({ survey }: SurveyEngineProps) {
         <div className="svin">
           <div className="svh">Your first step?</div>
           <div className="svsub">The one you’d actually do.</div>
-          <div className="grid grid-cols-2 gap-[10px]">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-[10px] md:gap-3">
             {ENTRY_ITEMS.map((k, i) => {
               const on = entry === i;
               return (
@@ -990,7 +990,7 @@ export function SurveyEngine({ survey }: SurveyEngineProps) {
         <div className="svin">
           <div className="svh">What earns your trust?</div>
           <div className="svsub">Pick up to 3.</div>
-          <div className="grid grid-cols-2 gap-[10px]">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-[10px] md:gap-3">
             {TRUST_ITEMS.map(([label, ic], i) => {
               const on = trust.includes(i);
               return (

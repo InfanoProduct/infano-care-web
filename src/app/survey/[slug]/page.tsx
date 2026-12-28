@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Baloo_2, Noto_Sans, Caveat } from 'next/font/google';
 import { SurveyEngine } from '@/features/survey/SurveyEngine';
+import { PARENT_PULSE_FALLBACK } from '@/features/survey/parent-pulse-fallback';
 import type { PublicSurvey } from '@/services/survey.service';
 
 const baloo = Baloo_2({ subsets: ['latin'], weight: ['700', '800'], variable: '--font-baloo' });
@@ -14,13 +15,13 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4005/api';
 async function fetchPublicSurvey(slug: string): Promise<PublicSurvey | null> {
   try {
     const res = await fetch(`${API_BASE}/surveys/${encodeURIComponent(slug)}`, {
-      next: { revalidate: 60 },
+      cache: 'no-store',
     });
-    if (!res.ok) return null;
-    return res.json();
+    if (res.ok) return res.json();
   } catch {
-    return null;
+    // Fall back below for parent-pulse
   }
+  return slug === 'parent-pulse' ? PARENT_PULSE_FALLBACK : null;
 }
 
 export async function generateMetadata({

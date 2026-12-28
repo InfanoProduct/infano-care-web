@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { KadakCupSvg, TickSvg } from './SurveyIcons';
 import './survey.css';
 
@@ -45,31 +46,36 @@ export function SurveyShell({
 
   return (
     <div
-      className="min-h-screen w-full flex items-center justify-center sm:py-6 sm:px-4"
-      style={{ background: 'linear-gradient(180deg, #FBF4EE 0%, #F8E8EE 100%)' }}
+      className="sv min-h-[100dvh] w-full flex flex-col"
+      style={{
+        fontFamily: "var(--font-noto, 'Noto Sans'), system-ui, sans-serif",
+        color: '#2E2240',
+        background: 'linear-gradient(180deg, #FFF6EC 0%, #FDEFF3 100%)',
+      }}
     >
-      <div
-        className="sv w-full sm:w-[390px] h-[100dvh] sm:h-[844px] sm:rounded-[32px] sm:shadow-[0_24px_60px_rgba(46,34,64,0.18)] sm:border sm:border-white/70 relative overflow-hidden flex flex-col"
-        style={{
-          fontFamily: "var(--font-noto, 'Noto Sans'), system-ui, sans-serif",
-          color: '#2E2240',
-          background: 'linear-gradient(180deg, #FFF6EC 0%, #FDEFF3 100%)',
-        }}
-      >
-        {/* Top bar */}
-        <div className="flex-none h-[60px] flex items-center gap-[10px] px-[14px]">
-          <button
-            type="button"
-            onClick={onBack}
-            disabled={step === 0}
-            aria-label="Back"
-            className="flex-none w-[44px] h-[44px] rounded-full border-0 flex items-center justify-center"
-            style={{ background: step === 0 ? 'transparent' : '#FFFFFF' }}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2E2240" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-              <path d="M15 5l-7 7 7 7" />
-            </svg>
-          </button>
+      {/* Top Brand & Progress Bar */}
+      <header className="sticky top-0 z-20 w-full backdrop-blur-md bg-[#FFF6EC]/90 border-b border-[#F1E3D6]/70">
+        <div className="max-w-4xl mx-auto h-[76px] md:h-[84px] flex items-center gap-3 md:gap-5 px-4 md:px-6">
+          <Link href="/" aria-label="Infano.care Home" className="flex-none flex items-center">
+            <img
+              src="/logo/infano-logo-for-light-bg.png"
+              alt="Infano.care"
+              className="h-11 md:h-14 w-auto object-contain"
+            />
+          </Link>
+
+          {step > 0 && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back"
+              className="flex-none w-[40px] h-[40px] rounded-full border border-[#E7D3C2] bg-white flex items-center justify-center shadow-xs hover:bg-[#FFF6EC]"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E2240" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
+            </button>
+          )}
 
           <div className="flex-1 min-w-0">
             <div
@@ -97,44 +103,47 @@ export function SurveyShell({
           </div>
 
           <div
-            className="flex-none inline-flex items-center gap-[4px] rounded-full bg-white px-[9px] py-[5px] text-[11px] font-extrabold"
+            className="flex-none inline-flex items-center gap-[4px] rounded-full bg-white px-[10px] py-[6px] text-[11.5px] font-extrabold shadow-xs"
             style={{ color: '#2F6B3B' }}
           >
             <TickSvg size={12} color="#2F6B3B" />
-            {savedLabel}
+            <span className="hidden sm:inline">{savedLabel}</span>
           </div>
         </div>
+      </header>
 
+      {/* Main Content Container */}
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 md:px-6 pt-4 pb-28 flex flex-col">
         {/* Kadak Mascot + Speech Bubble */}
-        <div className="flex-none px-[16px] pb-[4px] flex items-center gap-[4px]">
+        <div className="flex items-center gap-2 md:gap-3 mb-4">
           <div className="svbob flex-none">
             <KadakCupSvg teaY={teaY} mouth={mouth} />
           </div>
           <div
             key={step}
-            className="svin flex-1 min-w-0 bg-white rounded-[18px_18px_18px_4px] px-[12px] py-[8px] text-[13.5px] leading-[1.35] font-semibold"
+            className="svin flex-1 min-w-0 bg-white rounded-[18px_18px_18px_4px] px-4 py-3 text-[14px] md:text-[15px] leading-[1.4] font-semibold"
             style={{ boxShadow: '0 6px 14px rgba(46,34,64,.07)' }}
           >
             {line}
           </div>
         </div>
 
-        {/* Scrollable Body */}
-        <div className="svscroll flex-1 min-h-0 overflow-y-auto px-[18px] pt-[6px] pb-[22px]">
-          {children}
-        </div>
+        {/* Step Content */}
+        <div className="flex-1">{children}</div>
+      </main>
 
-        {/* Sticky Footer CTA */}
-        <div
-          className="flex-none px-[18px] pt-[10px] pb-[20px]"
-          style={{ background: '#FDEFF3', boxShadow: '0 -10px 20px rgba(253,239,243,.9)' }}
-        >
+      {/* Sticky Footer CTA */}
+      <footer
+        className="sticky bottom-0 z-20 w-full backdrop-blur-md border-t border-[#F1E3D6]/70"
+        style={{ background: 'rgba(253, 239, 243, 0.92)' }}
+      >
+        <div className="max-w-md mx-auto px-4 py-3 md:py-4">
           {!isDone ? (
             <button
               type="button"
               onClick={onNext}
               disabled={blocked}
-              className="w-full min-h-[56px] rounded-full border-0 text-white font-extrabold text-[20px]"
+              className="w-full min-h-[54px] rounded-full border-0 text-white font-extrabold text-[19px] md:text-[20px]"
               style={{
                 fontFamily: "var(--font-baloo, 'Baloo 2'), sans-serif",
                 background: blocked ? '#C9BBD6' : '#A8365A',
@@ -148,14 +157,14 @@ export function SurveyShell({
             <button
               type="button"
               onClick={onRestart}
-              className="w-full min-h-[56px] rounded-full border-2 border-[#5A4385] bg-white text-[#5A4385] font-extrabold text-[18px]"
+              className="w-full min-h-[54px] rounded-full border-2 border-[#5A4385] bg-white text-[#5A4385] font-extrabold text-[18px]"
               style={{ fontFamily: "var(--font-baloo, 'Baloo 2'), sans-serif" }}
             >
               Start again
             </button>
           )}
         </div>
-      </div>
+      </footer>
     </div>
   );
 }
